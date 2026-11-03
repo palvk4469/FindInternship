@@ -1,0 +1,22 @@
+{% extends "_layout.html" %}
+{% block body %}
+<p>Hi {{ name }}, here's your FindIntern update.</p>
+{% if actions %}
+<h3 style="margin:20px 0 8px;">Waiting for you ({{ actions|length }})</h3>
+<ul>{% for a in actions %}<li>{{ a.role }} at {{ a.company }} – {{ a.reason }}</li>{% endfor %}</ul>
+{% endif %}
+{% if matches %}
+<h3 style="margin:20px 0 8px;">New matches</h3>
+<ul>{% for m in matches %}<li><strong>{{ m.score }}</strong> · {{ m.role }} at {{ m.company }}{% if m.pay %} · {{ m.pay }}{% endif %}</li>{% endfor %}</ul>
+{% endif %}
+{% if sent %}
+<h3 style="margin:20px 0 8px;">Sent in the last day ({{ sent|length }})</h3>
+<ul>{% for s in sent %}<li>{{ s.role }} at {{ s.company }}</li>{% endfor %}</ul>
+{% endif %}
+{% if failed %}
+<h3 style="margin:20px 0 8px;">Problems ({{ failed|length }})</h3>
+<ul>{% for f in failed %}<li>{{ f.role }} at {{ f.company }} – {{ f.error }}</li>{% endfor %}</ul>
+{% endif %}
+<p style="margin-top:24px;"><a href="{{ app_url }}/applications" style="color:#2563eb;">Open FindIntern</a></p>
+<p style="font-size:12px;color:#71717a;">Turn this email off in Settings.</p>
+{% endblock %}

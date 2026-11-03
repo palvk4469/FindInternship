@@ -1,0 +1,119 @@
+"""arq worker entrypoint: `arq app.workers.main.WorkerSettings`."""
+
+import logging
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+from arq import cron
+from arq.connections import RedisSettings
+from sqlalchemy import select
+
+from app.api.admin import HEARTBEAT_KEY
+from app.config import get_settings
+from app.db import SessionLocal
+from app.models import Preferences, SourceState, User, UserSettings
+from app.services.applying.auto import auto_apply
+from app.services.applying.digest import send_due_digests
+from app.services.applying.dispatch import dispatch_due
+from app.services.harvest import is_due, run_source
+from app.services.llm import get_llm
+from app.services.matching.engine import run_matching
+from app.services.retention import purge
+from app.sources import SOURCES
+
+log = logging.getLogger(__name__)
+
+
+async def harvest_source(ctx: dict[str, Any], name: str) -> str:
+    async with SessionLocal() as session:
+        run = await run_source(session, name)
+    summary = f"{name}: {run.status} found={run.found} new={run.new} dup={run.duplicates}"
+    log.info(summary)
+    return summary
+
+
+async def harvest_due(ctx: dict[str, Any]) -> list[str]:
+    """Hourly: run every source whose interval has passed and that isn't paused."""
+    now = datetime.now(UTC)
+    results = []
+    for name, source in SOURCES.items():
+        async with SessionLocal() as session:
+            state = await session.get(SourceState, name)
+        if is_due(source, state, now):
+            results.append(await harvest_source(ctx, name))
+    return results
+
+
+async def match_user(ctx: dict[str, Any], user_id: str) -> str:
+    async with SessionLocal() as session:
+        user = await session.get(User, uuid.UUID(user_id))
+        if user is None or not user.is_active:
+            return "skipped"
+        llm = get_llm(await session.get(UserSettings, user.id))
+        run = await run_matching(session, user, llm)
+        auto = await auto_apply(session, user)
+    return (
+        f"{user_id}: passed={run.passed}/{run.considered} llm={run.llm_scored} auto={auto} "
+        f"{run.error[:100]}"
+    )
+
+
+async def dispatch(ctx: dict[str, Any]) -> dict[str, int]:
+    """Every minute: send applications that are due, and record that the worker is alive."""
+    await ctx["redis"].set(HEARTBEAT_KEY, datetime.now(UTC).isoformat(), ex=600)
+    async with SessionLocal() as session:
+        return await dispatch_due(session)
+
+
+async def cleanup(ctx: dict[str, Any]) -> dict[str, int]:
+    """Daily: remove old closed jobs, logs and expired codes."""
+    async with SessionLocal() as session:
+        return await purge(session)
+
+
+async def analyze_application(ctx: dict[str, Any], application_id: str) -> str:
+    """Read an application form and prepare the answers."""
+    from app.services.applying.forms import analyze
+
+    async with SessionLocal() as session:
+        app = await analyze(session, uuid.UUID(application_id))
+    return f"{application_id}: {app.status} ({app.channel})"
+
+
+async def digests(ctx: dict[str, Any]) -> int:
+    """Hourly: daily digests for students whose local time has passed 8 am."""
+    async with SessionLocal() as session:
+        return await send_due_digests(session)
+
+
+async def match_all(ctx: dict[str, Any]) -> int:
+    """Hourly, after harvesting: rescore everyone who has set preferences."""
+    async with SessionLocal() as session:
+        ids = list(
+            await session.scalars(
+                select(User.id)
+                .join(Preferences, Preferences.user_id == User.id)
+                .where(User.is_active)
+            )
+        )
+    for user_id in ids:
+        await match_user(ctx, str(user_id))
+    return len(ids)
+
+
+class WorkerSettings:
+    functions = [
+        harvest_source, harvest_due, match_user, match_all, dispatch, digests,
+        analyze_application, cleanup,
+    ]  # fmt: skip
+    cron_jobs = [
+        cron(harvest_due, minute=7, run_at_startup=True),
+        cron(match_all, minute=37),
+        cron(dispatch, second=0),  # every minute
+        cron(digests, minute=15),
+        cron(cleanup, hour=3, minute=40),
+    ]
+    redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
+    job_timeout = 1800
+    max_jobs = 2

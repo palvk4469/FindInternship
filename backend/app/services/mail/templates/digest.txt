@@ -1,0 +1,21 @@
+Hi {{ name }}, here's your FindIntern update.
+{% if actions %}
+
+Waiting for you ({{ actions|length }}):
+{% for a in actions %}  - {{ a.role }} at {{ a.company }} – {{ a.reason }}
+{% endfor %}{% endif %}{% if matches %}
+
+New matches:
+{% for m in matches %}  - {{ m.score }} · {{ m.role }} at {{ m.company }}{% if m.pay %} · {{ m.pay }}{% endif %}
+{% endfor %}{% endif %}{% if sent %}
+
+Sent in the last day ({{ sent|length }}):
+{% for s in sent %}  - {{ s.role }} at {{ s.company }}
+{% endfor %}{% endif %}{% if failed %}
+
+Problems:
+{% for f in failed %}  - {{ f.role }} at {{ f.company }} – {{ f.error }}
+{% endfor %}{% endif %}
+
+Open FindIntern: {{ app_url }}/applications
+(Turn this email off in Settings.)

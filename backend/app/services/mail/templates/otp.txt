@@ -1,0 +1,7 @@
+{{ intro }}
+
+    {{ code }}
+
+This code expires in {{ minutes }} minutes. If you didn't request it, you can ignore this email.
+
+FindIntern · {{ app_url }}

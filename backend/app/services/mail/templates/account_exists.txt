@@ -1,0 +1,6 @@
+Someone just tried to create a FindIntern account with this email address, but you already have one.
+
+Log in: {{ app_url }}/login
+Reset your password: {{ app_url }}/forgot
+
+If this wasn't you, no action is needed.

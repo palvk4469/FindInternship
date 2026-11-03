@@ -1,0 +1,99 @@
+import logging
+import secrets
+import time
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
+from starlette.middleware.base import RequestResponseEndpoint
+
+from app import __version__
+from app.api import (
+    account,
+    admin,
+    applications,
+    auth,
+    extension,
+    health,
+    jobs,
+    matches,
+    profile,
+    resumes,
+    settings,
+    sources,
+)
+from app.config import get_settings
+from app.logging_setup import configure, request_id
+
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Resource-Policy": "same-site",
+}
+log = logging.getLogger("findintern.http")
+
+
+def create_app() -> FastAPI:
+    config = get_settings()
+    configure()
+    app = FastAPI(
+        title="FindIntern API",
+        version=__version__,
+        docs_url=None if config.env == "prod" else "/docs",
+        redoc_url=None,
+    )
+    allowed_origins = {config.app_url.rstrip("/"), *(o.rstrip("/") for o in config.cors_origins)}
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next: RequestResponseEndpoint) -> Response:
+        rid = request.headers.get("x-request-id", "")[:64] or secrets.token_hex(8)
+        request_id.set(rid)
+        started = time.perf_counter()
+        # Defence in depth on top of SameSite=Lax cookies: browsers always send Origin on
+        # cross-site writes, so reject writes coming from pages we don't serve. Requests with
+        # a personal access token (browser extension) carry no cookies and are exempt.
+        origin = request.headers.get("origin")
+        bearer = request.headers.get("authorization", "").startswith("Bearer ")
+        if (
+            request.method not in SAFE_METHODS
+            and origin
+            and origin not in allowed_origins
+            and not bearer
+        ):
+            response: Response = JSONResponse({"detail": "Cross-origin request blocked"}, 403)
+        elif int(request.headers.get("content-length") or 0) > config.max_request_bytes:
+            response = JSONResponse({"detail": "That upload is too large."}, 413)
+        else:
+            response = await call_next(request)
+        for name, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(name, value)
+        if request.url.path.startswith("/api/") and "cache-control" not in response.headers:
+            response.headers["Cache-Control"] = "no-store"  # every API response is private
+        response.headers["X-Request-ID"] = rid
+        if request.url.path != "/api/health":
+            log.info(
+                "%s %s %s", request.method, request.url.path, response.status_code,
+                extra={"method": request.method, "path": request.url.path,
+                       "status": response.status_code,
+                       "duration_ms": round((time.perf_counter() - started) * 1000, 1)},
+            )  # fmt: skip
+        return response
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=sorted(allowed_origins),
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    for module in (
+        health, auth, profile, resumes, settings, account, jobs, sources, matches, applications,
+        admin, extension,
+    ):  # fmt: skip
+        app.include_router(module.router, prefix="/api")
+    return app
+
+
+app = create_app()

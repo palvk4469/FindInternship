@@ -1,0 +1,11 @@
+{% extends "_layout.html" %}
+{% block body %}
+<p>Hi {{ name }},</p>
+<p>Your application for <strong>{{ role }}</strong> at <strong>{{ company }}</strong> is ready. {{ reason }}</p>
+<p style="margin:20px 0;"><a href="{{ apply_url }}" style="background:#18181b;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;">Open the application</a></p>
+<p><strong>Your tailored resume is attached.</strong> Your cover letter, ready to paste:</p>
+<pre style="white-space:pre-wrap;font-family:inherit;background:#f4f4f5;padding:12px;border-radius:8px;">{{ cover_letter }}</pre>
+{% if match_summary %}<p style="color:#52525b;">Why it fits: {{ match_summary }}</p>{% endif %}
+<p>When you're done, let FindIntern know so it never suggests this job again:</p>
+<p><a href="{{ applied_link }}" style="color:#16a34a;">✓ I applied</a> &nbsp;·&nbsp; <a href="{{ skip_link }}" style="color:#71717a;">Skip this job</a></p>
+{% endblock %}

@@ -1,0 +1,15 @@
+Hi {{ name }},
+
+Your application for {{ role }} at {{ company }} is ready. {{ reason }}
+
+Open the application: {{ apply_url }}
+
+Your tailored resume is attached. Your cover letter, ready to paste:
+
+{{ cover_letter }}
+
+{% if match_summary %}Why it fits: {{ match_summary }}
+{% endif %}
+When you're done, let FindIntern know:
+  I applied:      {{ applied_link }}
+  Skip this job:  {{ skip_link }}

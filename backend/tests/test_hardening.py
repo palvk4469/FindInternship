@@ -1,0 +1,94 @@
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from httpx import AsyncClient
+from sqlalchemy import func, select
+
+from app.config import get_settings
+from app.db import SessionLocal
+from app.models import Application, EmailLog, Job
+from app.services.mail import MemoryTransport
+from app.services.retention import purge
+from tests.conftest import PASSWORD, signup_verified
+from tests.matching_helpers import make_job
+
+
+async def test_signup_rate_limit(client: AsyncClient) -> None:
+    for _ in range(3):
+        resp = await client.post(
+            "/api/auth/signup", json={"email": "a@example.com", "password": PASSWORD}
+        )
+        assert resp.status_code == 202
+    resp = await client.post(
+        "/api/auth/signup", json={"email": "a@example.com", "password": PASSWORD}
+    )
+    assert resp.status_code == 429 and int(resp.headers["retry-after"]) > 0
+    assert "Too many attempts" in resp.json()["detail"]
+
+
+async def test_security_headers_and_request_id(client: AsyncClient) -> None:
+    resp = await client.get("/api/health", headers={"X-Request-ID": "abc123"})
+    assert resp.headers["x-content-type-options"] == "nosniff"
+    assert resp.headers["x-frame-options"] == "DENY"
+    assert resp.headers["cache-control"] == "no-store"
+    assert resp.headers["x-request-id"] == "abc123"
+
+
+async def test_oversized_requests_rejected(client: AsyncClient) -> None:
+    resp = await client.post(
+        "/api/auth/login", content=b"x", headers={"content-length": str(50 * 1024 * 1024),
+                                                  "content-type": "application/json"},
+    )  # fmt: skip
+    assert resp.status_code == 413
+
+
+async def test_readiness(client: AsyncClient) -> None:
+    resp = await client.get("/api/health/ready")
+    assert resp.status_code == 200 and resp.json()["database"] == "ok"
+
+
+async def test_closed_and_restricted_signups(
+    client: AsyncClient, outbox: MemoryTransport, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = get_settings()
+    monkeypatch.setattr(settings, "allowed_email_domains", ["nitap.ac.in"])
+    resp = await client.post(
+        "/api/auth/signup", json={"email": "x@gmail.com", "password": PASSWORD}
+    )
+    assert resp.status_code == 403 and "@nitap.ac.in" in resp.json()["detail"]
+    monkeypatch.setattr(settings, "allowed_email_domains", [])
+    monkeypatch.setattr(settings, "signups_open", False)
+    await signup_verified(
+        client, outbox, "first@example.com"
+    )  # the very first account always works
+    resp = await client.post(
+        "/api/auth/signup", json={"email": "second@example.com", "password": PASSWORD}
+    )
+    assert resp.status_code == 403
+
+
+async def test_admin_system_status(client: AsyncClient, outbox: MemoryTransport) -> None:
+    await signup_verified(client, outbox, "admin@example.com")
+    data = (await client.get("/api/admin/system")).json()
+    assert data["services"]["database"] == "ok" and data["users"] == 1
+    await client.post("/api/auth/logout")
+    await signup_verified(client, outbox, "student@example.com")
+    assert (await client.get("/api/admin/system")).status_code == 403
+
+
+async def test_retention(user_client: AsyncClient) -> None:
+    old = datetime.now(UTC) - timedelta(days=200)
+    me = (await user_client.get("/api/auth/me")).json()
+    async with SessionLocal() as s:
+        stale = make_job(external_id="old", canonical_key="old", status="closed", last_seen=old)
+        applied = make_job(external_id="kept", canonical_key="kept", status="closed", last_seen=old)
+        s.add_all([stale, applied, make_job(external_id="open", canonical_key="open")])
+        await s.flush()
+        s.add(Application(user_id=me["id"], job_id=applied.id, company_norm="acme", source="x",
+                          channel="handoff", status="submitted"))  # fmt: skip
+        s.add(EmailLog(kind="otp_verify", to_address="x@example.com", subject="x", status="sent",
+                       created_at=old))  # fmt: skip
+        await s.commit()
+        result = await purge(s)
+        assert result["jobs"] == 1 and result["email_log"] == 1
+        assert await s.scalar(select(func.count()).select_from(Job)) == 2  # applied-to job kept

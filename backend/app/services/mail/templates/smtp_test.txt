@@ -1,0 +1,3 @@
+Your personal mail settings work. FindIntern can now send applications from {{ address }}.
+
+Recruiters will see this address as the sender and reply to it directly.

@@ -1,0 +1,33 @@
+import uuid
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db import Base, TimestampMixin
+
+
+class UserSettings(TimestampMixin, Base):
+    """Per-user integrations. Secret columns hold Fernet ciphertext, never plaintext."""
+
+    __tablename__ = "user_settings"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    timezone: Mapped[str] = mapped_column(String(64), default="Asia/Kolkata")
+
+    llm_provider: Mapped[str] = mapped_column(String(20), default="")  # "" = server default
+    llm_model: Mapped[str] = mapped_column(String(100), default="")
+    llm_api_key_enc: Mapped[str] = mapped_column(Text, default="")
+
+    smtp_host: Mapped[str] = mapped_column(String(255), default="")
+    smtp_port: Mapped[int] = mapped_column(Integer, default=587)
+    smtp_username: Mapped[str] = mapped_column(String(320), default="")
+    smtp_password_enc: Mapped[str] = mapped_column(Text, default="")
+    smtp_starttls: Mapped[bool] = mapped_column(default=True)
+    smtp_from_name: Mapped[str] = mapped_column(String(200), default="")
+    smtp_verified: Mapped[bool] = mapped_column(default=False)
+
+    digest_enabled: Mapped[bool] = mapped_column(default=True)
+    last_digest_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

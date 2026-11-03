@@ -1,0 +1,176 @@
+import hashlib
+import uuid
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
+from sqlalchemy import func, select
+
+from app.deps import SessionDep, VerifiedUser
+from app.models import Profile, Resume, UserSettings
+from app.ratelimit import limit
+from app.schemas.profile import ExtractionResult, ProfileFacts, ProfileOut
+from app.schemas.resume import ResumeOut, ResumeUpdate
+from app.services.llm import LLMError, get_llm
+from app.services.resume.extract import extract_facts
+from app.services.resume.merge import merge_facts
+from app.services.resume.pdf import MAX_BYTES, InvalidPDF, read_pdf
+from app.storage import resolve, save_bytes
+
+from .profile import get_profile, profile_out
+
+router = APIRouter(prefix="/resumes", tags=["resumes"])
+
+MAX_RESUMES = 10
+
+
+def resume_out(resume: Resume) -> ResumeOut:
+    out = ResumeOut.model_validate(resume)
+    out.has_extraction = bool(resume.extracted)
+    return out
+
+
+async def _get_owned(session: SessionDep, user_id: uuid.UUID, resume_id: uuid.UUID) -> Resume:
+    resume = await session.get(Resume, resume_id)
+    if resume is None or resume.user_id != user_id:
+        raise HTTPException(404, "Resume not found")
+    return resume
+
+
+@router.get("")
+async def list_resumes(user: VerifiedUser, session: SessionDep) -> list[ResumeOut]:
+    rows = await session.scalars(
+        select(Resume).where(Resume.user_id == user.id).order_by(Resume.created_at)
+    )
+    return [resume_out(r) for r in rows]
+
+
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit("upload", per_user=(30, 3600)))],
+)
+async def upload_resume(
+    file: UploadFile, user: VerifiedUser, session: SessionDep, label: str = ""
+) -> ResumeOut:
+    count = await session.scalar(select(func.count()).where(Resume.user_id == user.id)) or 0
+    if count >= MAX_RESUMES:
+        raise HTTPException(400, f"You can keep up to {MAX_RESUMES} resumes. Delete one first.")
+    data = await file.read(MAX_BYTES + 1)
+    try:
+        pdf = read_pdf(data)
+    except InvalidPDF as exc:
+        raise HTTPException(422, str(exc)) from None
+    digest = hashlib.sha256(data).hexdigest()
+    duplicate = await session.scalar(
+        select(Resume).where(Resume.user_id == user.id, Resume.sha256 == digest)
+    )
+    if duplicate:
+        raise HTTPException(409, f"You already uploaded this file as “{duplicate.label}”.")
+
+    filename = (file.filename or "resume.pdf").replace("/", "_")[-255:]
+    resume_id = uuid.uuid4()
+    resume = Resume(
+        id=resume_id,
+        user_id=user.id,
+        label=(label or filename.removesuffix(".pdf"))[:100],
+        filename=filename,
+        storage_path=save_bytes(user.id, "resumes", f"{resume_id}.pdf", data),
+        size_bytes=len(data),
+        sha256=digest,
+        page_count=pdf.page_count,
+        text=pdf.text,
+        status="needs_review" if pdf.scanned else "uploaded",
+        error=(
+            "We couldn't read text from this PDF. It may be a scanned image. "
+            "Upload a text-based PDF, or fill in your profile by hand."
+            if pdf.scanned
+            else ""
+        ),
+    )
+    session.add(resume)
+    await session.commit()
+    return resume_out(resume)
+
+
+@router.patch("/{resume_id}")
+async def update_resume(
+    resume_id: uuid.UUID, body: ResumeUpdate, user: VerifiedUser, session: SessionDep
+) -> ResumeOut:
+    resume = await _get_owned(session, user.id, resume_id)
+    if body.label is not None:
+        resume.label = body.label.strip()
+    if body.tags is not None:
+        resume.tags = sorted({t.strip().lower() for t in body.tags if t.strip()})
+    await session.commit()
+    return resume_out(resume)
+
+
+@router.delete("/{resume_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_resume(resume_id: uuid.UUID, user: VerifiedUser, session: SessionDep) -> None:
+    resume = await _get_owned(session, user.id, resume_id)
+    resolve(user.id, resume.storage_path).unlink(missing_ok=True)
+    await session.delete(resume)
+    await session.commit()
+
+
+@router.get("/{resume_id}/file")
+async def download_resume(
+    resume_id: uuid.UUID, user: VerifiedUser, session: SessionDep
+) -> FileResponse:
+    resume = await _get_owned(session, user.id, resume_id)
+    path = resolve(user.id, resume.storage_path)
+    if not path.exists():
+        raise HTTPException(404, "File missing")
+    return FileResponse(path, media_type="application/pdf", filename=resume.filename)
+
+
+@router.post("/{resume_id}/extract", dependencies=[Depends(limit("extract", per_user=(20, 3600)))])
+async def extract_resume(
+    resume_id: uuid.UUID,
+    user: VerifiedUser,
+    session: SessionDep,
+    method: Literal["auto", "basic"] = "auto",
+) -> ExtractionResult:
+    """Extract structured facts from the resume. `basic` skips the LLM."""
+    resume = await _get_owned(session, user.id, resume_id)
+    if len(resume.text) < 50:
+        raise HTTPException(422, "There's no readable text in this resume to extract.")
+    llm = get_llm(await session.get(UserSettings, user.id)) if method == "auto" else None
+    try:
+        result, used = await extract_facts(resume.text, llm)
+    except LLMError as exc:
+        raise HTTPException(502, f"{exc} You can retry, or use basic extraction instead.") from None
+    resume.extracted = {"method": used, **result.model_dump()}
+    resume.status = "extracted"
+    resume.error = ""
+    await session.commit()
+    return result
+
+
+@router.post("/{resume_id}/merge")
+async def merge_into_profile(
+    resume_id: uuid.UUID, user: VerifiedUser, session: SessionDep
+) -> ProfileOut:
+    """Add this resume's extracted facts to the profile. The student must re-confirm after."""
+    resume = await _get_owned(session, user.id, resume_id)
+    if not resume.extracted:
+        raise HTTPException(400, "Extract this resume first.")
+    extraction = ExtractionResult.model_validate(
+        {k: v for k, v in resume.extracted.items() if k != "method"}
+    )
+    profile: Profile = await get_profile(session, user.id)
+    merged = merge_facts(ProfileFacts.model_validate(profile.facts or {}), extraction.facts)
+    profile.facts = merged.model_dump()
+    profile.facts_confirmed_at = None
+    contact = extraction.contact
+    profile.full_name = profile.full_name or contact.full_name
+    profile.phone = profile.phone or contact.phone
+    profile.location = profile.location or contact.location
+    links = dict(profile.links or {})
+    for key, value in contact.links.model_dump().items():
+        if value and not links.get(key):
+            links[key] = value
+    profile.links = links
+    await session.commit()
+    return profile_out(profile)
