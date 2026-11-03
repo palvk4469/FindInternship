@@ -1,0 +1,91 @@
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class AlsoOn(BaseModel):
+    source: str
+    url: str
+
+
+class JobOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    source: str
+    url: str
+    apply_url: str
+    apply_kind: str
+    company: str
+    role: str
+    location: str
+    workplace: str
+    job_type: str
+    stipend_text: str
+    stipend_min: int | None
+    stipend_max: int | None
+    duration_months: int | None
+    skills: list[str]
+    posted_at: datetime | None
+    deadline: datetime | None
+    first_seen: datetime
+    status: str
+    flags: list[str]
+    also_on: list[AlsoOn] = []
+
+
+class JobDetail(JobOut):
+    description: str
+
+
+class JobPage(BaseModel):
+    items: list[JobOut]
+    total: int
+    page: int
+    page_size: int
+
+
+class SourceOut(BaseModel):
+    name: str
+    display_name: str
+    homepage: str
+    apply_capability: str
+    uses_boards: bool
+    terms_note: str
+    enabled: bool
+    last_run_at: datetime | None
+    last_success_at: datetime | None
+    paused_until: datetime | None
+    last_error: str
+    open_jobs: int
+    last_run: dict[str, int | str] | None
+
+
+class SourceUpdate(BaseModel):
+    enabled: bool
+
+
+class BoardOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    provider: str
+    token: str
+    company: str
+    enabled: bool
+    job_count: int
+    last_error: str
+
+
+class BoardIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    provider: Literal["greenhouse", "lever", "ashby"]
+    token: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_.-]+$")
+    company: str = Field(default="", max_length=200)
+
+
+class BoardUpdate(BaseModel):
+    enabled: bool

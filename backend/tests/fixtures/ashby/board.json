@@ -1,0 +1,59 @@
+{
+ "apiVersion": "1",
+ "jobs": [
+  {
+   "id": "9f7caf0b-46ff-49ab-ae78-62deadec106e",
+   "title": "Frontend Engineer - Internship",
+   "department": "Engineering",
+   "team": "Engineering",
+   "employmentType": "FullTime",
+   "location": "India",
+   "shouldDisplayCompensationOnJobPostings": false,
+   "secondaryLocations": [],
+   "publishedAt": "2026-10-28T06:03:09.175+00:00",
+   "isListed": true,
+   "isRemote": null,
+   "workplaceType": null,
+   "address": {
+    "postalAddress": {}
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/Certa/9f7caf0b-46ff-49ab-ae78-62deadec106e",
+   "applyUrl": "https://jobs.ashbyhq.com/Certa/9f7caf0b-46ff-49ab-ae78-62deadec106e/application",
+   "descriptionHtml": "<p style=\"min-height:1.5em\"><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://certa.ai/\">Certa</a> is the AI-first third-party operating system. Enterprises, from the Fortune 500 to f",
+   "descriptionPlain": "Certa http://certa.ai/ is the AI-first third-party operating system. Enterprises, from the Fortune 500 to fast-growing startups, use our no-code platform to onboard, assess, and monitor their vendors,",
+   "compensation": {
+    "compensationTierSummary": null,
+    "scrapeableCompensationSalarySummary": null,
+    "compensationTiers": [],
+    "summaryComponents": []
+   }
+  },
+  {
+   "id": "da4d5879-d94d-4f8c-ada4-24bd955520e3",
+   "title": "AI Engineer",
+   "department": "Engineering",
+   "team": "Engineering",
+   "employmentType": "FullTime",
+   "location": "India",
+   "shouldDisplayCompensationOnJobPostings": false,
+   "secondaryLocations": [],
+   "publishedAt": "2026-10-14T10:30:49.687+00:00",
+   "isListed": true,
+   "isRemote": null,
+   "workplaceType": null,
+   "address": {
+    "postalAddress": {}
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/Certa/da4d5879-d94d-4f8c-ada4-24bd955520e3",
+   "applyUrl": "https://jobs.ashbyhq.com/Certa/da4d5879-d94d-4f8c-ada4-24bd955520e3/application",
+   "descriptionHtml": "<p style=\"min-height:1.5em\">Certa (<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://certa.ai\">certa.ai</a>) is an AI-native third-party risk management platform that unifies the full",
+   "descriptionPlain": "Certa (certa.ai http://certa.ai) is an AI-native third-party risk management platform that unifies the full third-party lifecycle, from onboarding through continuous monitoring and offboarding. Enterp",
+   "compensation": {
+    "compensationTierSummary": null,
+    "scrapeableCompensationSalarySummary": null,
+    "compensationTiers": [],
+    "summaryComponents": []
+   }
+  }
+ ]
+}

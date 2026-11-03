@@ -1,0 +1,154 @@
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import func, select
+
+from app.db import SessionLocal
+from app.models import CompanyBoard, Job, SourceState
+from app.services.harvest import is_due, run_source
+from app.sources import SOURCES
+from tests.sources_helpers import default_routes, make_fetcher
+
+NOW = datetime(2026, 11, 3, 12, tzinfo=UTC)
+
+
+async def add_board(provider: str, token: str, company: str) -> None:
+    async with SessionLocal() as s:
+        s.add(CompanyBoard(provider=provider, token=token, company=company))
+        await s.commit()
+
+
+async def harvest(name: str, routes=None, now: datetime = NOW):  # type: ignore[no-untyped-def]
+    async with SessionLocal() as s, make_fetcher(routes) as fetcher:
+        return await run_source(s, name, fetcher=fetcher, now=now)
+
+
+async def jobs(**where: object) -> list[Job]:
+    async with SessionLocal() as s:
+        stmt = select(Job).filter_by(**where).order_by(Job.role)
+        return list(await s.scalars(stmt))
+
+
+async def test_harvest_is_idempotent() -> None:
+    await add_board("greenhouse", "examplecorp", "Example Corp")
+    run = await harvest("greenhouse")
+    assert (run.status, run.found, run.new) == ("ok", 3, 3)
+    intern = next(j for j in await jobs() if "Intern" in j.role)
+    assert intern.job_type == "internship" and intern.city == "bangalore"
+    assert intern.apply_kind == "ats_form" and intern.stipend_min == 50000
+
+    again = await harvest("greenhouse", now=NOW + timedelta(hours=7))
+    assert (again.new, again.updated) == (0, 0)
+    async with SessionLocal() as s:
+        assert await s.scalar(select(func.count()).select_from(Job)) == 3
+
+
+async def test_missing_jobs_close_after_two_runs() -> None:
+    await add_board("greenhouse", "examplecorp", "Example Corp")
+    await harvest("greenhouse")
+    empty = default_routes({"boards-api.greenhouse.io": {"jobs": []}})
+    await harvest("greenhouse", empty, NOW + timedelta(hours=7))
+    assert all(j.status == "open" for j in await jobs())  # one miss isn't enough
+    run = await harvest("greenhouse", empty, NOW + timedelta(hours=14))
+    assert run.closed == 3 and all(j.status == "closed" for j in await jobs())
+    # Relisted later: reopened.
+    await harvest("greenhouse", now=NOW + timedelta(hours=21))
+    assert all(j.status == "open" for j in await jobs())
+
+
+async def test_one_broken_board_does_not_close_others() -> None:
+    await add_board("greenhouse", "examplecorp", "Example Corp")
+    await add_board("greenhouse", "gone", "Gone Inc")
+    await harvest("greenhouse")
+    routes = default_routes({"boards/gone/": 404, "boards/examplecorp/": 500})
+    run = await harvest("greenhouse", routes, NOW + timedelta(hours=7))
+    run = await harvest("greenhouse", routes, NOW + timedelta(hours=14))
+    assert run.status == "partial" and "gone" in run.error
+    # examplecorp failed to load, so its jobs must not be treated as removed.
+    assert all(j.status == "open" for j in await jobs(board="examplecorp"))
+    async with SessionLocal() as s:
+        board = await s.scalar(select(CompanyBoard).where(CompanyBoard.token == "gone"))
+        assert board is not None and "Not found" in board.last_error
+
+
+async def test_blocked_source_pauses() -> None:
+    routes = default_routes({"carrerlift.in/jobs": 403})
+    run = await harvest("careerlift", routes)
+    assert run.status == "blocked"
+    async with SessionLocal() as s:
+        state = await s.get(SourceState, "careerlift")
+        assert state is not None and state.paused_until is not None
+        assert not is_due(SOURCES["careerlift"], state, NOW + timedelta(hours=13))
+        assert is_due(SOURCES["careerlift"], state, NOW + timedelta(hours=25))
+
+
+async def test_cross_site_duplicates_are_linked() -> None:
+    # The same Certa internship on Careerlift and on Certa's own Ashby board.
+    ashby_job = {
+        "id": "cert-1", "title": "Frontend Engineer - Internship", "location": "Remote",
+        "isRemote": True, "employmentType": "Intern", "isListed": True,
+        "jobUrl": "https://jobs.ashbyhq.com/Certa/cert-1",
+        "applyUrl": "https://jobs.ashbyhq.com/Certa/cert-1/application",
+        "publishedAt": "2026-10-30T10:00:00Z", "descriptionPlain": "React and TypeScript",
+    }  # fmt: skip
+    careerlift_detail = """<html><head><script type="application/ld+json">{"@type":"JobPosting",
+      "title":"Frontend Engineer Intern","hiringOrganization":{"name":"Certa"},
+      "employmentType":"INTERN","jobLocationType":"TELECOMMUTE","datePosted":"2026-11-01",
+      "description":"React"}</script></head><body>
+      <a href="https://jobs.ashbyhq.com/Certa/cert-1/application?utm_source=carrerlift">Apply</a>
+      </body></html>"""
+    await add_board("ashby", "Certa", "Certa")
+    await harvest("ashby", default_routes({"api.ashbyhq.com": {"jobs": [ashby_job]}}))
+    routes = default_routes({"certa-frontend-engineer-internship-remote": careerlift_detail})
+    run = await harvest("careerlift", routes, NOW + timedelta(hours=1))
+    assert run.duplicates == 1
+
+    root = (await jobs(source="ashby"))[0]
+    dup = next(j for j in await jobs(source="careerlift") if j.company == "Certa")
+    assert dup.duplicate_of == root.id and root.duplicate_of is None
+
+    # If the original listing closes, the duplicate takes over as the root.
+    empty = default_routes({"api.ashbyhq.com": {"jobs": []}})
+    await harvest("ashby", empty, NOW + timedelta(hours=7))
+    await harvest("ashby", empty, NOW + timedelta(hours=14))
+    dup = next(j for j in await jobs(source="careerlift") if j.company == "Certa")
+    assert dup.duplicate_of is None
+
+
+async def test_reposted_listing_is_a_duplicate() -> None:
+    await harvest("internshala")
+    original = (await jobs(source="internshala"))[0]
+    # Same card, new id (a repost) on the next run.
+    from tests.sources_helpers import fixture
+
+    html = fixture("internshala/listing.html").replace(
+        f'internshipId="{original.external_id}"', 'internshipId="99999999"'
+    )
+    run = await harvest("internshala", default_routes({"internshala.com/internships": html}),
+                        NOW + timedelta(hours=13))  # fmt: skip
+    assert run.new == 1 and run.duplicates == 1
+    repost = (await jobs(external_id="99999999"))[0]
+    assert repost.duplicate_of == original.id
+
+
+async def test_deadline_expires_and_flags() -> None:
+    await add_board("lever", "examplecorp", "Example Corp")
+    await harvest("lever")
+    intern = (await jobs(role="Data Science Intern"))[0]
+    assert "fee_required" in intern.flags and intern.workplace == "remote"
+    await harvest("careerlift", now=NOW)
+    acadza = (await jobs(company="Acadza"))[0]
+    assert "free_email_recruiter" not in acadza.flags  # fixture uses example.com
+    await harvest("careerlift", now=datetime(2026, 12, 20, tzinfo=UTC))
+    assert (await jobs(company="Acadza"))[0].status == "expired"
+
+
+def test_shared_recruiter_email_is_not_a_duplicate() -> None:
+    from app.services.dedupe import is_duplicate
+
+    base = {"source": "careerlift", "company_norm": "bruno milano", "city": "delhi",
+            "job_type": "full_time", "apply_key": "mailto:hr@brunomilano.example"}  # fmt: skip
+    a = Job(role_norm="brand lead", canonical_key="a", **base)
+    b = Job(role_norm="ecommerce growth lead", canonical_key="b", **base)
+    c = Job(role_norm="brand lead", canonical_key="c", **{**base, "source": "internshala"})
+    assert not is_duplicate(a, b)
+    assert is_duplicate(a, c)

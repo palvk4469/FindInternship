@@ -1,0 +1,178 @@
+{
+ "jobs": [
+  {
+   "absolute_url": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited/jobs/4745511005",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "employment": "employment_required",
+   "internal_job_id": 4460004005,
+   "location": {
+    "name": "Bengaluru"
+   },
+   "metadata": [
+    {
+     "id": 4731492005,
+     "name": "Job Location",
+     "value": [
+      "Bengaluru"
+     ],
+     "value_type": "multi_select"
+    }
+   ],
+   "id": 4745511005,
+   "updated_at": "2026-10-29T02:30:56-04:00",
+   "requisition_id": "14862",
+   "title": "AI Builder (Senior Product Designer)",
+   "company_name": "Razorpay Software Private Limited",
+   "first_published": "2026-10-22T04:36:22-04:00",
+   "language": "en",
+   "application_deadline": null,
+   "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;Razorpay is one of India’s leading full-stack financial technology companies, powering the way businesses move, manage, and grow money. Founded in 2014 by Harshil Mathur and Shashank Kumar with a simple vision - to simplify payments for Indian businesses - we’ve since grown into a fintech powerhouse driving India’s digital payment revolution.&lt;",
+   "departments": [
+    {
+     "id": 4024803005,
+     "name": "Product Design",
+     "child_ids": [],
+     "parent_id": 4024801005
+    }
+   ],
+   "offices": [
+    {
+     "id": 4009556005,
+     "name": "Platforms",
+     "location": null,
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "ai_disclaimer": null,
+   "include_ai_disclaimer": null,
+   "ai_opt_out_request_url": null
+  },
+  {
+   "absolute_url": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited/jobs/4741226005",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "employment": "employment_required",
+   "internal_job_id": 4458143005,
+   "location": {
+    "name": "Chennai"
+   },
+   "metadata": [
+    {
+     "id": 4731492005,
+     "name": "Job Location",
+     "value": [
+      "Chennai"
+     ],
+     "value_type": "multi_select"
+    }
+   ],
+   "id": 4741226005,
+   "updated_at": "2026-10-09T04:59:36-04:00",
+   "requisition_id": "14807",
+   "title": "Analyst, Banking Alliances",
+   "company_name": "Razorpay Software Private Limited",
+   "first_published": "2026-10-08T09:10:53-04:00",
+   "language": "en",
+   "application_deadline": null,
+   "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;Razorpay is one of India’s leading full-stack financial technology companies, powering the way businesses move, manage, and grow money. Founded in 2014 by Harshil Mathur and Shashank Kumar with a simple vision - to simplify payments for Indian businesses - we’ve since grown into a fintech powerhouse driving India’s digital payment revolution.&lt;",
+   "departments": [
+    {
+     "id": 4021994005,
+     "name": "Banking Alliances",
+     "child_ids": [],
+     "parent_id": 4021993005
+    }
+   ],
+   "offices": [
+    {
+     "id": 4009555005,
+     "name": "Payments",
+     "location": null,
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "ai_disclaimer": null,
+   "include_ai_disclaimer": null,
+   "ai_opt_out_request_url": null
+  },
+  {
+   "absolute_url": "https://job-boards.greenhouse.io/examplecorp/jobs/9000000001",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "employment": "employment_required",
+   "internal_job_id": 4460004005,
+   "location": {
+    "name": "Bengaluru, Karnataka, India"
+   },
+   "metadata": [
+    {
+     "id": 4731492005,
+     "name": "Job Location",
+     "value": [
+      "Bengaluru"
+     ],
+     "value_type": "multi_select"
+    }
+   ],
+   "id": 9000000001,
+   "updated_at": "2026-10-29T02:30:56-04:00",
+   "requisition_id": "14862",
+   "title": "Software Engineer Intern (Backend)",
+   "company_name": "Example Corp Private Limited",
+   "first_published": "2026-10-22T04:36:22-04:00",
+   "language": "en",
+   "application_deadline": null,
+   "content": "&lt;p&gt;Build APIs in Python and Go. Stipend: ₹50,000 per month.&lt;/p&gt;",
+   "departments": [
+    {
+     "id": 4024803005,
+     "name": "Product Design",
+     "child_ids": [],
+     "parent_id": 4024801005
+    }
+   ],
+   "offices": [
+    {
+     "id": 4009556005,
+     "name": "Platforms",
+     "location": null,
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "ai_disclaimer": null,
+   "include_ai_disclaimer": null,
+   "ai_opt_out_request_url": null
+  }
+ ],
+ "meta": {
+  "total": 3
+ }
+}

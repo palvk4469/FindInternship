@@ -1,0 +1,82 @@
+[
+ {
+  "additional": "",
+  "additionalPlain": "",
+  "categories": {
+   "commitment": "full time",
+   "department": "Prefr",
+   "location": "hyderabad",
+   "team": "finance",
+   "allLocations": [
+    "hyderabad"
+   ]
+  },
+  "createdAt": 1790573982021,
+  "description": "",
+  "descriptionPlain": "",
+  "id": "aa98a938-af3a-45f5-851d-966b2b5bad33",
+  "lists": [],
+  "text": "accounts payable manager",
+  "country": "IN",
+  "workplaceType": "onsite",
+  "opening": "",
+  "openingPlain": "",
+  "descriptionBody": "",
+  "descriptionBodyPlain": "",
+  "hostedUrl": "https://jobs.lever.co/cred/aa98a938-af3a-45f5-851d-966b2b5bad33",
+  "applyUrl": "https://jobs.lever.co/cred/aa98a938-af3a-45f5-851d-966b2b5bad33/apply"
+ },
+ {
+  "additional": "",
+  "additionalPlain": "",
+  "categories": {
+   "commitment": "full time",
+   "department": "Prefr",
+   "location": "tamil nadu",
+   "team": "collections",
+   "allLocations": [
+    "tamil nadu"
+   ]
+  },
+  "createdAt": 1787308401605,
+  "descriptionPlain": "prefr (operated by CreditVidya) is a digital-first lending platform that makes credit accessible to millions across India. with loan offerings ranging from ₹50,000 to ₹5 Lakh, we’re enabling instant p",
+  "description": "<div>\n<div>prefr (operated by CreditVidya) is a digital-first lending platform that makes credit accessible to millions across India. with loan offerings ranging from ₹50,000 to ₹5 Lakh, we’re enablin",
+  "id": "af4cc539-ea8b-4405-8067-2d7d729c9759",
+  "lists": [],
+  "text": "area collections manager chennai- flows",
+  "country": "IN",
+  "workplaceType": "onsite",
+  "opening": "",
+  "openingPlain": "",
+  "descriptionBody": "<div>\n<div>prefr (operated by CreditVidya) is a digital-first lending platform that makes credit accessible to millions across India. with loan offerings ranging from ₹50,000 to ₹5 Lakh, we&rsquo;re e",
+  "descriptionBodyPlain": "prefr (operated by CreditVidya) is a digital-first lending platform that makes credit accessible to millions across India. with loan offerings ranging from ₹50,000 to ₹5 Lakh, we’re enabling instant p",
+  "hostedUrl": "https://jobs.lever.co/cred/af4cc539-ea8b-4405-8067-2d7d729c9759",
+  "applyUrl": "https://jobs.lever.co/cred/af4cc539-ea8b-4405-8067-2d7d729c9759/apply"
+ },
+ {
+  "additional": "",
+  "additionalPlain": "",
+  "categories": {
+   "commitment": "Intern",
+   "location": "Remote - India",
+   "team": "Data",
+   "allLocations": [
+    "Remote - India"
+   ]
+  },
+  "createdAt": 1790573982021,
+  "description": "",
+  "descriptionPlain": "Work with pandas and SQL. Registration fee of Rs 500 required.",
+  "id": "11111111-2222-3333-4444-555555555555",
+  "lists": [],
+  "text": "Data Science Intern",
+  "country": "IN",
+  "workplaceType": "remote",
+  "opening": "",
+  "openingPlain": "",
+  "descriptionBody": "",
+  "descriptionBodyPlain": "",
+  "hostedUrl": "https://jobs.lever.co/examplecorp/11111111-2222-3333-4444-555555555555",
+  "applyUrl": "https://jobs.lever.co/examplecorp/11111111-2222-3333-4444-555555555555/apply"
+ }
+]
