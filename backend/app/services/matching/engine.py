@@ -1,0 +1,156 @@
+"""Score every open job for one student and keep the results in `matches`."""
+
+import hashlib
+import json
+import logging
+from collections import Counter
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import delete, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import Job, Match, MatchRun, Preferences, Profile, Resume, User
+from app.schemas.preferences import PreferencesData
+from app.schemas.profile import ProfileFacts
+from app.services.llm import LLMError, LLMProvider
+from app.services.matching.assess import assess
+from app.services.matching.filters import hard_filter
+from app.services.matching.keywords import KeywordResult, keyword_score
+
+log = logging.getLogger(__name__)
+
+LLM_PER_RUN = 25
+LLM_PER_DAY = 80
+LLM_MIN_KEYWORD_SCORE = 25
+MAX_LLM_ERRORS = 3
+MAX_JOB_AGE = timedelta(days=60)
+
+
+def profile_hash(facts: ProfileFacts, prefs: PreferencesData, resumes: list[Resume]) -> str:
+    payload = json.dumps(
+        [facts.model_dump(mode="json"), prefs.model_dump(mode="json"),
+         sorted(str(r.id) for r in resumes)],
+        sort_keys=True,
+    )  # fmt: skip
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def keyword_reasons(kw: KeywordResult) -> dict[str, object]:
+    strengths = [f"Matches your skills: {', '.join(kw.matched[:5])}"] if kw.matched else []
+    if kw.role_similarity >= 70:
+        strengths.append("Close to a role you're looking for")
+    gaps = [f"Asks for: {', '.join(kw.missing[:5])}"] if kw.missing else []
+    return {"summary": "", "strengths": strengths, "gaps": gaps, "matched_skills": kw.matched,
+            "warnings": []}  # fmt: skip
+
+
+async def _llm_used_today(session: AsyncSession, user_id: object, now: datetime) -> int:
+    since = now - timedelta(days=1)
+    total = await session.scalar(
+        select(func.coalesce(func.sum(MatchRun.llm_scored), 0)).where(
+            MatchRun.user_id == user_id, MatchRun.started_at > since
+        )
+    )
+    return int(total or 0)
+
+
+async def run_matching(
+    session: AsyncSession, user: User, llm: LLMProvider | None, *, now: datetime | None = None
+) -> MatchRun:
+    now = now or datetime.now(UTC)
+    run = MatchRun(user_id=user.id, started_at=now)
+    session.add(run)
+    prefs_row = await session.get(Preferences, user.id)
+    profile = await session.get(Profile, user.id)
+    prefs = PreferencesData.model_validate(prefs_row.data if prefs_row else {})
+    facts = ProfileFacts.model_validate(profile.facts if profile else {})
+    resumes = list(await session.scalars(select(Resume).where(Resume.user_id == user.id)))
+    if not prefs.roles and not facts.skills:
+        run.error = "Add the roles you want (Preferences) or your skills (Profile) first."
+        run.finished_at = datetime.now(UTC)
+        await session.commit()
+        return run
+
+    phash = profile_hash(facts, prefs, resumes)
+    jobs = list(
+        await session.scalars(
+            select(Job).where(
+                Job.status == "open",
+                Job.duplicate_of.is_(None),
+                func.coalesce(Job.posted_at, Job.first_seen) > now - MAX_JOB_AGE,
+            )
+        )
+    )
+    existing = {
+        m.job_id: m for m in await session.scalars(select(Match).where(Match.user_id == user.id))
+    }
+    filtered: Counter[str] = Counter()
+    passing: set[object] = set()
+    to_assess: list[tuple[Match, Job]] = []
+    for job in jobs:
+        reason = hard_filter(job, prefs)
+        if reason:
+            filtered[reason] += 1
+            continue
+        passing.add(job.id)
+        match = existing.get(job.id)
+        if match is not None and match.profile_hash == phash:
+            continue
+        kw = keyword_score(job, facts, prefs, resumes)
+        if match is None:
+            match = Match(user_id=user.id, job_id=job.id, decision="new")
+            session.add(match)
+        match.keyword_score = match.score = kw.score
+        match.method, match.reasons = "keyword", keyword_reasons(kw)
+        match.resume_id, match.profile_hash = kw.resume_id, phash
+        if job.flags:
+            match.reasons["warnings"] = list(job.flags)
+        to_assess.append((match, job))
+
+    # Open jobs that no longer pass the filters (preferences changed) drop out unless
+    # shortlisted. Matches for closed jobs are kept as history; listings hide them.
+    open_ids = {j.id for j in jobs}
+    stale = [
+        m.id
+        for job_id, m in existing.items()
+        if job_id in open_ids and job_id not in passing and m.decision != "shortlisted"
+    ]
+    if stale:
+        await session.execute(delete(Match).where(Match.id.in_(stale)))
+
+    if llm is not None:
+        budget = min(LLM_PER_RUN, LLM_PER_DAY - await _llm_used_today(session, user.id, now))
+        candidates = sorted(
+            (pair for pair in to_assess if pair[0].keyword_score >= LLM_MIN_KEYWORD_SCORE),
+            key=lambda pair: pair[0].keyword_score,
+            reverse=True,
+        )[: max(budget, 0)]
+        errors = 0
+        for match, job in candidates:
+            try:
+                result = await assess(llm, job, facts, prefs, resumes)
+            except LLMError as exc:
+                errors += 1
+                run.error = str(exc)[:500]
+                if errors >= MAX_LLM_ERRORS:
+                    break
+                continue
+            score = result.score if result.eligible else min(result.score, 30)
+            warnings = list(match.reasons.get("warnings", []))
+            if not result.eligible and result.eligibility_note:
+                warnings.append(result.eligibility_note)
+            match.score, match.method = score, f"llm:{llm.name}"
+            match.reasons = {
+                "summary": result.summary, "strengths": result.strengths[:4],
+                "gaps": result.gaps[:4], "matched_skills": match.reasons.get("matched_skills", []),
+                "warnings": warnings,
+            }  # fmt: skip
+            if 0 <= result.best_resume_index < len(resumes):
+                match.resume_id = resumes[result.best_resume_index].id
+            run.llm_scored += 1
+
+    run.considered, run.passed = len(jobs), len(passing)
+    run.filtered = dict(filtered)
+    run.finished_at = datetime.now(UTC)
+    await session.commit()
+    return run

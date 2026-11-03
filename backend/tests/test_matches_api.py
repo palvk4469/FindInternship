@@ -1,0 +1,247 @@
+import io
+from datetime import UTC, datetime
+
+import pytest
+from httpx import AsyncClient
+from pydantic import BaseModel
+from pypdf import PdfReader
+from sqlalchemy import select
+
+import app.api.matches
+import app.workers.main
+from app.db import SessionLocal
+from app.models import Job, Match, User
+from app.schemas.matching import MatchAssessment
+from app.schemas.tailoring import TailoredBullet, TailoredContent, TailoredItem, TailorOutput
+from app.services.llm import LLMError
+from app.services.mail import MemoryTransport
+from app.services.matching.engine import run_matching
+from tests.conftest import signup_verified
+from tests.matching_helpers import FACTS, make_job
+
+PREFS = {"roles": ["Backend Intern"], "job_types": ["internship"], "graduation_year": 2026}
+
+
+async def seed(*jobs: Job) -> None:
+    async with SessionLocal() as s:
+        for i, job in enumerate(jobs):
+            job.external_id = job.external_id if job.external_id != "1" else f"j{i}"
+            job.canonical_key = f"k{i}"
+            job.posted_at = datetime.now(UTC)
+            s.add(job)
+        await s.commit()
+
+
+async def setup_student(client: AsyncClient, confirm: bool = True) -> User:
+    await client.put("/api/profile", json={"full_name": "Asha Verma", "phone": "+91 98765 43210"})
+    await client.put("/api/profile/facts", json={"facts": FACTS.model_dump(), "confirm": confirm})
+    await client.put("/api/preferences", json=PREFS)
+    async with SessionLocal() as s:
+        user = await s.scalar(select(User))
+        assert user is not None
+        return user
+
+
+async def match(user: User, llm: object = None) -> None:
+    async with SessionLocal() as s:
+        db_user = await s.get(User, user.id)
+        assert db_user is not None
+        await run_matching(s, db_user, llm)  # type: ignore[arg-type]
+
+
+def jobs() -> tuple[Job, ...]:
+    return (
+        make_job(role="Backend Developer Intern"),
+        make_job(role="Frontend Intern", skills=["React"], description="React and CSS."),
+        make_job(role="Marketing Intern", skills=["SEO"], description="Social media posts."),
+        make_job(role="Backend Intern", location="Remote - US", workplace="remote"),
+        make_job(role="Data Intern", description="For 2024 batch only."),
+    )
+
+
+async def test_matching_and_status(user_client: AsyncClient, enqueued: list) -> None:
+    user = await setup_student(user_client)
+    assert ("match_user", (str(user.id),)) in enqueued  # saving preferences triggers matching
+    await seed(*jobs())
+    await match(user)
+
+    status = (await user_client.get("/api/matches/status")).json()
+    assert status["last_run"]["filtered"] == {"remote_region": 1, "batch": 1}
+    assert status["last_run"]["passed"] == 3 and status["facts_confirmed"] is True
+
+    page = (await user_client.get("/api/matches", params={"min_score": 0})).json()
+    roles = [m["job"]["role"] for m in page["items"]]
+    assert roles[0] == "Backend Developer Intern" and set(roles) == {
+        "Backend Developer Intern", "Frontend Intern", "Marketing Intern"
+    }  # fmt: skip
+    top = page["items"][0]
+    assert top["method"] == "keyword" and "Python" in top["reasons"]["matched_skills"]
+
+    # Default listing hides matches below the student's score threshold (65).
+    default = (await user_client.get("/api/matches")).json()
+    assert all(m["score"] >= 65 for m in default["items"])
+
+    # Shortlisted matches survive a preference change that would filter them out.
+    await user_client.patch(f"/api/matches/{top['id']}", json={"decision": "shortlisted"})
+    await user_client.put("/api/preferences", json={**PREFS, "excluded_companies": ["Acme Labs"]})
+    await match(user)
+    shortlisted = (await user_client.get("/api/matches", params={"decision": "shortlisted"})).json()
+    assert [m["id"] for m in shortlisted["items"]] == [top["id"]]
+    assert (await user_client.get("/api/matches", params={"min_score": 0})).json()["total"] == 0
+
+
+class FakeLLM:
+    name = "fake"
+    model = "fake-1"
+
+    def __init__(self, fail: bool = False) -> None:
+        self.calls = 0
+        self.fail = fail
+
+    async def generate_json[T: BaseModel](self, *, system: str, prompt: str, schema: type[T]) -> T:
+        self.calls += 1
+        if self.fail:
+            raise LLMError("quota exceeded")
+        if schema is MatchAssessment:
+            eligible = "MBA" not in prompt
+            return schema.model_validate(
+                {"score": 90, "summary": "You fit.", "strengths": ["FastAPI APIs"],
+                 "gaps": ["No Docker"], "eligible": eligible,
+                 "eligibility_note": "" if eligible else "Needs an MBA", "best_resume_index": -1}
+            )  # fmt: skip
+        assert schema is TailorOutput
+        content = TailoredContent(
+            summary="Backend-focused CS student.",
+            skills=["FastAPI", "Python", "Docker"],  # Docker is invented
+            experience=[TailoredItem(source_id="exp_1", bullets=[
+                TailoredBullet(source_id="b_1", text="Shipped FastAPI + PostgreSQL REST APIs for 2k daily users"),
+            ])],
+            projects=[TailoredItem(source_id="prj_2", bullets=[
+                TailoredBullet(source_id="b_4", text="Telegram bot tracking shared expenses for 300 users"),
+            ])],
+        )  # fmt: skip
+        return schema.model_validate(
+            {"content": content.model_dump(), "cover_letter_paragraphs": [
+                "I'd love to join Acme Labs as a Backend Developer Intern.",
+                "At Acme Labs I built REST APIs with FastAPI and PostgreSQL.",
+                "I'm keen to learn Docker and grow with the team.",
+            ]}
+        )  # fmt: skip
+
+
+async def test_llm_scoring(user_client: AsyncClient) -> None:
+    user = await setup_student(user_client)
+    mba = make_job(role="Backend Platform Intern", external_id="mba",
+                   description="Python and FastAPI APIs. Only MBA students may apply.")  # fmt: skip
+    await seed(*jobs(), mba)
+    llm = FakeLLM()
+    await match(user, llm)
+    page = (await user_client.get("/api/matches", params={"min_score": 0})).json()
+    by_role = {m["job"]["role"]: m for m in page["items"]}
+    backend = by_role["Backend Developer Intern"]
+    assert backend["method"] == "llm:fake" and backend["score"] == 90
+    assert backend["reasons"]["gaps"] == ["No Docker"]
+    # Not eligible: capped at 30 with the reason shown.
+    ineligible = by_role["Backend Platform Intern"]
+    assert ineligible["score"] == 30 and "Needs an MBA" in ineligible["reasons"]["warnings"]
+    # Keyword scores this low aren't worth an LLM call.
+    assert by_role["Marketing Intern"]["method"] == "keyword"
+    assert by_role["Frontend Intern"]["method"] == "keyword"
+    # Unchanged profile + jobs: nothing is re-assessed.
+    calls = llm.calls
+    await match(user, llm)
+    assert llm.calls == calls
+
+
+async def test_llm_errors_fall_back_to_keywords(user_client: AsyncClient) -> None:
+    user = await setup_student(user_client)
+    await seed(*jobs())
+    llm = FakeLLM(fail=True)
+    await match(user, llm)
+    page = (await user_client.get("/api/matches", params={"min_score": 0})).json()
+    assert page["total"] == 3 and all(m["method"] == "keyword" for m in page["items"])
+    status = (await user_client.get("/api/matches/status")).json()
+    assert "quota" in status["last_run"]["error"]
+
+
+async def test_tailoring_requires_confirmed_facts(user_client: AsyncClient) -> None:
+    user = await setup_student(user_client, confirm=False)
+    await seed(make_job())
+    await match(user)
+    m = (await user_client.get("/api/matches", params={"min_score": 0})).json()["items"][0]
+    resp = await user_client.post(f"/api/matches/{m['id']}/tailor")
+    assert resp.status_code == 409
+
+
+async def test_basic_tailoring_and_pdf(user_client: AsyncClient) -> None:
+    user = await setup_student(user_client)
+    await seed(make_job())
+    await match(user)
+    m = (await user_client.get("/api/matches", params={"min_score": 0})).json()["items"][0]
+    out = (await user_client.post(f"/api/matches/{m['id']}/tailor")).json()
+    assert out["method"] == "basic" and out["pdf_ready"] and not out["stale"]
+    assert out["content"]["skills"][0] in ("Python", "FastAPI")  # job-relevant skills first
+    assert out["cover_letter"].startswith("Dear Acme Labs hiring team")
+    assert "Asha Verma" in out["cover_letter"]
+
+    pdf = await user_client.get(f"/api/matches/{m['id']}/tailored/pdf")
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    assert "Asha_Verma_Acme_Labs.pdf" in pdf.headers["content-disposition"]
+    text = "".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf.content)).pages)
+    assert "Asha Verma" in text and "Backend Intern" in text and "Campus Connect" in text
+    assert "Telegram bot" in text and "Technology" in text  # no kerning splits ("T elegram")
+    assert "• Built REST APIs" in text  # bullets stay in reading order
+
+    edited = await user_client.put(
+        f"/api/matches/{m['id']}/tailored/cover-letter",
+        json={"cover_letter": "Dear team,\n\nMy own words here.\n\nAsha"},
+    )
+    assert edited.json()["cover_letter"].startswith("Dear team")
+
+    # Editing facts marks the tailored resume as stale.
+    facts = FACTS.model_copy(update={"skills": [*FACTS.skills, "Docker"]})
+    await user_client.put("/api/profile/facts", json={"facts": facts.model_dump(), "confirm": True})
+    assert (await user_client.get(f"/api/matches/{m['id']}/tailored")).json()["stale"] is True
+
+
+async def test_llm_tailoring_is_guarded(
+    user_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user = await setup_student(user_client)
+    await seed(make_job())
+    await match(user)
+    monkeypatch.setattr(app.api.matches, "get_llm", lambda settings: FakeLLM())
+    m = (await user_client.get("/api/matches", params={"min_score": 0})).json()["items"][0]
+    out = (await user_client.post(f"/api/matches/{m['id']}/tailor")).json()
+    assert out["method"] == "llm:fake"
+    assert "Docker" not in out["content"]["skills"]
+    assert out["content"]["experience"][0]["bullets"][0]["text"].startswith("Shipped")
+    assert (
+        out["content"]["projects"][0]["bullets"][0]["text"]
+        == "Telegram bot that tracks shared expenses"
+    )
+    assert "keen to learn Docker" in out["cover_letter"]
+    assert len(out["issues"]) >= 2
+
+
+async def test_matches_are_private(client: AsyncClient, outbox: MemoryTransport) -> None:
+    await signup_verified(client, outbox, "a@example.com")
+    user = await setup_student(client)
+    await seed(make_job())
+    await match(user)
+    mid = (await client.get("/api/matches", params={"min_score": 0})).json()["items"][0]["id"]
+    await client.post("/api/auth/logout")
+    await signup_verified(client, outbox, "b@example.com")
+    assert (
+        await client.patch(f"/api/matches/{mid}", json={"decision": "dismissed"})
+    ).status_code == 404
+    assert (await client.post(f"/api/matches/{mid}/tailor")).status_code == 404
+    assert (await client.get("/api/matches", params={"min_score": 0})).json()["total"] == 0
+
+
+async def test_worker_match_all(user_client: AsyncClient) -> None:
+    await setup_student(user_client)
+    await seed(make_job())
+    assert await app.workers.main.match_all({}) == 1
+    async with SessionLocal() as s:
+        assert len(list(await s.scalars(select(Match)))) == 1

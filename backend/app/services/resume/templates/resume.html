@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ name }} – Resume</title>
+<style>
+  @page { size: A4; margin: 14mm 15mm; }
+  /* ATS parsers read the text layer: no kerning or ligatures (they split "Te" into "T e"
+     and turn "fi" into one glyph), and bullets drawn inline so they stay in reading order. */
+  body { font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif; font-size: 9.6pt; line-height: 1.35; color: #111;
+         font-kerning: none; font-variant-ligatures: none; font-feature-settings: "kern" 0, "liga" 0; }
+  h1 { font-size: 18pt; margin: 0 0 2pt; }
+  .contact { color: #333; font-size: 9pt; }
+  h2 { font-size: 10.5pt; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 0.8pt solid #444; margin: 11pt 0 4pt; padding-bottom: 1.5pt; }
+  .entry { margin-bottom: 6pt; page-break-inside: avoid; }
+  .row { display: flex; justify-content: space-between; gap: 8pt; }
+  .title { font-weight: bold; }
+  .muted { color: #444; }
+  ul { margin: 2pt 0 0 0; padding-left: 0; list-style: none; }
+  li { margin: 1pt 0; padding-left: 10pt; text-indent: -7pt; }
+  li::before { content: "• "; }
+  p { margin: 0; }
+</style>
+</head>
+<body>
+  <h1>{{ name }}</h1>
+  <div class="contact">{{ (contact + links) | join("  |  ") }}</div>
+
+  {% if summary %}<h2>Summary</h2><p>{{ summary }}</p>{% endif %}
+
+  {% if skills %}<h2>Skills</h2><p>{{ skills | join(", ") }}</p>{% endif %}
+
+  {% if experience %}
+  <h2>Experience</h2>
+  {% for x in experience %}
+  <div class="entry">
+    <div class="row"><span><span class="title">{{ x.entry.title }}</span>, {{ x.entry.company }}{% if x.entry.location %} <span class="muted">· {{ x.entry.location }}</span>{% endif %}</span>
+      <span class="muted">{{ [x.entry.start, x.entry.end] | select | join(" – ") }}</span></div>
+    {% if x.bullets %}<ul>{% for b in x.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% if projects %}
+  <h2>Projects</h2>
+  {% for x in projects %}
+  <div class="entry">
+    <div class="row"><span><span class="title">{{ x.entry.name }}</span>{% if x.entry.tech %} <span class="muted">· {{ x.entry.tech | join(", ") }}</span>{% endif %}</span>
+      {% if x.entry.link %}<span class="muted">{{ x.entry.link }}</span>{% endif %}</div>
+    {% if x.bullets %}<ul>{% for b in x.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% if education %}
+  <h2>Education</h2>
+  {% for e in education %}
+  <div class="entry">
+    <div class="row"><span><span class="title">{{ [e.degree, e.field] | select | join(", ") or e.institution }}</span>{% if e.degree or e.field %}, {{ e.institution }}{% endif %}</span>
+      <span class="muted">{{ [e.start, e.end] | select | join(" – ") }}</span></div>
+    {% if e.grade %}<div class="muted">{{ e.grade }}</div>{% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% if achievements %}<h2>Achievements</h2><ul>{% for a in achievements %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
+  {% if certifications %}<h2>Certifications</h2><ul>{% for c in certifications %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+  {% if languages %}<h2>Languages</h2><p>{{ languages | join(", ") }}</p>{% endif %}
+</body>
+</html>

@@ -1,0 +1,264 @@
+import uuid
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import FileResponse
+from sqlalchemy import func, select
+
+from app.deps import SessionDep, VerifiedUser
+from app.models import (
+    Application,
+    Job,
+    Match,
+    MatchRun,
+    Preferences,
+    Profile,
+    Resume,
+    TailoredResume,
+    UserSettings,
+)
+from app.ratelimit import limit
+from app.schemas.auth import Message
+from app.schemas.jobs import JobOut
+from app.schemas.matching import DecisionUpdate, MatchOut, MatchPage, MatchRunOut, MatchStatus
+from app.schemas.preferences import PreferencesData
+from app.schemas.profile import ProfileFacts
+from app.schemas.tailoring import CoverLetterUpdate, GuardIssue, TailoredContent, TailoredOut
+from app.services.llm import get_llm
+from app.services.matching.filters import REASONS
+from app.services.resume.render import RenderError, render_pdf
+from app.services.resume.tailor import facts_hash, tailor
+from app.storage import resolve, save_bytes
+from app.workers.queue import enqueue
+
+router = APIRouter(prefix="/matches", tags=["matches"])
+
+
+async def _owned(session: SessionDep, user_id: uuid.UUID, match_id: uuid.UUID) -> Match:
+    match = await session.get(Match, match_id)
+    if match is None or match.user_id != user_id:
+        raise HTTPException(404, "Match not found")
+    return match
+
+
+@router.get("/status")
+async def match_status(user: VerifiedUser, session: SessionDep) -> MatchStatus:
+    run = await session.scalar(
+        select(MatchRun)
+        .where(MatchRun.user_id == user.id)
+        .order_by(MatchRun.started_at.desc())
+        .limit(1)
+    )
+    counts = dict(
+        (
+            await session.execute(
+                select(Match.decision, func.count())
+                .join(Job, Job.id == Match.job_id)
+                .where(Match.user_id == user.id, Job.status == "open")
+                .group_by(Match.decision)
+            )
+        ).all()
+    )
+    profile = await session.get(Profile, user.id)
+    return MatchStatus(
+        last_run=MatchRunOut.model_validate(run) if run else None,
+        reasons=REASONS,
+        counts=counts,
+        facts_confirmed=bool(profile and profile.facts_confirmed_at),
+        llm_available=get_llm(await session.get(UserSettings, user.id)) is not None,
+    )
+
+
+@router.post(
+    "/refresh",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(limit("refresh", per_user=(12, 3600)))],
+)
+async def refresh(user: VerifiedUser) -> Message:
+    await enqueue("match_user", str(user.id))
+    return Message(message="Finding matches… this takes a minute.")
+
+
+@router.get("")
+async def list_matches(
+    user: VerifiedUser,
+    session: SessionDep,
+    decision: Literal["new", "shortlisted", "dismissed", "all"] = "new",
+    min_score: Annotated[int | None, Query(ge=0, le=100)] = None,
+    page: Annotated[int, Query(ge=1, le=500)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> MatchPage:
+    prefs_row = await session.get(Preferences, user.id)
+    threshold = (
+        min_score
+        if min_score is not None
+        else PreferencesData.model_validate(prefs_row.data if prefs_row else {}).score_threshold
+    )
+    stmt = (
+        select(Match, Job)
+        .join(Job, Job.id == Match.job_id)
+        .where(Match.user_id == user.id, Job.status == "open")
+    )
+    if decision != "all":
+        stmt = stmt.where(Match.decision == decision)
+    if decision == "new":
+        stmt = stmt.where(Match.score >= threshold)
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    rows = (
+        await session.execute(
+            stmt.order_by(Match.score.desc(), Job.posted_at.desc().nulls_last())
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+    ).all()
+    resume_labels = dict(
+        (
+            await session.execute(select(Resume.id, Resume.label).where(Resume.user_id == user.id))
+        ).all()
+    )
+    applications = {
+        job_id: (app_id, app_status)
+        for app_id, job_id, app_status in await session.execute(
+            select(Application.id, Application.job_id, Application.status).where(
+                Application.user_id == user.id
+            )
+        )
+    }
+    tailored = set(
+        await session.scalars(
+            select(TailoredResume.job_id).where(TailoredResume.user_id == user.id)
+        )
+    )
+    items = [
+        MatchOut(
+            id=m.id,
+            score=m.score,
+            keyword_score=m.keyword_score,
+            method=m.method,
+            reasons=m.reasons,
+            decision=m.decision,
+            resume_id=m.resume_id,
+            resume_label=resume_labels.get(m.resume_id) if m.resume_id else None,
+            has_tailored=j.id in tailored,
+            application_id=applications.get(j.id, (None, None))[0],
+            application_status=applications.get(j.id, (None, None))[1],
+            updated_at=m.updated_at,
+            job=JobOut.model_validate(j),
+        )
+        for m, j in rows
+    ]
+    return MatchPage(items=items, total=total, page=page, page_size=page_size)
+
+
+@router.patch("/{match_id}")
+async def set_decision(
+    match_id: uuid.UUID, body: DecisionUpdate, user: VerifiedUser, session: SessionDep
+) -> Message:
+    match = await _owned(session, user.id, match_id)
+    match.decision = body.decision
+    await session.commit()
+    return Message(message={"shortlisted": "Shortlisted.", "dismissed": "Dismissed.",
+                            "new": "Moved back to new."}[body.decision])  # fmt: skip
+
+
+def _tailored_out(row: TailoredResume, current_hash: str) -> TailoredOut:
+    return TailoredOut(
+        id=row.id,
+        method=row.method,
+        content=TailoredContent.model_validate(row.content),
+        cover_letter=row.cover_letter,
+        issues=[GuardIssue.model_validate(i) for i in row.guard_report.get("issues", [])],
+        pdf_ready=bool(row.pdf_path),
+        stale=row.facts_hash != current_hash,
+        updated_at=row.updated_at,
+    )
+
+
+async def _facts_profile(session: SessionDep, user_id: uuid.UUID) -> tuple[Profile, ProfileFacts]:
+    profile = await session.get(Profile, user_id)
+    if profile is None or not profile.facts_confirmed_at:
+        raise HTTPException(
+            409, "Confirm your profile facts first. Tailoring only uses confirmed facts."
+        )
+    return profile, ProfileFacts.model_validate(profile.facts)
+
+
+@router.post("/{match_id}/tailor", dependencies=[Depends(limit("tailor", per_user=(40, 3600)))])
+async def tailor_match(match_id: uuid.UUID, user: VerifiedUser, session: SessionDep) -> TailoredOut:
+    match = await _owned(session, user.id, match_id)
+    job = await session.get(Job, match.job_id)
+    assert job is not None
+    profile, facts = await _facts_profile(session, user.id)
+    llm = get_llm(await session.get(UserSettings, user.id))
+    result = await tailor(facts, profile, job, llm)
+    try:
+        pdf = render_pdf(profile, facts, result.content)
+    except RenderError as exc:
+        raise HTTPException(500, str(exc)) from None
+    path = save_bytes(user.id, "tailored", f"{job.id}.pdf", pdf)
+    row = await session.scalar(
+        select(TailoredResume).where(
+            TailoredResume.user_id == user.id, TailoredResume.job_id == job.id
+        )
+    )
+    if row is None:
+        row = TailoredResume(user_id=user.id, job_id=job.id)
+        session.add(row)
+    row.method = result.method
+    row.content = result.content.model_dump()
+    row.cover_letter = result.cover_letter
+    row.guard_report = {"issues": [i.model_dump() for i in result.issues]}
+    row.pdf_path = path
+    row.facts_hash = facts_hash(facts)
+    await session.commit()
+    await session.refresh(row)
+    return _tailored_out(row, row.facts_hash)
+
+
+async def _tailored(session: SessionDep, user_id: uuid.UUID, match: Match) -> TailoredResume:
+    row = await session.scalar(
+        select(TailoredResume).where(
+            TailoredResume.user_id == user_id, TailoredResume.job_id == match.job_id
+        )
+    )
+    if row is None:
+        raise HTTPException(404, "Not tailored yet")
+    return row
+
+
+@router.get("/{match_id}/tailored")
+async def get_tailored(match_id: uuid.UUID, user: VerifiedUser, session: SessionDep) -> TailoredOut:
+    match = await _owned(session, user.id, match_id)
+    row = await _tailored(session, user.id, match)
+    profile = await session.get(Profile, user.id)
+    current = facts_hash(ProfileFacts.model_validate(profile.facts if profile else {}))
+    return _tailored_out(row, current)
+
+
+@router.put("/{match_id}/tailored/cover-letter")
+async def update_cover_letter(
+    match_id: uuid.UUID, body: CoverLetterUpdate, user: VerifiedUser, session: SessionDep
+) -> TailoredOut:
+    """The student's own edits are trusted; they're the author."""
+    match = await _owned(session, user.id, match_id)
+    row = await _tailored(session, user.id, match)
+    row.cover_letter = body.cover_letter.strip()
+    await session.commit()
+    await session.refresh(row)
+    return _tailored_out(row, row.facts_hash)
+
+
+@router.get("/{match_id}/tailored/pdf")
+async def download_pdf(
+    match_id: uuid.UUID, user: VerifiedUser, session: SessionDep
+) -> FileResponse:
+    match = await _owned(session, user.id, match_id)
+    row = await _tailored(session, user.id, match)
+    path = resolve(user.id, row.pdf_path)
+    if not path.exists():
+        raise HTTPException(404, "PDF missing; tailor again.")
+    job = await session.get(Job, match.job_id)
+    profile = await session.get(Profile, user.id)
+    name = "_".join((profile.full_name if profile else "Resume").split()) or "Resume"
+    company = "_".join((job.company if job else "").split())[:40]
+    return FileResponse(path, media_type="application/pdf", filename=f"{name}_{company}.pdf")
