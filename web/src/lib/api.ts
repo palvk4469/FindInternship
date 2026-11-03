@@ -1,0 +1,54 @@
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+type Options = {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  json?: unknown;
+  form?: FormData;
+  query?: Record<string, string>;
+};
+
+function messageFrom(detail: unknown): string {
+  if (typeof detail === "string") return detail;
+  // FastAPI validation errors: [{loc, msg, ...}]
+  if (Array.isArray(detail) && detail.length > 0) {
+    const first = detail[0] as { msg?: string; loc?: unknown[] };
+    const field = first.loc?.filter((p) => typeof p === "string" && p !== "body").pop();
+    const msg = (first.msg ?? "Invalid input").replace(/^Value error, /, "");
+    return field ? `${String(field).replaceAll("_", " ")}: ${msg}` : msg;
+  }
+  return "Something went wrong. Please try again.";
+}
+
+/** Calls the FastAPI backend through the same-origin `/api` proxy. */
+export async function api<T>(path: string, opts: Options = {}): Promise<T> {
+  const url = new URL(`/api${path}`, window.location.origin);
+  for (const [k, v] of Object.entries(opts.query ?? {})) url.searchParams.set(k, v);
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: opts.method ?? (opts.json !== undefined || opts.form ? "POST" : "GET"),
+      headers: opts.json !== undefined ? { "Content-Type": "application/json" } : undefined,
+      body: opts.form ?? (opts.json !== undefined ? JSON.stringify(opts.json) : undefined),
+      credentials: "same-origin",
+    });
+  } catch {
+    throw new ApiError(0, "Can't reach the server. Check that FindIntern is running.");
+  }
+  if (res.status === 204) return undefined as T;
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new ApiError(res.status, messageFrom(body?.detail));
+  }
+  return body as T;
+}
+
+export function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : "Something went wrong. Please try again.";
+}
