@@ -1,0 +1,30 @@
+# Ethics & platform rules
+
+FindIntern helps students apply faster. It must never make them look bad in front of recruiters, or get their accounts banned. These rules are enforced in code and are required for every contribution.
+
+1. **Review first.** New users start in review mode: nothing is submitted until the student has seen a dry-run preview. Auto-submit is opt-in per platform and only for high-confidence matches.
+2. **No invented facts.** Resume and cover-letter tailoring may reorder, select and rephrase only facts the student has confirmed in their profile. A guard rejects new skills, companies, titles, dates or grades. Screening answers that can't be derived from profile facts go to the student instead of being guessed.
+3. **No evasion.** We do not solve CAPTCHAs, spoof browser fingerprints, use "stealth" plugins, rotate proxies, or bypass firewalls and paywalls. A blocked request becomes a "needs your action" hand-off.
+4. **Logged-in actions use the student's own session**, from their own browser window on their own machine. We never ask for or store portal passwords; only session cookies the student creates by logging in themselves, encrypted at rest.
+5. **Be polite.** Per-host rate limits, random delays between submissions (75–180 s by default) and daily caps (20/day by default).
+6. **Never twice.** One application per job per student, across all platforms and channels (email and form).
+7. **Prefer official channels.** Public APIs (Greenhouse, Lever, Ashby, …) come before public listing pages, which come before anything behind a login.
+8. **Respect terms of service.** Sources declare whether a platform allows automated applying. If it doesn't, FindIntern only lists and prepares; the student submits.
+
+## How sending works
+
+- **Review mode (default):** nothing is sent until the student presses *Send* on a prepared email they can edit.
+- **Auto mode (opt-in):** only matches the AI scored at or above the student's auto-apply score are acted on. Email applications are queued; anything else becomes a hand-off. At most 10 automatic hand-offs per day.
+- Every send re-checks the caps (20/day and 10 per site by default), the company cooldown and that the listing is still open. Emails are spaced 75–180 s apart.
+- **Application forms:** FindIntern reads Greenhouse, Lever and Ashby forms and prepares every answer. When a form has bot protection (most do; checked on live forms 2026-11-03), the student submits it, because clicking past a CAPTCHA, even an invisible one, would be evading it. Forms without protection may be submitted for the student, only after they review the answers (or in auto mode, only when every answer came from their own profile or earlier answers).
+- Demographic questions are never guessed ("Prefer not to say" if offered, otherwise left blank or asked). Consent, sponsorship, referral and background questions are answered only by the student.
+- Logged-in portals (Internshala, Naukri, LinkedIn) are never automated.
+
+## Sources and their terms (checked 2026-11-03)
+
+| Source | Access | What FindIntern does |
+| --- | --- | --- |
+| Greenhouse, Lever, Ashby | Official public board APIs | Lists jobs; prepares applications |
+| Careerlift | Public pages; robots.txt allows all but `/global/` | Lists jobs; reads job pages only for new listings |
+| Internshala | Public category pages; robots.txt disallows detail, search and query URLs, which FindIntern never fetches | Lists jobs; the student applies with their own account |
+| Remotive | Not included: its API terms forbid showing its jobs behind a sign-up | none |

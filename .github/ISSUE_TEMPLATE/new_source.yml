@@ -1,0 +1,20 @@
+name: New job source
+description: Request or propose support for a job platform
+labels: [source]
+body:
+  - type: input
+    id: site
+    attributes:
+      label: Platform URL
+    validations: { required: true }
+  - type: dropdown
+    id: access
+    attributes:
+      label: How are listings available?
+      options: [Official/public API, Public listing pages, Login required, Not sure]
+    validations: { required: true }
+  - type: textarea
+    id: apply
+    attributes:
+      label: How does applying work there?
+      description: Email, external form, in-site form, screening questions, …

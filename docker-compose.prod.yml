@@ -1,0 +1,45 @@
+# Production overrides: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`
+# Set DOMAIN, APP_URL=https://$DOMAIN, and strong secrets in .env first (see docs/self-hosting.md).
+x-prod: &prod
+  environment:
+    ENV: prod
+    TRUST_PROXY: "true"
+    LOG_FORMAT: json
+  deploy:
+    resources:
+      limits:
+        memory: 1g
+
+services:
+  api:
+    <<: *prod
+    ports: !reset []
+  worker:
+    <<: *prod
+    healthcheck:
+      # The worker writes a heartbeat to Redis every minute.
+      test: ["CMD", "python", "-c", "import os,redis,sys; sys.exit(0 if redis.Redis.from_url(os.environ['REDIS_URL']).get('findintern:worker:heartbeat') else 1)"]
+      interval: 2m
+      retries: 3
+  web:
+    ports: !reset []
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  # Real email goes through your SMTP provider in production.
+  mailpit:
+    profiles: ["dev"]
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [web]
+
+volumes:
+  caddy_data:
