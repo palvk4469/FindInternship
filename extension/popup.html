@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 13px/1.4 system-ui, sans-serif; width: 320px; margin: 0; padding: 14px; color: #18181b; }
+  h1 { font-size: 15px; margin: 0 0 10px; }
+  label { display: block; margin: 8px 0 3px; font-weight: 600; }
+  input { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #d4d4d8; border-radius: 6px; }
+  button { margin-top: 10px; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: #18181b; color: #fff; font-weight: 600; cursor: pointer; }
+  button.secondary { background: #f4f4f5; color: #18181b; }
+  .muted { color: #71717a; font-size: 12px; }
+  .error { color: #b91c1c; } .ok { color: #15803d; }
+  ul { padding-left: 18px; margin: 6px 0; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+  <h1>FindIntern</h1>
+  <section id="setup" hidden>
+    <p class="muted">Connect once. Create a token in FindIntern → Settings → Browser extension.</p>
+    <label for="baseUrl">FindIntern address</label>
+    <input id="baseUrl" placeholder="http://localhost:3000">
+    <label for="token">Access token</label>
+    <input id="token" type="password" placeholder="fi_…">
+    <button id="save">Connect</button>
+  </section>
+  <section id="main" hidden>
+    <p id="status" class="muted">Looking for your prepared application…</p>
+    <div id="kit" hidden>
+      <p><strong id="role"></strong><br><span id="company" class="muted"></span></p>
+      <p id="summary"></p>
+      <div id="open" hidden><p class="muted">Answer these on the form yourself:</p><ul id="openList"></ul></div>
+      <button id="fill">Fill this form</button>
+      <button id="done" class="secondary">I submitted it</button>
+      <p class="muted">FindIntern never presses Submit. Check the highlighted fields, then submit.</p>
+    </div>
+    <p><a href="#" id="disconnect" class="muted">Disconnect</a></p>
+  </section>
+  <p id="message"></p>
+  <script src="popup.js"></script>
+</body>
+</html>

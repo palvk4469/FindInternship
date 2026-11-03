@@ -1,0 +1,86 @@
+const $ = (id) => document.getElementById(id);
+const send = (msg) => chrome.runtime.sendMessage(msg).then((r) => { if (!r.ok) throw new Error(r.error); return r.data; });
+const show = (text, cls = "") => { $("message").textContent = text; $("message").className = cls; };
+let kit = null;
+let tab = null;
+
+async function activeTab() {
+  const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return t;
+}
+
+async function load() {
+  const { baseUrl, token } = await chrome.storage.local.get(["baseUrl", "token"]);
+  if (!baseUrl || !token) { $("setup").hidden = false; return; }
+  $("main").hidden = false;
+  tab = await activeTab();
+  try {
+    kit = await send({ type: "kit", url: tab.url });
+  } catch (err) {
+    $("status").textContent = err.message;
+    return;
+  }
+  $("status").hidden = true;
+  $("kit").hidden = false;
+  $("role").textContent = kit.role;
+  $("company").textContent = kit.company;
+  $("summary").textContent = `${kit.items.length} answers ready${kit.has_resume ? " + your tailored resume" : ""}.`;
+  if (kit.open_questions.length) {
+    $("open").hidden = false;
+    for (const q of kit.open_questions) { const li = document.createElement("li"); li.textContent = q; $("openList").append(li); }
+  }
+}
+
+$("save").addEventListener("click", async () => {
+  const baseUrl = $("baseUrl").value.trim().replace(/\/+$/, "");
+  const token = $("token").value.trim();
+  if (!/^https?:\/\//.test(baseUrl) || !token.startsWith("fi_")) { show("Enter the address and a token starting with fi_.", "error"); return; }
+  const origin = new URL(baseUrl).origin + "/*";
+  if (!/^http:\/\/(localhost|127\.0\.0\.1)/.test(baseUrl)) {
+    const granted = await chrome.permissions.request({ origins: [origin] });
+    if (!granted) { show("FindIntern needs permission to reach your server.", "error"); return; }
+  }
+  await chrome.storage.local.set({ baseUrl, token });
+  try {
+    const me = await send({ type: "ping" });
+    show(`Connected as ${me.email}.`, "ok");
+    $("setup").hidden = true;
+    await load();
+  } catch (err) {
+    await chrome.storage.local.remove(["token"]);
+    show(err.message, "error");
+  }
+});
+
+$("fill").addEventListener("click", async () => {
+  try {
+    const resume = kit.has_resume ? (await send({ type: "resume", applicationId: kit.application_id })).data : "";
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["extract_form.js", "fill.js"] });
+    const [{ result }] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: (k, r) => window.__findinternFill(k, r),
+      args: [kit, resume],
+    });
+    const missing = result.missing.length ? ` Couldn't find: ${result.missing.join(", ")}.` : "";
+    show(`Filled ${result.filled} field${result.filled === 1 ? "" : "s"}${result.resume ? " and attached your resume" : ""}. Review, then press Submit on the page.${missing}`, "ok");
+  } catch (err) {
+    show(err.message, "error");
+  }
+});
+
+$("done").addEventListener("click", async () => {
+  try {
+    const res = await send({ type: "submitted", applicationId: kit.application_id });
+    show(res.message, "ok");
+  } catch (err) {
+    show(err.message, "error");
+  }
+});
+
+$("disconnect").addEventListener("click", async (e) => {
+  e.preventDefault();
+  await chrome.storage.local.remove(["token"]);
+  window.close();
+});
+
+load();
