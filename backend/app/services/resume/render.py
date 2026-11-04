@@ -1,5 +1,6 @@
 """Render a tailored resume to an ATS-friendly PDF (single column, real text, no tables)."""
 
+import asyncio
 from pathlib import Path
 from typing import Any
 
@@ -54,10 +55,20 @@ def render_html(profile: Profile, facts: ProfileFacts, content: TailoredContent)
     return _env.get_template("resume.html").render(**view_model(profile, facts, content))
 
 
-def render_pdf(profile: Profile, facts: ProfileFacts, content: TailoredContent) -> bytes:
+def _no_fetching(url: str, *args: Any, **kwargs: Any) -> dict[str, Any]:
+    raise ValueError(f"Resume templates don't load external resources: {url}")
+
+
+def _html_to_pdf(html: str) -> bytes:
     from weasyprint import HTML  # imported lazily: needs system Pango libraries
 
-    pdf: bytes = HTML(string=render_html(profile, facts, content)).write_pdf()
+    pdf: bytes = HTML(string=html, url_fetcher=_no_fetching).write_pdf()
+    return pdf
+
+
+async def render_pdf(profile: Profile, facts: ProfileFacts, content: TailoredContent) -> bytes:
+    # Rendering takes a moment of CPU: don't hold up other requests.
+    pdf = await asyncio.to_thread(_html_to_pdf, render_html(profile, facts, content))
     if len(pdf) > MAX_PDF_BYTES:
         raise RenderError("The generated PDF is larger than 2 MB.")
     return pdf

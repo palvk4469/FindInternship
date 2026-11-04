@@ -81,7 +81,7 @@ def otp_matches(code: str, code_hash: str) -> bool:
 def _fernet() -> Fernet:
     settings = get_settings()
     key = settings.encryption_key
-    if not key:
+    if not key or key == "change-me":
         # Dev/test convenience only: derive a key from SECRET_KEY. Prod refuses to start
         # without ENCRYPTION_KEY (see Settings._check_secrets).
         digest = hashlib.sha256(("enc:" + settings.secret_key).encode()).digest()

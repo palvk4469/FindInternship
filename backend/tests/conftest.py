@@ -36,7 +36,7 @@ async def _schema() -> AsyncIterator[None]:
     yield
 
 
-@pytest.fixture(autouse=True)
+@pytest_asyncio.fixture(autouse=True)
 async def _clean_tables() -> AsyncIterator[None]:
     yield
     tables = ", ".join(t.name for t in reversed(Base.metadata.sorted_tables))

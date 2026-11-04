@@ -11,6 +11,10 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const hasSession = request.cookies.has(SESSION_COOKIE);
 
+  // Returning students go straight to work; everyone else sees the landing page.
+  if (pathname === "/") {
+    return hasSession ? NextResponse.redirect(new URL("/dashboard", request.url)) : NextResponse.next();
+  }
   if (AUTH_PAGES.includes(pathname)) {
     return hasSession ? NextResponse.redirect(new URL("/dashboard", request.url)) : NextResponse.next();
   }
@@ -24,6 +28,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
     "/login",
     "/signup",
     "/dashboard/:path*",

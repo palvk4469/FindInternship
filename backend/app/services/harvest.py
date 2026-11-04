@@ -22,6 +22,7 @@ from app.sources.normalize import (
     normalize_role,
     normalize_url,
     parse_stipend,
+    safe_url,
     stipend_from_text,
 )
 from app.sources.scam import flags_for
@@ -48,7 +49,7 @@ def job_fields(source: Source, raw: RawJob) -> dict[str, Any]:
     company_norm = normalize_company(raw.company)
     role_norm = normalize_role(raw.role)
     city = city_of(raw.location, workplace)
-    apply_url = raw.apply_url or raw.url
+    apply_url = safe_url(raw.apply_url, allow_mailto=True) or raw.url
     return {
         "board": raw.board,
         "url": _cut(raw.url, 1000),
@@ -103,7 +104,7 @@ async def _store(
     touched: list[Job] = []
     seen: set[str] = set()
     for raw in raws:
-        if raw.external_id in seen:
+        if raw.external_id in seen or not safe_url(raw.url):
             continue
         seen.add(raw.external_id)
         job = existing.get(raw.external_id)

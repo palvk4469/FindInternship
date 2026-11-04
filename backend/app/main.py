@@ -1,4 +1,5 @@
 import logging
+import re
 import secrets
 import time
 
@@ -31,8 +32,15 @@ SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     "Cross-Origin-Resource-Policy": "same-site",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
 }
+_REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 log = logging.getLogger("findintern.http")
+
+
+def _content_length(request: Request) -> int:
+    value = request.headers.get("content-length", "")
+    return int(value) if value.isdigit() else 0
 
 
 def create_app() -> FastAPI:
@@ -42,28 +50,30 @@ def create_app() -> FastAPI:
         title="FindIntern API",
         version=__version__,
         docs_url=None if config.env == "prod" else "/docs",
+        openapi_url=None if config.env == "prod" else "/openapi.json",
         redoc_url=None,
     )
     allowed_origins = {config.app_url.rstrip("/"), *(o.rstrip("/") for o in config.cors_origins)}
 
     @app.middleware("http")
     async def guard(request: Request, call_next: RequestResponseEndpoint) -> Response:
-        rid = request.headers.get("x-request-id", "")[:64] or secrets.token_hex(8)
+        supplied = request.headers.get("x-request-id", "")
+        rid = supplied if _REQUEST_ID.fullmatch(supplied) else secrets.token_hex(8)
         request_id.set(rid)
         started = time.perf_counter()
         # Defence in depth on top of SameSite=Lax cookies: browsers always send Origin on
         # cross-site writes, so reject writes coming from pages we don't serve. Requests with
-        # a personal access token (browser extension) carry no cookies and are exempt.
+        # a personal access token (browser extension routes only) never use cookies.
         origin = request.headers.get("origin")
-        bearer = request.headers.get("authorization", "").startswith("Bearer ")
+        token_route = request.url.path.startswith("/api/extension/")
         if (
             request.method not in SAFE_METHODS
             and origin
             and origin not in allowed_origins
-            and not bearer
+            and not token_route
         ):
             response: Response = JSONResponse({"detail": "Cross-origin request blocked"}, 403)
-        elif int(request.headers.get("content-length") or 0) > config.max_request_bytes:
+        elif _content_length(request) > config.max_request_bytes:
             response = JSONResponse({"detail": "That upload is too large."}, 413)
         else:
             response = await call_next(request)

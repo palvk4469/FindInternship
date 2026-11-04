@@ -1,10 +1,21 @@
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 
 from app.deps import CurrentUser, SessionDep, clear_session_cookie
-from app.models import EmailLog, Preferences, Profile, Resume
+from app.models import (
+    Application,
+    EmailLog,
+    Job,
+    Match,
+    PersonalToken,
+    Preferences,
+    Profile,
+    Resume,
+    SavedAnswer,
+)
+from app.ratelimit import limit
 from app.schemas.auth import PasswordConfirm
 from app.security import verify_password
 from app.storage import delete_user_files
@@ -14,13 +25,23 @@ router = APIRouter(prefix="/account", tags=["account"])
 
 @router.get("/export")
 async def export_data(user: CurrentUser, session: SessionDep) -> dict[str, Any]:
-    """Everything FindIntern stores about the user, minus secrets."""
+    """Everything FindIntern stores about the user (files are downloaded separately), minus
+    secrets."""
     profile = await session.get(Profile, user.id)
     prefs = await session.get(Preferences, user.id)
     resumes = await session.scalars(select(Resume).where(Resume.user_id == user.id))
     emails = await session.scalars(
         select(EmailLog).where(EmailLog.user_id == user.id).order_by(EmailLog.created_at)
     )
+    applications = await session.execute(
+        select(Application, Job).join(Job, Job.id == Application.job_id)
+        .where(Application.user_id == user.id).order_by(Application.created_at)
+    )  # fmt: skip
+    matches = await session.execute(
+        select(Match, Job).join(Job, Job.id == Match.job_id).where(Match.user_id == user.id)
+    )
+    answers = await session.scalars(select(SavedAnswer).where(SavedAnswer.user_id == user.id))
+    tokens = await session.scalars(select(PersonalToken).where(PersonalToken.user_id == user.id))
     return {
         "account": {"email": user.email, "created_at": user.created_at.isoformat()},
         "profile": {
@@ -40,6 +61,35 @@ async def export_data(user: CurrentUser, session: SessionDep) -> dict[str, Any]:
             {"label": r.label, "filename": r.filename, "tags": r.tags, "text": r.text}
             for r in resumes
         ],
+        "applications": [
+            {
+                "role": j.role,
+                "company": j.company,
+                "url": j.url,
+                "channel": a.channel,
+                "status": a.status,
+                "to": a.to_address,
+                "subject": a.subject,
+                "body": a.body,
+                "created_at": a.created_at.isoformat(),
+                "submitted_at": a.submitted_at.isoformat() if a.submitted_at else None,
+            }
+            for a, j in applications
+        ],
+        "matches": [
+            {"role": j.role, "company": j.company, "score": m.score, "decision": m.decision}
+            for m, j in matches
+        ],
+        "saved_answers": [{"question": a.question, "answer": a.answer} for a in answers],
+        "access_tokens": [
+            {
+                "name": t.name,
+                "prefix": t.prefix,
+                "created_at": t.created_at.isoformat(),
+                "revoked": t.revoked_at is not None,
+            }
+            for t in tokens
+        ],
         "emails": [
             {
                 "kind": e.kind,
@@ -53,7 +103,11 @@ async def export_data(user: CurrentUser, session: SessionDep) -> dict[str, Any]:
     }
 
 
-@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(limit("account_delete", per_user=(10, 3600)))],
+)
 async def delete_account(
     body: PasswordConfirm, user: CurrentUser, session: SessionDep, response: Response
 ) -> None:

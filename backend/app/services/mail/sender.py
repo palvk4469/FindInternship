@@ -126,15 +126,20 @@ def render(template: str, **context: Any) -> tuple[str, str]:
     return text, html
 
 
+def _header(value: str) -> str:
+    """Line breaks in a header could add headers of their own."""
+    return " ".join(value.split())
+
+
 def build_message(config: SMTPConfig, email: OutgoingEmail) -> EmailMessage:
     msg = EmailMessage()
-    msg["From"] = config.from_address or config.username
-    msg["To"] = email.to
-    msg["Subject"] = email.subject
+    msg["From"] = _header(config.from_address or config.username)
+    msg["To"] = _header(email.to)
+    msg["Subject"] = _header(email.subject)
     domain = parseaddr(msg["From"])[1].rpartition("@")[2] or "findintern.local"
     msg["Message-ID"] = make_msgid(domain=domain)
     if email.reply_to:
-        msg["Reply-To"] = email.reply_to
+        msg["Reply-To"] = _header(email.reply_to)
     msg.set_content(email.text)
     if email.html:
         msg.add_alternative(email.html, subtype="html")

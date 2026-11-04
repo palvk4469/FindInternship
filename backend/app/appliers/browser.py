@@ -21,6 +21,7 @@ from playwright.async_api import Error as PlaywrightError
 
 from app.config import get_settings
 from app.models import Job
+from app.netguard import is_private_literal
 
 FORM_HOSTS = ("jobs.lever.co", "job-boards.greenhouse.io", "boards.greenhouse.io",
               "job-boards.eu.greenhouse.io", "jobs.ashbyhq.com")  # fmt: skip
@@ -83,11 +84,14 @@ async def open_form(b: Browser, url: str) -> Page:
 
     async def guard(route):  # type: ignore[no-untyped-def]
         # Sub-resources can go anywhere public, but navigations stay on allowed hosts.
+        host = (urlsplit(route.request.url).hostname or "").lower()
         if route.request.is_navigation_request() and route.request.frame == page.main_frame:
-            host = (urlsplit(route.request.url).hostname or "").lower()
             if not _allowed_host(host):
                 await route.abort()
                 return
+        elif is_private_literal(host) and not _allowed_host(host):
+            await route.abort()
+            return
         await route.continue_()
 
     await page.route("**/*", guard)

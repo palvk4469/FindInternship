@@ -1,29 +1,40 @@
 # Production overrides: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`
-# Set DOMAIN, APP_URL=https://$DOMAIN, and strong secrets in .env first (see docs/self-hosting.md).
-x-prod: &prod
-  environment:
-    ENV: prod
-    TRUST_PROXY: "true"
-    LOG_FORMAT: json
-  deploy:
-    resources:
-      limits:
-        memory: 1g
+# Set DOMAIN, APP_URL=https://$DOMAIN, ADMIN_EMAIL and SMTP_* in .env first (docs/self-hosting.md).
+x-hardened: &hardened
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+
+x-backend-env: &backend-env
+  ENV: prod
+  TRUST_PROXY: "true"
+  LOG_FORMAT: json
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-findintern}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-findintern}
 
 services:
   api:
-    <<: *prod
+    <<: *hardened
+    environment: *backend-env
     ports: !reset []
+    deploy: { resources: { limits: { memory: 1g } } }
   worker:
-    <<: *prod
+    <<: *hardened
+    environment: *backend-env
     healthcheck:
       # The worker writes a heartbeat to Redis every minute.
       test: ["CMD", "python", "-c", "import os,redis,sys; sys.exit(0 if redis.Redis.from_url(os.environ['REDIS_URL']).get('findintern:worker:heartbeat') else 1)"]
       interval: 2m
+      start_period: 3m
       retries: 3
+    # Reads application forms with headless Chromium.
+    deploy: { resources: { limits: { memory: 2g } } }
   web:
+    <<: *hardened
     ports: !reset []
+    deploy: { resources: { limits: { memory: 512m } } }
   postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports: !reset []
   redis:
     ports: !reset []
@@ -33,6 +44,7 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
     ports: ["80:80", "443:443"]
     environment:
       DOMAIN: ${DOMAIN:?Set DOMAIN in .env}

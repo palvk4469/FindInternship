@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from app import __version__
+from app.netguard import is_private_literal
 from app.sources.robots import RobotsPolicy
 
 USER_AGENT = f"FindInternBot/{__version__} (+https://github.com/findintern/findintern)"
@@ -35,6 +36,12 @@ class BlockedError(SourceError):
     """The site refused us (403, bot challenge, robots.txt). Don't retry soon."""
 
 
+async def _refuse_private(request: httpx.Request) -> None:
+    """A site must not be able to redirect the harvester into the server's own network."""
+    if is_private_literal(request.url.host):
+        raise BlockedError(f"Refused to fetch a private address: {request.url.host}")
+
+
 class HttpFetcher:
     def __init__(
         self,
@@ -50,6 +57,7 @@ class HttpFetcher:
             headers={"User-Agent": USER_AGENT, "Accept-Language": "en-IN,en;q=0.9"},
             timeout=timeout,
             follow_redirects=True,
+            event_hooks={"request": [_refuse_private]},
             transport=transport,
         )
         self._last_request: dict[str, float] = {}

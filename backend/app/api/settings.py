@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from app.config import get_settings
 from app.deps import SessionDep, VerifiedUser
 from app.models import UserSettings
+from app.netguard import TargetRefused, check_personal_smtp
 from app.ratelimit import limit
 from app.schemas.auth import Message
 from app.schemas.settings import SettingsOut, SettingsUpdate
@@ -82,6 +83,12 @@ async def test_smtp(user: VerifiedUser, session: SessionDep) -> Message:
     config = personal_smtp(row)
     if config is None:
         raise HTTPException(400, "Fill in the mail server, address and password first.")
+    try:
+        await check_personal_smtp(config.host, config.port, tls=config.starttls or config.use_tls)
+    except TargetRefused as exc:
+        row.smtp_verified = False
+        await session.commit()
+        raise HTTPException(400, str(exc)) from None
     text, html = render("smtp_test", address=row.smtp_username)
     try:
         await send_email(

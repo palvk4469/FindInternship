@@ -64,5 +64,6 @@ export function useAuth(): AuthState {
 /** Where to go after logging in: the `next` query param if it's a local path. */
 export function nextPath(fallback = "/dashboard"): string {
   const next = new URLSearchParams(window.location.search).get("next");
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+  // Same-site paths only. Browsers read "/\\evil.example" as "//evil.example".
+  return next && /^\/(?![/\\])/.test(next) && !next.includes("\\") ? next : fallback;
 }

@@ -40,7 +40,19 @@ async def recover_stuck(session: AsyncSession, now: datetime) -> int:
         app.action_reason = (
             "We couldn't confirm whether this email was sent. Check your Sent folder, then "
             "mark it as applied or send it again."
+            if app.channel == "email"
+            else "We couldn't confirm whether this form was submitted. Check your email or the "
+            "company's site, then mark it as applied or try again."
         )
+        transition(session, app, "needs_action", note=app.action_reason)
+    # A worker that died while reading a form must not leave it "preparing" forever.
+    reading = await session.scalars(
+        select(Application).where(
+            Application.status == "preparing", Application.updated_at < now - STUCK_AFTER
+        )
+    )
+    for app in reading:
+        app.action_reason = "FindIntern couldn't finish reading this form. Try reading it again."
         transition(session, app, "needs_action", note=app.action_reason)
     await session.commit()
     return len(rows)

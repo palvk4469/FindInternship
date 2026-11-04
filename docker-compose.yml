@@ -9,6 +9,8 @@ x-backend: &backend
     DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-findintern}:${POSTGRES_PASSWORD:-findintern}@postgres:5432/${POSTGRES_DB:-findintern}
     REDIS_URL: redis://redis:6379/0
     STORAGE_DIR: /app/data
+    # Requests reach the API through the web app, which forwards the visitor's address.
+    TRUST_PROXY: "true"
   volumes:
     - appdata:/app/data
   depends_on:
@@ -43,7 +45,7 @@ services:
 
   # Local SMTP catcher: every email the app sends shows up at http://localhost:8025
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.27
     environment:
       # Accept any login so the personal-mailer settings can be tested locally.
       MP_SMTP_AUTH_ACCEPT_ANY: "true"
