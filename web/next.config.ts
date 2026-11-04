@@ -4,8 +4,25 @@ import type { NextConfig } from "next";
 // time, so Docker builds pass this as a build arg (see web/Dockerfile).
 const apiUrl = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
 
+// Pages are prerendered, so Next's inline bootstrap scripts need 'unsafe-inline' (nonces would
+// force every page to render per request). Everything else is locked to this site.
+const isDev = process.env.NODE_ENV === "development";
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  `connect-src 'self'${isDev ? " ws:" : ""}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -25,7 +42,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" },
+          { key: "Content-Security-Policy", value: csp },
         ],
       },
     ];

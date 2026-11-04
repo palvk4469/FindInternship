@@ -218,5 +218,14 @@ def normalize_url(url: str) -> str:
     )  # fmt: skip
 
 
+def safe_url(url: str, *, allow_mailto: bool = False) -> str:
+    """Listings are untrusted: only link schemes that can't run code in the student's browser."""
+    url = url.strip()
+    scheme = urlsplit(url).scheme.lower()
+    if scheme in ("http", "https") or (allow_mailto and scheme == "mailto"):
+        return url
+    return ""
+
+
 def canonical_key(company_norm: str, role_norm: str, city: str) -> str:
     return f"{company_norm}|{role_norm}|{city}"

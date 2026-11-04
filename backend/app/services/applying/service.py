@@ -20,17 +20,19 @@ from app.models import (
     User,
     UserSettings,
 )
+from app.netguard import TargetRefused, check_personal_smtp
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
 from app.services.applying.state import transition
 from app.services.llm import get_llm
+from app.services.mail.sender import personal_smtp
 from app.services.resume.render import render_pdf
 from app.services.resume.tailor import facts_hash, tailor
 from app.sources import SOURCES
 from app.storage import save_bytes
 
 JITTER = (75, 180)  # seconds between two emails from the same student
-EMAIL = re.compile(r"^[\w.+-]+@[\w-]+(\.[\w-]+)+$")
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
 
 
 class ApplyError(Exception):
@@ -63,7 +65,7 @@ async def existing_application(
 
 def email_address(apply_url: str) -> str:
     address = apply_url.removeprefix("mailto:").split("?")[0].strip()
-    return address if EMAIL.match(address) else ""
+    return address if EMAIL.fullmatch(address) else ""
 
 
 async def ensure_tailored(session: AsyncSession, user: User, job: Job) -> TailoredResume:
@@ -80,7 +82,7 @@ async def ensure_tailored(session: AsyncSession, user: User, job: Job) -> Tailor
     if row is not None and row.facts_hash == facts_hash(facts) and row.pdf_path:
         return row
     result = await tailor(facts, profile, job, get_llm(await session.get(UserSettings, user.id)))
-    pdf = render_pdf(profile, facts, result.content)
+    pdf = await render_pdf(profile, facts, result.content)
     path = save_bytes(user.id, "tailored", f"{job.id}.pdf", pdf)
     if row is None:
         row = TailoredResume(user_id=user.id, job_id=job.id)
@@ -95,7 +97,7 @@ async def ensure_tailored(session: AsyncSession, user: User, job: Job) -> Tailor
 
 def subject_for(job: Job, profile: Profile) -> str:
     name = profile.full_name or "Applicant"
-    return f"Application for {job.role} – {name}"[:300]
+    return " ".join(f"Application for {job.role} – {name}".split())[:300]
 
 
 async def prepare(
@@ -169,6 +171,17 @@ async def send_check(
         return Check(
             False, "email", "Connect and test your email in Settings to send applications."
         )
+
+    if app.channel == "email":
+        config = personal_smtp(settings)
+        if config is None:
+            return Check(False, "email", "Connect and test your email in Settings to send.")
+        try:
+            await check_personal_smtp(
+                config.host, config.port, tls=config.starttls or config.use_tls
+            )
+        except TargetRefused as exc:
+            return Check(False, "email", f"Your email settings can't be used: {exc}")
 
     day_ago = now - timedelta(days=1)
     sent_today = select(func.count()).where(

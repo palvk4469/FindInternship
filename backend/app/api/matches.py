@@ -192,7 +192,7 @@ async def tailor_match(match_id: uuid.UUID, user: VerifiedUser, session: Session
     llm = get_llm(await session.get(UserSettings, user.id))
     result = await tailor(facts, profile, job, llm)
     try:
-        pdf = render_pdf(profile, facts, result.content)
+        pdf = await render_pdf(profile, facts, result.content)
     except RenderError as exc:
         raise HTTPException(500, str(exc)) from None
     path = save_bytes(user.id, "tailored", f"{job.id}.pdf", pdf)

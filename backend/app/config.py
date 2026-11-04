@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from cryptography.fernet import Fernet
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -46,16 +47,33 @@ class Settings(BaseSettings):
     # Hosted mode controls.
     signups_open: bool = True
     allowed_email_domains: list[str] = Field(default_factory=list)  # e.g. ["nitap.ac.in"]
+    # The account that becomes admin. Empty: the first account to verify its email.
+    admin_email: str = ""
+    # Student mail settings may point at private addresses (default: everywhere but prod).
+    allow_private_smtp: bool | None = None
     trust_proxy: bool = False  # read client IPs from X-Forwarded-For (behind Caddy/nginx)
     log_format: Literal["text", "json"] = "text"
     max_request_bytes: int = 10 * 1024 * 1024
 
-    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    cors_origins: list[str] = Field(default_factory=list)  # besides APP_URL
 
     @model_validator(mode="after")
     def _check_secrets(self) -> "Settings":
-        if self.env == "prod" and (self.secret_key in ("", "change-me") or not self.encryption_key):
-            raise ValueError("SECRET_KEY and ENCRYPTION_KEY must be set in production")
+        if self.env != "prod":
+            return self
+        problems = []
+        if self.secret_key == "change-me" or len(self.secret_key) < 32:  # noqa: S105
+            problems.append("SECRET_KEY must be a random value of at least 32 characters")
+        try:
+            Fernet(self.encryption_key.encode())
+        except ValueError:
+            problems.append("ENCRYPTION_KEY must be a Fernet key")
+        if ":findintern@" in self.database_url:
+            problems.append("POSTGRES_PASSWORD must not be the default")
+        if not self.app_url.startswith("https://"):
+            problems.append("APP_URL must start with https:// (session cookies are Secure)")
+        if problems:
+            raise ValueError("Unsafe production settings: " + "; ".join(problems))
         return self
 
 

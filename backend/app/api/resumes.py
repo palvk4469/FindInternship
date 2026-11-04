@@ -1,4 +1,6 @@
+import asyncio
 import hashlib
+import re
 import uuid
 from typing import Literal
 
@@ -58,7 +60,7 @@ async def upload_resume(
         raise HTTPException(400, f"You can keep up to {MAX_RESUMES} resumes. Delete one first.")
     data = await file.read(MAX_BYTES + 1)
     try:
-        pdf = read_pdf(data)
+        pdf = await asyncio.to_thread(read_pdf, data)
     except InvalidPDF as exc:
         raise HTTPException(422, str(exc)) from None
     digest = hashlib.sha256(data).hexdigest()
@@ -68,7 +70,7 @@ async def upload_resume(
     if duplicate:
         raise HTTPException(409, f"You already uploaded this file as “{duplicate.label}”.")
 
-    filename = (file.filename or "resume.pdf").replace("/", "_")[-255:]
+    filename = re.sub(r'[\\/\x00-\x1f"]', "_", file.filename or "resume.pdf")[-255:]
     resume_id = uuid.uuid4()
     resume = Resume(
         id=resume_id,

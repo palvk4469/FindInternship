@@ -128,7 +128,11 @@ async def verify(body: VerifyRequest, session: SessionDep, response: Response) -
 
 
 async def _maybe_make_admin(session: SessionDep, user: User) -> None:
-    """On a fresh install, the first person to verify an account manages shared settings."""
+    """ADMIN_EMAIL if set; otherwise the first person to verify an account on a fresh install."""
+    configured = get_settings().admin_email.strip().lower()
+    if configured:
+        user.is_admin = user.email == configured
+        return
     has_admin = await session.scalar(select(func.count()).where(User.is_admin.is_(True)))
     if not has_admin:
         user.is_admin = True
@@ -231,7 +235,7 @@ async def reset_password(body: ResetRequest, session: SessionDep, response: Resp
     return await user_out(session, user)
 
 
-@router.post("/password/change")
+@router.post("/password/change", dependencies=[Depends(limit("pw_change", per_user=(10, 3600)))])
 async def change_password(
     body: ChangePasswordRequest, user: CurrentUser, session: SessionDep, response: Response
 ) -> Message:

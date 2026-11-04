@@ -5,7 +5,7 @@ from fastapi import APIRouter
 from app.deps import SessionDep, VerifiedUser
 from app.models import Preferences, Profile
 from app.schemas.preferences import PreferencesData
-from app.schemas.profile import FactsUpdate, ProfileFacts, ProfileIn, ProfileOut
+from app.schemas.profile import FactsUpdate, Links, ProfileFacts, ProfileIn, ProfileOut
 from app.services.auth import now
 from app.services.resume.merge import ensure_ids
 from app.workers.queue import enqueue
@@ -27,7 +27,7 @@ def profile_out(profile: Profile) -> ProfileOut:
         full_name=profile.full_name,
         phone=profile.phone,
         location=profile.location,
-        links=profile.links or {},
+        links=Links.model_validate(profile.links or {}),
         work_authorization=profile.work_authorization,
         availability=profile.availability,
         expected_stipend=profile.expected_stipend,

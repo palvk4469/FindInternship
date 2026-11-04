@@ -55,7 +55,9 @@ async def auto_apply(session: AsyncSession, user: User, now: datetime | None = N
         except ApplyError:
             await session.rollback()
             continue
-        if app.channel == "email":
+        if app.channel == "email" and "free_email_recruiter" in job.flags:
+            pass  # a personal address: left as "ready" so the student looks at it first
+        elif app.channel == "email":
             check = await send_check(session, app, now)
             if check.ok:
                 await schedule(session, app, now)

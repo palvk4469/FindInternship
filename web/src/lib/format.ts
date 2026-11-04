@@ -1,3 +1,8 @@
+/** Listings come from other websites: only follow links that can't run code here. */
+export function safeHref(url: string | null | undefined): string | undefined {
+  return url && /^(https?:|mailto:)/i.test(url.trim()) ? url : undefined;
+}
+
 export const SOURCE_NAMES: Record<string, string> = {
   greenhouse: "Greenhouse",
   lever: "Lever",
