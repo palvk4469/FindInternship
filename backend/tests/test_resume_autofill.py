@@ -1,15 +1,19 @@
 """Filling a student's details from their resume, with and without AI."""
 
+from types import SimpleNamespace
+
 import pytest
+from google.genai import errors as genai_errors
 from httpx import AsyncClient
 
 from app.models import UserSettings
 from app.schemas.preferences import PreferencesData
-from app.schemas.profile import ExtractionResult, ProfileFacts
+from app.schemas.profile import Contact, ExtractionResult, ProfileFacts
 from app.security import encrypt_secret
-from app.services.llm import LLMQuotaError, _SharedKey, get_llm
+from app.services.llm import LLMQuotaError, _SharedKey, gemini, get_llm
 from app.services.resume.autofill import fill_preferences, graduation_year, suggest_roles
 from app.services.resume.extract import heuristic_extract
+from app.services.resume.pdf import lines_from_words
 from tests.conftest import make_pdf
 from tests.test_resumes import upload
 
@@ -161,6 +165,104 @@ def test_layouts_found_on_real_resumes() -> None:
         "A note-taking app for students",
         "Syncs across devices",
     ]
+
+
+SECOND_BLOCK = """Vinod Rao
+EXPERIENCE
+OriginBots Robotics Private Limited   Lucknow, Uttar Pradesh
+Software Engineering Intern   January 2026 – April 2026
+• Built the product section end-to-end using React
+Reusable components and REST API integration
+PROJECTS
+PYQ Portal – Question Paper Archive   Live Demo
+TypeScript | Next.js | Fastify
+• Built a question paper archive for students
+Worker and one-click downloads.
+TrackIt – SAP Transport Governance Platform   Live Demo
+TypeScript | Redis | BullMQ
+• Built a governance platform
+LEADERSHIP
+President, Coding Club   2026 – Present
+• Lead a community of 100+ students
+TECHNICAL SKILLS
+Frontend:React.js, Next.js
+Backend:Express.js, REST APIs
+"""
+
+
+def test_project_blocks_links_and_leadership() -> None:
+    result = heuristic_extract(SECOND_BLOCK)
+    facts = result.facts
+    portal, trackit = facts.projects
+    assert portal.name == "PYQ Portal – Question Paper Archive"
+    assert portal.tech == ["TypeScript", "Next.js", "Fastify"]
+    assert portal.bullets[0].text.endswith("for students Worker and one-click downloads.")
+    assert trackit.name == "TrackIt – SAP Transport Governance Platform"
+    assert trackit.tech == ["TypeScript", "Redis", "BullMQ"]
+    intern, president = facts.experience
+    assert intern.company == "OriginBots Robotics Private Limited"
+    assert intern.location == "Lucknow, Uttar Pradesh"
+    assert (president.title, president.company) == ("President", "Coding Club")
+    assert president.end == "Present"
+    assert {"React.js", "Express.js", "REST APIs"} <= set(facts.skills)
+    assert not {"React", "Express", "REST"} & set(facts.skills)  # already listed
+    assert intern.bullets[0].text.endswith("Reusable components and REST API integration")
+    assert "President" not in result.suggested_roles  # a club role, not a job to apply for
+
+
+def test_coding_profiles_are_not_a_portfolio() -> None:
+    text = "Asha\nleetcode.com/u/asha | github.com/asha\nEDUCATION\nX University 2024 - 2028"
+    assert heuristic_extract(text).contact.links.portfolio == ""
+
+
+def test_lines_from_words_keeps_gaps_order_and_columns() -> None:
+    def word(text: str, x0: float, x1: float, top: float) -> dict[str, object]:
+        return {"text": text, "x0": x0, "x1": x1, "top": top}
+
+    lines = lines_from_words(
+        [
+            word("serving", 10, 40, 100),
+            word("users", 42, 60, 100),  # only a visual gap: bold text starts here
+            word("Lucknow", 300, 340, 100),  # right-aligned column
+            word("next", 10, 30, 112),
+            word("left", 10, 20, 124),
+            word("right", 300, 320, 40),  # stream continues in another column, higher up
+        ]
+    )
+    assert lines == ["serving users   Lucknow", "next", "left", "right"]
+
+
+async def test_gemini_retries_when_busy_then_falls_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(gemini, "RETRY_DELAYS", (0.0, 0.0))
+    provider = gemini.GeminiProvider("key")
+    calls: list[str] = []
+
+    async def busy_then_ok(*, model: str, contents: str, config: object) -> object:
+        calls.append(model)
+        if len(calls) <= 3:
+            raise genai_errors.ServerError(503, {"error": {"message": "high demand"}})
+        return SimpleNamespace(
+            text=ExtractionResult(contact=Contact(), facts=ProfileFacts()).model_dump_json()
+        )
+
+    monkeypatch.setattr(provider._client.aio.models, "generate_content", busy_then_ok)
+    result = await provider.generate_json(system="s", prompt="p", schema=ExtractionResult)
+    assert isinstance(result, ExtractionResult)
+    assert calls == [gemini.DEFAULT_MODEL] * 3 + [gemini.FALLBACK_MODEL]
+
+
+async def test_gemini_spent_quota_is_not_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    provider = gemini.GeminiProvider("key")
+    calls: list[str] = []
+
+    async def spent(*, model: str, contents: str, config: object) -> object:
+        calls.append(model)
+        raise genai_errors.ClientError(429, {"error": {"message": "quota"}})
+
+    monkeypatch.setattr(provider._client.aio.models, "generate_content", spent)
+    with pytest.raises(LLMQuotaError):
+        await provider.generate_json(system="s", prompt="p", schema=ExtractionResult)
+    assert len(calls) == 1
 
 
 def test_invents_nothing_from_text_without_sections() -> None:
