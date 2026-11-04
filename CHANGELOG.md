@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Landing page explaining the product before sign-up, a privacy page, 404 and error pages, page metadata, robots rules and an app icon. Logged-in visitors go straight to the dashboard.
+- `scripts/init-env.sh` creates `.env` with random secrets. `ADMIN_EMAIL` decides who the admin is.
 - Hardening: Redis-backed rate limits, request-size limit, security headers (API and web), request IDs and optional JSON logs, readiness endpoint, worker heartbeat and an admin System page, daily data-retention cleanup, closed or college-domain-only sign-ups, an automated cross-user isolation test over every endpoint, dependency audits in CI and Dependabot.
 - Production deployment: `docker-compose.prod.yml` with Caddy (automatic HTTPS), nothing but 80/443 exposed, production settings.
 - Browser extension (Chrome/Edge/Brave): fills FindIntern's prepared answers and tailored resume into the application form you have open, highlights what you still need to answer, and records the application when you've submitted. It never presses Submit. Uses revocable personal access tokens (Settings → Browser extension).
@@ -29,3 +31,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - Settings: personal SMTP mailer with a test email and actionable error messages, pluggable AI provider (Gemini, OpenAI, Anthropic, Groq, Ollama) with a connection test. Secrets are encrypted at rest.
 - Account data export and permanent deletion.
 - Project foundation: FastAPI backend, Next.js web app, arq worker, Docker Compose stack (Postgres, Redis, Mailpit), CI and contributor docs.
+
+### Security
+- Blocked SSRF through student SMTP settings, redirects in the job fetcher, and sub-resources in the form browser. Mail passwords must travel over TLS in production.
+- Links from listings are limited to safe schemes, email headers are cleaned, and job text is marked untrusted in AI prompts. Auto mode leaves personal recruiter addresses for review.
+- Stricter production checks and container settings, a full Content-Security-Policy, narrower cross-origin rules, no OpenAPI schema in production, an open-redirect fix on login, pinned Python dependencies, and rate limits on password change and account deletion.
+
+### Fixed
+- Re-running a harvest, match refresh or form read within an hour silently did nothing (the job queue kept finished job ids). A form whose read was interrupted no longer stays "preparing" forever.
+- PDF work no longer blocks other API requests. Account export now includes applications, matches, remembered answers and tokens.
