@@ -15,6 +15,10 @@ class LLMError(Exception):
     """The provider failed or returned unusable output. Message is safe to show users."""
 
 
+class LLMQuotaError(LLMError):
+    """The provider refused the request because the key's quota or rate limit is used up."""
+
+
 class LLMProvider(Protocol):
     name: str
     model: str

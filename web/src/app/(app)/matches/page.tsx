@@ -268,6 +268,8 @@ export default function MatchesPage() {
         </Alert>
       )}
 
+      {status?.last_run?.error && <Alert tone="warning">{status.last_run.error}</Alert>}
+
       {status && !status.llm_available && (
         <Alert tone="info">
           Scores are quick keyword matches. <Link href="/settings" className="underline font-semibold">Add an AI key</Link> for smarter scores with reasons and reworded resumes.

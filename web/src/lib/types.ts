@@ -82,6 +82,7 @@ export type Resume = {
   error: string;
   created_at: string;
   has_extraction: boolean;
+  extraction_method: string;
 };
 
 export type JobType = "internship" | "full_time" | "part_time" | "contract";

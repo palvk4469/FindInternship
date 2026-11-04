@@ -1,11 +1,33 @@
 """Pick an LLM provider for a user: their own settings first, then the server defaults."""
 
+from pydantic import BaseModel
+
 from app.config import get_settings
 from app.models import UserSettings
 from app.security import decrypt_secret
-from app.services.llm.base import LLMError, LLMProvider, strict_json_schema
+from app.services.llm.base import LLMError, LLMProvider, LLMQuotaError, strict_json_schema
 
-__all__ = ["LLMError", "LLMProvider", "get_llm", "strict_json_schema"]
+__all__ = ["LLMError", "LLMProvider", "LLMQuotaError", "get_llm", "strict_json_schema"]
+
+SHARED_QUOTA_MESSAGE = (
+    "Sorry, the shared AI quota is exhausted for now. "
+    "Add your own free API key in Settings to keep using AI."
+)
+
+
+class _SharedKey:
+    """A provider running on the server's key, shared by everyone without their own."""
+
+    def __init__(self, inner: LLMProvider) -> None:
+        self._inner = inner
+        self.name = inner.name
+        self.model = inner.model
+
+    async def generate_json[T: BaseModel](self, *, system: str, prompt: str, schema: type[T]) -> T:
+        try:
+            return await self._inner.generate_json(system=system, prompt=prompt, schema=schema)
+        except LLMQuotaError as exc:
+            raise LLMQuotaError(SHARED_QUOTA_MESSAGE) from exc
 
 
 def _server_key(provider: str) -> str:
@@ -21,6 +43,14 @@ def _server_key(provider: str) -> str:
 
 def get_llm(user_settings: UserSettings | None = None) -> LLMProvider | None:
     """Return a configured provider, or None if no usable credentials exist."""
+    provider = _build_provider(user_settings)
+    has_own_key = bool(user_settings and decrypt_secret(user_settings.llm_api_key_enc))
+    if provider is None or has_own_key or provider.name == "ollama":
+        return provider
+    return _SharedKey(provider)
+
+
+def _build_provider(user_settings: UserSettings | None) -> LLMProvider | None:
     s = get_settings()
     provider = (user_settings.llm_provider if user_settings else "") or s.llm_provider
     model = user_settings.llm_model if user_settings and user_settings.llm_provider else ""

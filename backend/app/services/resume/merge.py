@@ -24,7 +24,7 @@ def _new_id(prefix: str) -> str:
     return f"{prefix}_{secrets.token_hex(4)}"
 
 
-def _merge_strings(a: list[str], b: list[str]) -> list[str]:
+def merge_strings(a: list[str], b: list[str]) -> list[str]:
     out: dict[str, str] = {}
     for s in [*a, *b]:
         s = " ".join(s.split())
@@ -65,7 +65,7 @@ def _keyed_merge[M: BaseModel](
             if name == "bullets":
                 updates[name] = _merge_bullets(old, new, "b")
             elif name == "tech":
-                updates[name] = _merge_strings(old, new)
+                updates[name] = merge_strings(old, new)
             elif isinstance(old, str) and not old and new:
                 updates[name] = new
         merged[key] = existing.model_copy(update=updates)
@@ -81,7 +81,7 @@ def _keyed_merge[M: BaseModel](
 def merge_facts(base: ProfileFacts, incoming: ProfileFacts) -> ProfileFacts:
     return ProfileFacts(
         summary=base.summary or incoming.summary,
-        skills=_merge_strings(base.skills, incoming.skills),
+        skills=merge_strings(base.skills, incoming.skills),
         experience=_keyed_merge(base.experience, incoming.experience, ("company", "title"), "exp"),
         projects=_keyed_merge(base.projects, incoming.projects, ("name",), "prj"),
         education=_keyed_merge(
@@ -89,7 +89,7 @@ def merge_facts(base: ProfileFacts, incoming: ProfileFacts) -> ProfileFacts:
         ),
         achievements=_merge_bullets(base.achievements, incoming.achievements, "ach"),
         certifications=_merge_bullets(base.certifications, incoming.certifications, "cert"),
-        languages=_merge_strings(base.languages, incoming.languages),
+        languages=merge_strings(base.languages, incoming.languages),
     )
 
 

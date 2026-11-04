@@ -230,8 +230,8 @@ export function AISettings({ onSaved }: { onSaved?: () => void }) {
 
   return (
     <Card
-      title="AI provider"
-      description="Used to score matches and reword resumes. Without it, FindIntern uses keyword matching and your own wording."
+      title="AI provider (optional, Gemini is free)"
+      description="Reads your resume more accurately, scores matches, tailors resumes and drafts form answers. Without it, FindIntern reads what it can and uses keyword matching. Adding a key re-reads your resume automatically."
       icon={<Bot className="size-5 text-emerald-500" />}
       actions={
         s.llm_available ? (

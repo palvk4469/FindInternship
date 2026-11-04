@@ -5,7 +5,7 @@ import json
 import openai
 from pydantic import BaseModel
 
-from app.services.llm.base import LLMError, parse_json_output, strict_json_schema
+from app.services.llm.base import LLMError, LLMQuotaError, parse_json_output, strict_json_schema
 
 DEFAULT_MODELS = {
     "openai": "gpt-5-mini",
@@ -50,6 +50,11 @@ class OpenAICompatProvider:
                 response_format=response_format,
             )
         except openai.APIStatusError as exc:
+            if exc.status_code == 429:
+                raise LLMQuotaError(
+                    f"Your {self.name} key's quota is used up for now. "
+                    "Try again later or use another key."
+                ) from exc
             raise LLMError(f"{self.name} request failed ({exc.status_code}).") from exc
         except openai.APIConnectionError as exc:
             raise LLMError(f"Could not reach {self.name}. Is it running and reachable?") from exc

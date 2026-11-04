@@ -23,7 +23,8 @@ const SECTIONS: { title: string; items: string[] }[] = [
     items: [
       "Whoever runs this copy of FindIntern, since it's stored on their server. If you run it yourself, that's only you.",
       "Recruiters and companies see only what you send them.",
-      "Your AI provider, if you use one, receives your confirmed facts, resume text and the job listing so it can score and tailor. Their privacy terms apply to that.",
+      "Your AI provider receives your confirmed facts, resume text and the job listing so it can score and tailor. Their privacy terms apply to that.",
+      "If you haven't added your own AI key, this copy may use a key shared by whoever runs it. Your resume then goes to that AI provider under their account, and free plans may use it to improve the provider's products. Add your own key in Settings to avoid this.",
       "Your mail provider handles the emails sent from your address.",
     ],
   },

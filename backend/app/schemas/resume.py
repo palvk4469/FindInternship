@@ -17,6 +17,7 @@ class ResumeOut(BaseModel):
     error: str
     created_at: datetime
     has_extraction: bool = False
+    extraction_method: str = ""
 
 
 class ResumeUpdate(BaseModel):
