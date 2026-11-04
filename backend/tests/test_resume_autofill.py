@@ -479,3 +479,30 @@ def test_shared_key_can_be_kept_out_of_matching(monkeypatch: pytest.MonkeyPatch)
     assert get_matching_llm(own) is not None  # a student's own key still scores matches
     monkeypatch.setattr(settings, "shared_ai_matching", True)
     assert isinstance(get_matching_llm(None), _SharedKey)
+
+
+@pytest.mark.parametrize(("replies", "calls"), [(1, 2), (2, 2)])
+async def test_unusable_ai_reply_is_tried_once_more(
+    monkeypatch: pytest.MonkeyPatch, replies: int, calls: int
+) -> None:
+    """Free models sometimes send back the schema instead of the data."""
+    provider = OpenAICompatProvider("openrouter", "key", "some/model:free")
+    good = ExtractionResult(contact=Contact(), facts=ProfileFacts()).model_dump_json()
+    seen: list[int] = []
+
+    async def create(**_kwargs: object) -> object:
+        seen.append(1)
+        content = '{"$defs": {}, "type": "object"}' if len(seen) <= replies else good
+        message = SimpleNamespace(content=content, refusal=None)
+        return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason="stop")])
+
+    monkeypatch.setattr(provider._client.chat.completions, "create", create)
+    if replies == 1:
+        assert isinstance(
+            await provider.generate_json(system="s", prompt="p", schema=ExtractionResult),
+            ExtractionResult,
+        )
+    else:
+        with pytest.raises(LLMError):
+            await provider.generate_json(system="s", prompt="p", schema=ExtractionResult)
+    assert len(seen) == calls

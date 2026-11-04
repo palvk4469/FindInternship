@@ -22,7 +22,7 @@ const csp = [
 
 const nextConfig: NextConfig = {
   // Free AI models can take over a minute to read a resume. The default cuts proxying at 30 s.
-  experimental: { proxyTimeout: 180_000 },
+  experimental: { proxyTimeout: 240_000 },
   output: "standalone",
   poweredByHeader: false,
   cacheComponents: true,
