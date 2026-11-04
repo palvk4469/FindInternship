@@ -1,0 +1,75 @@
+import type { Metadata } from "next";
+
+import { SiteFooter, SiteLogo } from "@/components/site-chrome";
+
+export const metadata: Metadata = {
+  title: "Privacy",
+  description: "What FindIntern stores, who can see it, and how to export or delete it.",
+};
+
+const SECTIONS: { title: string; items: string[] }[] = [
+  {
+    title: "What's stored",
+    items: [
+      "Your email address and a hashed password.",
+      "Your profile, the resumes you upload, the facts taken from them, and your preferences.",
+      "Your matches, tailored resumes, cover letters, form answers and application history.",
+      "Your email settings and AI key, if you add them. These are encrypted, and never shown again.",
+      "A log of the emails sent for you, and short-lived verification codes.",
+    ],
+  },
+  {
+    title: "Who sees it",
+    items: [
+      "Whoever runs this copy of FindIntern, since it's stored on their server. If you run it yourself, that's only you.",
+      "Recruiters and companies see only what you send them.",
+      "Your AI provider, if you use one, receives your confirmed facts, resume text and the job listing so it can score and tailor. Their privacy terms apply to that.",
+      "Your mail provider handles the emails sent from your address.",
+    ],
+  },
+  {
+    title: "What isn't done",
+    items: [
+      "No analytics, advertising or tracking. The only cookie keeps you logged in.",
+      "Your data isn't sold or shared for any other purpose.",
+    ],
+  },
+  {
+    title: "How long it's kept",
+    items: [
+      "Your data stays until you delete your account.",
+      "Email logs are removed after 180 days. Closed job listings you didn't apply to are removed after 90 days.",
+    ],
+  },
+  {
+    title: "Your control",
+    items: [
+      "Export everything, or permanently delete your account and files, from Settings at any time.",
+      "Revoke browser extension tokens and delete remembered answers in Settings.",
+    ],
+  },
+];
+
+export default function PrivacyPage() {
+  return (
+    <div className="flex flex-1 flex-col bg-white dark:bg-zinc-950">
+      <header className="mx-auto w-full max-w-3xl px-5 py-5"><SiteLogo /></header>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8">
+        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-white">Privacy</h1>
+        <p className="mt-3 leading-relaxed text-zinc-600 dark:text-zinc-400">
+          This describes what the FindIntern software does. FindIntern is self-hosted, so the person or group running this
+          copy is responsible for your data. Ask them if you have questions.
+        </p>
+        {SECTIONS.map((s) => (
+          <section key={s.title} className="mt-8">
+            <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">{s.title}</h2>
+            <ul className="mt-2 list-disc space-y-1.5 pl-5 leading-relaxed text-zinc-700 dark:text-zinc-300">
+              {s.items.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </section>
+        ))}
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

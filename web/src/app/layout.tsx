@@ -13,8 +13,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FindIntern",
-  description: "Your internship applications on autopilot, with you in control.",
+  title: { default: "FindIntern", template: "%s · FindIntern" },
+  description:
+    "FindIntern checks job sites for you, shows the internships that fit, and prepares your resume and cover letter for each one. Free and open source.",
+  openGraph: {
+    title: "FindIntern",
+    description: "Find internships that fit, and apply without the copy-paste. You decide what gets sent.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
