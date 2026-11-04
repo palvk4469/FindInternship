@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import re
 import uuid
+from contextlib import suppress
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
@@ -39,8 +40,8 @@ def _stored_facts(resume: Resume) -> ProfileFacts:
 
 
 async def _forget_basic_read(session: SessionDep, user_id: uuid.UUID, resume: Resume) -> None:
-    """When AI re-reads a resume the basic reader already handled, drop the basic version so
-    the two don't appear side by side. Only if the student hasn't confirmed or edited anything."""
+    """When a resume the basic reader handled is read again, drop that earlier version so the
+    two don't appear side by side. Only if the student hasn't confirmed or edited anything."""
     profile = await session.get(Profile, user_id)
     if profile is None or profile.facts_confirmed_at is not None:
         return
@@ -163,6 +164,11 @@ async def extract_resume(
 ) -> ExtractionResult:
     """Extract structured facts from the resume. `basic` skips the LLM."""
     resume = await _get_owned(session, user.id, resume_id)
+    # Read the file again, so resumes uploaded earlier benefit from better text extraction.
+    path = resolve(user.id, resume.storage_path)
+    if path.exists():
+        with suppress(InvalidPDF):
+            resume.text = (await asyncio.to_thread(read_pdf, path.read_bytes())).text
     if len(resume.text) < 50:
         raise HTTPException(422, "There's no readable text in this resume to extract.")
     llm = get_llm(await session.get(UserSettings, user.id)) if method == "auto" else None
@@ -172,7 +178,7 @@ async def extract_resume(
         raise HTTPException(503, str(exc)) from None
     except LLMError as exc:
         raise HTTPException(502, f"{exc} You can retry, or use basic extraction instead.") from None
-    if used != "heuristic" and (resume.extracted or {}).get("method") == "heuristic":
+    if (resume.extracted or {}).get("method") == "heuristic":
         await _forget_basic_read(session, user.id, resume)
     resume.extracted = {"method": used, **result.model_dump()}
     resume.status = "extracted"

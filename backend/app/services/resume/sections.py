@@ -17,7 +17,8 @@ _HEADINGS = {
                   "educational qualifications", "education and training", "qualifications"},
     "experience": {"experience", "work experience", "professional experience", "employment",
                    "employment history", "internships", "internship", "internship experience",
-                   "work history", "relevant experience"},
+                   "work history", "relevant experience", "leadership",
+                   "positions of responsibility", "leadership experience"},
     "projects": {"projects", "personal projects", "academic projects", "key projects",
                  "selected projects", "project experience", "major projects"},
     "skills": {"skills", "technical skills", "key skills", "core skills", "technologies",
@@ -30,7 +31,7 @@ _HEADINGS = {
                        "courses and certifications", "certifications and courses"},
     "languages": {"languages", "languages known", "spoken languages"},
     "other": {"hobbies", "interests", "references", "declaration", "extracurricular activities",
-              "extracurriculars", "positions of responsibility", "leadership", "volunteering",
+              "extracurriculars", "volunteering",
               "activities", "publications", "coursework", "relevant coursework"},
 }  # fmt: skip
 _HEADING_OF = {
@@ -54,7 +55,7 @@ _SPLIT = re.compile(r"\s+[|•·-]\s+|\s*[–—]\s+|\s{3,}|\s*\|\s*")
 _TITLE = re.compile(
     r"\b(intern|trainee|engineer|developer|analyst|scientist|researcher|assistant|associate|"
     r"consultant|manager|lead|designer|architect|programmer|fellow|apprentice|administrator|"
-    r"specialist|sde|swe)\b",
+    r"specialist|sde|swe|president|secretary|coordinator|head|founder|captain)\b",
     re.I,
 )
 _INSTITUTION = re.compile(
@@ -79,6 +80,14 @@ _GRADE = re.compile(
 _TECH_LINE = re.compile(
     r"^(?:tech(?:nologies|nology)?(?:\s+(?:stack|used))?|stack|tools|built with)"
     r"\s*[:\-–]\s*(.+)$",
+    re.I,
+)
+_LINK_WORD = re.compile(
+    r"^(?:live(?:\s+(?:demo|site|link))?|demo|github|source(?:\s+code)?|code|link|website)$", re.I
+)
+_CODING_SITE = re.compile(
+    r"linkedin\.com|github\.com|mailto:|gmail\.|leetcode\.|hackerrank\.|codeforces\.|"
+    r"codechef\.|geeksforgeeks\.",
     re.I,
 )
 _CITY = re.compile(
@@ -176,7 +185,9 @@ def _entries(lines: list[str]) -> list[_Entry]:
         if current and current.body:
             wrapped = bool(re.match(r"[a-z(]", line))
             starts_entry = not wrapped and not _looks_like_sentence(line) and (
-                dated or _is_bullet(following) or _date_only_next(following)
+                dated or _is_bullet(following) or _piped_list(following)
+                or bool(_LINK_WORD.match(_parts(line)[-1]))
+                or (_title_and_date_only(following) and bool(_SPLIT.search(line)))
             )  # fmt: skip
             if starts_entry:
                 entries.append(_Entry(header=[line]))
@@ -191,8 +202,16 @@ def _entries(lines: list[str]) -> list[_Entry]:
     return entries
 
 
-def _date_only_next(line: str) -> bool:
-    return bool(_DATE_RANGE.search(line)) and not _is_bullet(line)
+def _piped_list(line: str) -> bool:
+    return "|" in line and not _is_bullet(line) and _is_tech_list(line)
+
+
+def _title_and_date_only(line: str) -> bool:
+    """A line like "Backend Intern   Jan 2025 - Mar 2025", whose company is on the line above.
+    "President, Coding Club  2026 - Present" names its own, so the line above isn't part of it."""
+    if _is_bullet(line) or not _DATE_RANGE.search(line):
+        return False
+    return "," not in _dates(line)[0]
 
 
 def _bullets(lines: list[str]) -> list[Bullet]:
@@ -262,7 +281,11 @@ def parse_projects(lines: list[str]) -> list[Project]:
         tech: list[str] = []
         body: list[str] = []
         # After the name comes either the tech list or a short description of the project.
-        tail = parts[1:]
+        tail = [p for p in parts[1:] if not _LINK_WORD.match(p)]
+        while tail and len(tail[0].split()) <= 6 and all(w[0].isupper() for w in tail[0].split()):
+            if _is_tech_list(tail[0]) or len(tail) > 1:
+                break
+            name, tail = f"{name} – {tail[0]}", tail[1:]
         if len(tail) > 1 and all(len(p.split()) <= 3 for p in tail):
             tech += tail
         else:
@@ -375,7 +398,7 @@ def header_portfolio(header: list[str]) -> str:
     for line in header[:6]:
         for m in _URL.finditer(line):
             url = m.group(0).rstrip(".,;)")
-            if not re.search(r"linkedin\.com|github\.com|mailto:|gmail\.", url, re.I):
+            if not _CODING_SITE.search(url):
                 return url
     return ""
 

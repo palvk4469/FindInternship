@@ -25,6 +25,7 @@ _ROLE_HINTS: list[tuple[str, set[str]]] = [
     ("Mobile App Developer Intern", {"flutter", "react native", "kotlin", "swift"}),
     ("DevOps Intern", {"kubernetes", "ci/cd", "github actions", "terraform"}),
 ]  # fmt: skip
+_NOT_A_JOB = re.compile(r"\b(president|secretary|coordinator|head|founder|captain|lead)\b", re.I)
 _PROGRAMMING = {"python", "java", "c++", "c", "c#", "go", "rust", "javascript", "typescript"}
 
 
@@ -39,7 +40,7 @@ def suggest_roles(facts: ProfileFacts) -> list[str]:
     have = {s.lower() for s in facts.skills}
     for project in facts.projects:
         have |= {t.lower() for t in project.tech}
-    roles = [e.title for e in facts.experience if e.title]
+    roles = [e.title for e in facts.experience if e.title and not _NOT_A_JOB.search(e.title)]
     hinted = [role for role, skills in _ROLE_HINTS if have & skills]
     if {"Frontend Developer Intern", "Backend Developer Intern"} <= set(hinted):
         hinted.insert(0, "Full Stack Developer Intern")

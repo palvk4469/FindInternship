@@ -136,6 +136,11 @@ def mentions_term(term: str, text: str) -> bool:
     return re.search(pattern, text, re.I) is not None
 
 
+def _covered(skill: str, listed: set[str]) -> bool:
+    """ "React" adds nothing when the resume lists "React.js", nor "REST" with "REST APIs"."""
+    return any(item == f"{skill}.js" or item.startswith(f"{skill} ") for item in listed)
+
+
 def _find_phone(text: str) -> str:
     """The first number with a phone's digit count that isn't a run of years ("2020 - 2024")."""
     for m in _PHONE.finditer(text):
@@ -164,7 +169,10 @@ def heuristic_extract(text: str) -> ExtractionResult:
     # The resume's own list first, then known skills mentioned anywhere else. Headings are left
     # out of the search because "E D U C A T I O N" would otherwise count as the skill "C".
     body = "\n".join(line for line in text.splitlines() if not heading_of(line))
-    mentioned = [s for s in KNOWN_SKILLS if mentions_term(s, body)]
+    listed = {s.lower() for s in listed_skills}
+    mentioned = [
+        s for s in KNOWN_SKILLS if mentions_term(s, body) and not _covered(s.lower(), listed)
+    ]
     facts.skills = merge_strings(listed_skills, mentioned)[:150]
     # The first short line without digits or '@' is usually the candidate's name.
     name = next(
