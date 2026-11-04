@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-ProviderChoice = Literal["", "gemini", "openai", "anthropic", "groq", "ollama"]
+ProviderChoice = Literal["", "gemini", "openai", "anthropic", "groq", "openrouter", "ollama"]
 
 
 class SettingsOut(BaseModel):

@@ -17,7 +17,7 @@ from app.services.applying.auto import auto_apply
 from app.services.applying.digest import send_due_digests
 from app.services.applying.dispatch import dispatch_due
 from app.services.harvest import is_due, run_source
-from app.services.llm import get_llm
+from app.services.llm import get_matching_llm
 from app.services.matching.engine import run_matching
 from app.services.retention import purge
 from app.sources import SOURCES
@@ -50,7 +50,7 @@ async def match_user(ctx: dict[str, Any], user_id: str) -> str:
         user = await session.get(User, uuid.UUID(user_id))
         if user is None or not user.is_active:
             return "skipped"
-        llm = get_llm(await session.get(UserSettings, user.id))
+        llm = get_matching_llm(await session.get(UserSettings, user.id))
         run = await run_matching(session, user, llm)
         auto = await auto_apply(session, user)
     return (

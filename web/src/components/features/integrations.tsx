@@ -23,6 +23,7 @@ const PROVIDERS = [
   { value: "openai", label: "OpenAI", keyUrl: "https://platform.openai.com/api-keys" },
   { value: "anthropic", label: "Anthropic Claude", keyUrl: "https://console.anthropic.com/settings/keys" },
   { value: "groq", label: "Groq", keyUrl: "https://console.groq.com/keys" },
+  { value: "openrouter", label: "OpenRouter (free models available)", keyUrl: "https://openrouter.ai/settings/keys" },
   { value: "ollama", label: "Ollama (runs locally, no key needed)", keyUrl: "https://ollama.com" },
 ];
 

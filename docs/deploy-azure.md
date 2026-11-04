@@ -100,6 +100,8 @@ SMTP_FROM=FindIntern <your.system.mailbox@gmail.com>
 
 `GEMINI_API_KEY` is optional. A key set here is shared by every user without their own: they get AI with no setup, and when its quota runs out they're told to add their own key. Their resumes then go to Google under your account, and free-tier data may be used to improve Google's products, so check Google's current terms first. Leave it empty if you'd rather have each student add a key.
 
+[OpenRouter](https://openrouter.ai) also has free models. Set `LLM_PROVIDER=openrouter`, `OPENROUTER_API_KEY` and `OPENROUTER_MODEL`. FindIntern only sends requests to hosts that don't store or train on them, and falls back to any other free model when yours is busy. A free key has only 50 requests a day, so also set `SHARED_AI_MATCHING=false`, because scoring one student's matches can take 25 of them. Free models can take over a minute to read a resume.
+
 Run the deploy script again to start everything, then sign up at `https://your.domain` using your `ADMIN_EMAIL`.
 
 ## 7. Back up
