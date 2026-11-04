@@ -41,3 +41,9 @@ async def ready() -> JSONResponse:
     checks = await dependency_status()
     ok = all(v == "ok" for v in checks.values())
     return JSONResponse({"status": "ok" if ok else "degraded", **checks}, 200 if ok else 503)
+
+
+@router.get("/meta")
+async def meta() -> dict[str, str]:
+    """Public facts about this copy, so one web build serves self-hosted and hosted alike."""
+    return {"operator_contact": get_settings().operator_contact}

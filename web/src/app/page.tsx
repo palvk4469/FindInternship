@@ -102,6 +102,10 @@ const FAQ = [
     a: "Most company forms have bot protection, and getting around it isn't something FindIntern will do. The extension does the typing and you press Submit, so it stays one click.",
   },
   {
+    q: "Do I have to install anything?",
+    a: "Not if someone hosts a copy for you: create an account and start. If you'd rather keep everything on a machine you control, the same software runs on your own computer with Docker.",
+  },
+  {
     q: "Who can see my data?",
     a: "Whoever runs the FindIntern you sign up on. That can be you: it runs on your own computer with Docker. Recruiters only see what you send them, and your AI provider only sees what's needed to score or tailor. You can export or delete everything.",
   },
@@ -277,8 +281,8 @@ export default function Home() {
             <div>
               <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Run it yourself, or run it for your college</h2>
               <p className="mt-3 text-lg leading-relaxed text-zinc-400">
-                All your data stays on the machine you choose. A coding club can host one copy for everyone, and limit
-                sign-ups to college email addresses.
+                You don&apos;t have to install anything to use a hosted copy. If you&apos;d rather control your data, the same
+                software runs on your own machine, and a coding club can host one copy for its college.
               </p>
               <a href={`${REPO_URL}/blob/main/docs/self-hosting.md`} className="mt-6 inline-flex items-center gap-1.5 font-medium underline-offset-4 hover:underline">
                 Self-hosting guide <ArrowRight className="size-4" />

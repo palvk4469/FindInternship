@@ -46,6 +46,9 @@ class Settings(BaseSettings):
 
     # Hosted mode controls.
     signups_open: bool = True
+    max_users: int = 0  # verified accounts this server accepts; 0 means no limit
+    operator_contact: str = ""  # shown publicly when this copy is hosted for other people
+    worker_max_jobs: int = 2  # background jobs at once; each form read runs a browser
     allowed_email_domains: list[str] = Field(default_factory=list)  # e.g. ["nitap.ac.in"]
     # The account that becomes admin. Empty: the first account to verify its email.
     admin_email: str = ""

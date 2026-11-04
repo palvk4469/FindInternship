@@ -14,6 +14,8 @@ FindIntern is an open-source, self-hostable assistant for students. You set your
 5. **Never applies twice**, across sites and channels, and survives crashes without double-sending.
 6. **Keeps you posted** with a daily digest and a "needs you" inbox.
 
+**Two ways to use it**, with the same code: run your own copy with Docker (below), or host one for other people ([free on Azure for Students](docs/deploy-azure.md)).
+
 > **Status: v0.1, feature-complete for self-hosting.** Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Principles
@@ -50,7 +52,7 @@ Then:
 3. Jobs are fetched automatically; open **Matches**, tailor, and **Apply**.
 4. Optional: install the [browser extension](extension/README.md) to fill application forms in one click.
 
-Ports already taken on your machine? Change the `*_HOST_PORT` values in `.env`. Going public? See [docs/self-hosting.md](docs/self-hosting.md#production) for HTTPS with Caddy, closed sign-ups and college-only sign-ups.
+Ports already taken on your machine? Change the `*_HOST_PORT` values in `.env`. Going public? See [docs/self-hosting.md](docs/self-hosting.md#production) for HTTPS with Caddy, closed sign-ups and college-only sign-ups, or [docs/deploy-azure.md](docs/deploy-azure.md) for a free small server.
 
 ## Architecture
 

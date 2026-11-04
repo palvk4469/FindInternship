@@ -67,6 +67,28 @@ async def test_closed_and_restricted_signups(
     assert resp.status_code == 403
 
 
+async def test_max_users_counts_verified_accounts(
+    client: AsyncClient, outbox: MemoryTransport, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "max_users", 1)
+    pending = await client.post(
+        "/api/auth/signup", json={"email": "pending@example.com", "password": PASSWORD}
+    )
+    assert pending.status_code == 202  # unverified sign-ups don't use up the only place
+    await signup_verified(client, outbox, "first@example.com")
+    for email in ("second@example.com", "first@example.com"):
+        resp = await client.post("/api/auth/signup", json={"email": email, "password": PASSWORD})
+        assert resp.status_code == 403 and "full" in resp.json()["detail"]
+
+
+async def test_meta_shows_who_runs_this_copy(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert (await client.get("/api/meta")).json() == {"operator_contact": ""}
+    monkeypatch.setattr(get_settings(), "operator_contact", "admin@example.com")
+    assert (await client.get("/api/meta")).json() == {"operator_contact": "admin@example.com"}
+
+
 async def test_admin_system_status(client: AsyncClient, outbox: MemoryTransport) -> None:
     await signup_verified(client, outbox, "admin@example.com")
     data = (await client.get("/api/admin/system")).json()

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { OperatorNote } from "@/components/operator-note";
 import { REPO_URL } from "@/lib/site";
 
 export function SiteLogo() {
@@ -15,6 +16,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-zinc-100 dark:border-zinc-900">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-8 text-sm text-zinc-500 dark:text-zinc-400">
+        <OperatorNote className="w-full" />
         <span>FindIntern · MIT license</span>
         <Link href="/privacy" className="hover:text-zinc-900 dark:hover:text-white">Privacy</Link>
         <a href={REPO_URL} className="hover:text-zinc-900 dark:hover:text-white">Source code</a>

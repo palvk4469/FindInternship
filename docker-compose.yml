@@ -66,6 +66,7 @@ services:
     command: ["arq", "app.workers.main.WorkerSettings"]
 
   web:
+    image: findintern-web:latest
     build:
       context: ./web
       args:

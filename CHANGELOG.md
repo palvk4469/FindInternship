@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Hosting for other people on a small server: `MAX_USERS`, `OPERATOR_CONTACT`, `docker-compose.small.yml` for 1 GB of memory, `scripts/deploy.sh`, `scripts/backup.sh` and an Azure for Students guide.
 - Landing page explaining the product before sign-up, a privacy page, 404 and error pages, page metadata, robots rules and an app icon. Logged-in visitors go straight to the dashboard.
 - `scripts/init-env.sh` creates `.env` with random secrets. `ADMIN_EMAIL` decides who the admin is.
 - Hardening: Redis-backed rate limits, request-size limit, security headers (API and web), request IDs and optional JSON logs, readiness endpoint, worker heartbeat and an admin System page, daily data-retention cleanup, closed or college-domain-only sign-ups, an automated cross-user isolation test over every endpoint, dependency audits in CI and Dependabot.

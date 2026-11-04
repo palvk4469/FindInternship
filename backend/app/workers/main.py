@@ -118,4 +118,4 @@ class WorkerSettings:
     job_timeout = 1800
     # Job ids stop duplicates while one is queued; a kept result would also block re-running it.
     keep_result = 0
-    max_jobs = 2
+    max_jobs = get_settings().worker_max_jobs

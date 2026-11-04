@@ -57,8 +57,8 @@ export default function PrivacyPage() {
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8">
         <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-white">Privacy</h1>
         <p className="mt-3 leading-relaxed text-zinc-600 dark:text-zinc-400">
-          This describes what the FindIntern software does. FindIntern is self-hosted, so the person or group running this
-          copy is responsible for your data. Ask them if you have questions.
+          This describes what the FindIntern software does. Anyone can run their own copy, so the person or group running
+          this one is responsible for your data. Ask them if you have questions.
         </p>
         {SECTIONS.map((s) => (
           <section key={s.title} className="mt-8">
