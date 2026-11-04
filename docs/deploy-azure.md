@@ -13,7 +13,7 @@ It is built for a small group of people, not a public launch. Offers and prices 
 | Domain name | [GitHub Student Pack](https://education.github.com/pack/offers): Name.com, .TECH or Namecheap `.me` | Free for the first year, then a paid renewal |
 | HTTPS certificate | Let's Encrypt, through Caddy | Free |
 | Sign-up and alert emails | A dedicated Gmail account, or Brevo's free plan | Free |
-| AI | Each student's own key (Gemini has a free tier) | Free for you |
+| AI | A shared Gemini key, or each student's own (Gemini has a free tier) | Free for you |
 
 Azure needs no credit card for this offer, and you can renew each year while you're a full-time student. When your credit or eligibility ends, Azure asks whether to move to pay-as-you-go. If you don't, the server is disabled, so keep backups off the server.
 
@@ -98,7 +98,7 @@ SMTP_PASSWORD=your-app-password
 SMTP_FROM=FindIntern <your.system.mailbox@gmail.com>
 ```
 
-Leave `GEMINI_API_KEY` and the other AI keys empty. A key set here is shared by every user, and they'd use up your free quota together.
+`GEMINI_API_KEY` is optional. A key set here is shared by every user without their own: they get AI with no setup, and when its quota runs out they're told to add their own key. Their resumes then go to Google under your account, and free-tier data may be used to improve Google's products, so check Google's current terms first. Leave it empty if you'd rather have each student add a key.
 
 Run the deploy script again to start everything, then sign up at `https://your.domain` using your `ADMIN_EMAIL`.
 

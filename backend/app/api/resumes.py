@@ -9,11 +9,12 @@ from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 
 from app.deps import SessionDep, VerifiedUser
-from app.models import Profile, Resume, UserSettings
+from app.models import Preferences, Profile, Resume, UserSettings
 from app.ratelimit import limit
 from app.schemas.profile import ExtractionResult, ProfileFacts, ProfileOut
 from app.schemas.resume import ResumeOut, ResumeUpdate
-from app.services.llm import LLMError, get_llm
+from app.services.llm import LLMError, LLMQuotaError, get_llm
+from app.services.resume.autofill import fill_preferences, same_facts, with_scheme
 from app.services.resume.extract import extract_facts
 from app.services.resume.merge import merge_facts
 from app.services.resume.pdf import MAX_BYTES, InvalidPDF, read_pdf
@@ -29,7 +30,33 @@ MAX_RESUMES = 10
 def resume_out(resume: Resume) -> ResumeOut:
     out = ResumeOut.model_validate(resume)
     out.has_extraction = bool(resume.extracted)
+    out.extraction_method = (resume.extracted or {}).get("method", "")
     return out
+
+
+def _stored_facts(resume: Resume) -> ProfileFacts:
+    return ProfileFacts.model_validate((resume.extracted or {}).get("facts", {}))
+
+
+async def _forget_basic_read(session: SessionDep, user_id: uuid.UUID, resume: Resume) -> None:
+    """When AI re-reads a resume the basic reader already handled, drop the basic version so
+    the two don't appear side by side. Only if the student hasn't confirmed or edited anything."""
+    profile = await session.get(Profile, user_id)
+    if profile is None or profile.facts_confirmed_at is not None:
+        return
+    rows = list(
+        await session.scalars(
+            select(Resume).where(Resume.user_id == user_id).order_by(Resume.created_at)
+        )
+    )
+    read = [r for r in rows if r.extracted]
+    expected, without_this = ProfileFacts(), ProfileFacts()
+    for row in read:
+        expected = merge_facts(expected, _stored_facts(row))
+        if row.id != resume.id:
+            without_this = merge_facts(without_this, _stored_facts(row))
+    if same_facts(ProfileFacts.model_validate(profile.facts or {}), expected):
+        profile.facts = without_this.model_dump()
 
 
 async def _get_owned(session: SessionDep, user_id: uuid.UUID, resume_id: uuid.UUID) -> Resume:
@@ -141,8 +168,12 @@ async def extract_resume(
     llm = get_llm(await session.get(UserSettings, user.id)) if method == "auto" else None
     try:
         result, used = await extract_facts(resume.text, llm)
+    except LLMQuotaError as exc:
+        raise HTTPException(503, str(exc)) from None
     except LLMError as exc:
         raise HTTPException(502, f"{exc} You can retry, or use basic extraction instead.") from None
+    if used != "heuristic" and (resume.extracted or {}).get("method") == "heuristic":
+        await _forget_basic_read(session, user.id, resume)
     resume.extracted = {"method": used, **result.model_dump()}
     resume.status = "extracted"
     resume.error = ""
@@ -154,7 +185,8 @@ async def extract_resume(
 async def merge_into_profile(
     resume_id: uuid.UUID, user: VerifiedUser, session: SessionDep
 ) -> ProfileOut:
-    """Add this resume's extracted facts to the profile. The student must re-confirm after."""
+    """Add this resume's facts to the profile and fill any blank details and preferences.
+    The student must re-confirm the facts after."""
     resume = await _get_owned(session, user.id, resume_id)
     if not resume.extracted:
         raise HTTPException(400, "Extract this resume first.")
@@ -172,7 +204,12 @@ async def merge_into_profile(
     links = dict(profile.links or {})
     for key, value in contact.links.model_dump().items():
         if value and not links.get(key):
-            links[key] = value
+            links[key] = with_scheme(value) if isinstance(value, str) else value
     profile.links = links
+    prefs = await session.get(Preferences, user.id)
+    if prefs is None:
+        prefs = Preferences(user_id=user.id)
+        session.add(prefs)
+    prefs.data = fill_preferences(prefs.data, extraction)
     await session.commit()
     return profile_out(profile)

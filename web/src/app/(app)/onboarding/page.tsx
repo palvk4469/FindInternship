@@ -13,11 +13,11 @@ import { Button } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 
 const STEPS = [
-  { key: "profile", label: "Contact Details" },
-  { key: "resumes", label: "Upload Resumes" },
-  { key: "facts_confirmed", label: "Review Facts" },
-  { key: "preferences", label: "Preferences" },
-  { key: "email", label: "Email & AI" },
+  { key: "resumes", label: "Upload Resume" },
+  { key: "profile", label: "Check Details" },
+  { key: "facts_confirmed", label: "Confirm Facts" },
+  { key: "preferences", label: "Check Preferences" },
+  { key: "email", label: "Connect Email" },
 ] as const;
 
 export default function OnboardingPage() {
@@ -29,8 +29,8 @@ export default function OnboardingPage() {
   if (!user) return null;
   const o = user.onboarding;
   const canContinue = [
-    o.profile,
     o.resumes || o.facts_confirmed,
+    o.profile,
     o.facts_confirmed,
     o.preferences,
     true,
@@ -45,7 +45,7 @@ export default function OnboardingPage() {
           Onboarding Setup
         </h1>
         <p className="mt-1 text-sm text-zinc-500">
-          Set this up once. FindIntern finds jobs and prepares applications, and you stay in control.
+          Upload your resume and FindIntern fills in the rest. You only check it and add what a resume can&apos;t tell us.
         </p>
       </div>
 
@@ -84,16 +84,16 @@ export default function OnboardingPage() {
 
       {/* Active Step Content */}
       <div className="min-h-[400px]">
-        {step === 0 && <ProfileForm onSaved={next} />}
-        {step === 1 && <ResumeManager onChange={() => setFactsVersion((v) => v + 1)} />}
-        {step === 2 && <FactsEditor reloadKey={factsVersion} onConfirmed={next} />}
-        {step === 3 && <PreferencesForm onSaved={next} />}
-        {step === 4 && (
+        {step === 0 && (
           <div className="flex flex-col gap-6">
-            <EmailSettings />
-            <AISettings />
+            <ResumeManager onChange={() => setFactsVersion((v) => v + 1)} />
+            {!o.llm && <AISettings />}
           </div>
         )}
+        {step === 1 && <ProfileForm onSaved={next} />}
+        {step === 2 && <FactsEditor reloadKey={factsVersion} onConfirmed={next} />}
+        {step === 3 && <PreferencesForm onSaved={next} />}
+        {step === 4 && <EmailSettings />}
       </div>
 
       {/* Bottom Step Actions */}

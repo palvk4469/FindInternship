@@ -8,6 +8,12 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Profile } from "@/lib/types";
 
+/** Links are usually written without a scheme: "github.com/asha". */
+const withScheme = (url: string) => {
+  const trimmed = url.trim();
+  return !trimmed || /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+};
+
 export function ProfileForm({ onSaved }: { onSaved?: () => void }) {
   const { refresh } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -31,7 +37,16 @@ export function ProfileForm({ onSaved }: { onSaved?: () => void }) {
     const { facts: _facts, facts_confirmed_at: _confirmed, ...body } = profile;
     void _facts;
     void _confirmed;
-    const saved = await save.run(() => api<Profile>("/profile", { method: "PUT", json: body }), "Profile details saved.");
+    const links = {
+      ...body.links,
+      linkedin: withScheme(body.links.linkedin),
+      github: withScheme(body.links.github),
+      portfolio: withScheme(body.links.portfolio),
+    };
+    const saved = await save.run(
+      () => api<Profile>("/profile", { method: "PUT", json: { ...body, links } }),
+      "Profile details saved.",
+    );
     if (saved) {
       setProfile(saved);
       await refresh();
@@ -77,21 +92,21 @@ export function ProfileForm({ onSaved }: { onSaved?: () => void }) {
         />
         <Input
           label="LinkedIn profile"
-          type="url"
+          inputMode="url"
           value={profile.links.linkedin}
           onChange={(e) => setLink("linkedin", e.target.value)}
           placeholder="https://linkedin.com/in/username"
         />
         <Input
           label="GitHub profile"
-          type="url"
+          inputMode="url"
           value={profile.links.github}
           onChange={(e) => setLink("github", e.target.value)}
           placeholder="https://github.com/username"
         />
         <Input
           label="Portfolio / Website"
-          type="url"
+          inputMode="url"
           value={profile.links.portfolio}
           onChange={(e) => setLink("portfolio", e.target.value)}
           placeholder="https://yourname.dev"

@@ -76,6 +76,7 @@ class Contact(_Strict):
 class ExtractionResult(_Strict):
     contact: Contact
     facts: ProfileFacts
+    suggested_roles: list[str] = Field(default_factory=list, max_length=10)
 
 
 class ProfileIn(_Strict):

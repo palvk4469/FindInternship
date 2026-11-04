@@ -2,9 +2,10 @@ from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel
 
-from app.services.llm.base import LLMError, parse_json_output, strict_json_schema
+from app.services.llm.base import LLMError, LLMQuotaError, parse_json_output, strict_json_schema
 
 DEFAULT_MODEL = "gemini-flash-latest"
+QUOTA_MESSAGE = "Your Gemini key's quota is used up for now. Try again later or use another key."
 
 
 class GeminiProvider:
@@ -26,6 +27,8 @@ class GeminiProvider:
                 ),
             )
         except errors.APIError as exc:
+            if exc.code == 429:
+                raise LLMQuotaError(QUOTA_MESSAGE) from exc
             raise LLMError(f"Gemini request failed ({exc.code}): {exc.message}") from exc
         if not response.text:
             raise LLMError("Gemini returned an empty response (it may have been blocked).")

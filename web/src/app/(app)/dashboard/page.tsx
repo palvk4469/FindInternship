@@ -17,10 +17,10 @@ import { useAuth } from "@/lib/auth";
 import type { ApplicationPage, MatchPage, Onboarding } from "@/lib/types";
 
 const CHECKLIST: { key: keyof Onboarding; title: string; body: string; href: string; optional?: boolean }[] = [
-  { key: "profile", title: "Add your details", body: "Name, phone and links for application forms.", href: "/profile" },
-  { key: "resumes", title: "Upload your resumes", body: "All the versions you have; FindIntern picks the best one per job.", href: "/resumes" },
+  { key: "resumes", title: "Upload your resume", body: "FindIntern fills in your details and preferences from it.", href: "/resumes" },
+  { key: "profile", title: "Check your details", body: "Add anything your resume didn't include.", href: "/profile" },
   { key: "facts_confirmed", title: "Confirm your facts", body: "Review what FindIntern is allowed to say about you.", href: "/profile" },
-  { key: "preferences", title: "Set your preferences", body: "Roles, locations, stipend and how cautious to be.", href: "/preferences" },
+  { key: "preferences", title: "Check your preferences", body: "Roles are suggested from your resume. Add cities and stipend.", href: "/preferences" },
   { key: "email", title: "Connect your email", body: "So applications come from your own address.", href: "/settings" },
   { key: "llm", title: "Add an AI key", body: "Smarter matching and tailored resumes. Gemini has a free tier.", href: "/settings", optional: true },
 ];

@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Job, Match, MatchRun, Preferences, Profile, Resume, User
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
-from app.services.llm import LLMError, LLMProvider
+from app.services.llm import LLMError, LLMProvider, LLMQuotaError
 from app.services.matching.assess import assess
 from app.services.matching.filters import hard_filter
 from app.services.matching.keywords import KeywordResult, keyword_score
@@ -132,7 +132,7 @@ async def run_matching(
             except LLMError as exc:
                 errors += 1
                 run.error = str(exc)[:500]
-                if errors >= MAX_LLM_ERRORS:
+                if errors >= MAX_LLM_ERRORS or isinstance(exc, LLMQuotaError):
                     break
                 continue
             score = result.score if result.eligible else min(result.score, 30)

@@ -1,7 +1,7 @@
 import anthropic
 from pydantic import BaseModel
 
-from app.services.llm.base import LLMError, parse_json_output, strict_json_schema
+from app.services.llm.base import LLMError, LLMQuotaError, parse_json_output, strict_json_schema
 
 DEFAULT_MODEL = "claude-opus-5-5"
 
@@ -29,7 +29,9 @@ class AnthropicProvider:
                 fallbacks="default",
             )
         except anthropic.RateLimitError as exc:
-            raise LLMError("Anthropic rate limit reached. Try again shortly.") from exc
+            raise LLMQuotaError(
+                "Your Anthropic key's quota is used up for now. Try again later."
+            ) from exc
         except anthropic.APIStatusError as exc:
             raise LLMError(f"Anthropic request failed ({exc.status_code}).") from exc
         except anthropic.APIConnectionError as exc:

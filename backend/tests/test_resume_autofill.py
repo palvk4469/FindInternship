@@ -1,0 +1,316 @@
+"""Filling a student's details from their resume, with and without AI."""
+
+import pytest
+from httpx import AsyncClient
+
+from app.models import UserSettings
+from app.schemas.preferences import PreferencesData
+from app.schemas.profile import ExtractionResult, ProfileFacts
+from app.security import encrypt_secret
+from app.services.llm import LLMQuotaError, _SharedKey, get_llm
+from app.services.resume.autofill import fill_preferences, graduation_year, suggest_roles
+from app.services.resume.extract import heuristic_extract
+from tests.conftest import make_pdf
+from tests.test_resumes import upload
+
+BULLETED = """Asha Verma
+Bengaluru, Karnataka | asha@example.com | +91 98765 43210
+linkedin.com/in/asha | github.com/asha | https://asha.dev
+SUMMARY
+Final-year student who builds backend systems.
+EDUCATION
+National Institute of Technology Karnataka 2022 - 2026
+B.Tech in Computer Science and Engineering CGPA: 8.6/10
+Delhi Public School, Bengaluru 2020 - 2022
+Class XII (CBSE) 94.2%
+EXPERIENCE
+Backend Intern | Acme Labs | Bengaluru May 2025 - Jul 2025
+• Built REST APIs with FastAPI serving 2k daily users
+• Cut report time by 40% by caching queries in Redis and rewriting
+the slowest database joins
+Web Development Intern, Blue Finch Jan 2025 - Mar 2025
+• Shipped the admin dashboard
+PROJECTS
+Campus Connect | React, Node.js, MongoDB
+• Real-time chat for 500+ students
+Tech Stack: Socket.IO, Docker
+Price Tracker - github.com/asha/tracker
+• Scrapes prices daily and sends alerts
+TECHNICAL SKILLS
+Languages: Python, JavaScript, C++
+Tools: Git, Docker, Kubernetes, Grafana
+ACHIEVEMENTS
+• Winner, Smart India Hackathon 2024
+• Top 1% in JEE Main
+CERTIFICATIONS
+AWS Certified Cloud Practitioner
+LANGUAGES
+English, Hindi
+"""
+
+SPACED_HEADINGS = """RAHUL NAIR
+Pune, Maharashtra    rahul@example.com
+E D U C A T I O N
+B.E. Mechanical Engineering, Pune Institute of Technology, 2021 - 2025, 78%
+W O R K  E X P E R I E N C E
+Data Analyst Intern at Orbit Analytics
+June 2024 - Aug 2024
+Built weekly dashboards in Power BI
+Automated reports with Pandas and SQL.
+"""
+
+
+def test_reads_every_section() -> None:
+    result = heuristic_extract(BULLETED)
+    assert result.contact.full_name == "Asha Verma"
+    assert result.contact.location == "Bengaluru, Karnataka"
+    assert result.contact.phone == "+91 98765 43210"
+    assert result.contact.links.portfolio == "https://asha.dev"
+
+    facts = result.facts
+    assert facts.summary.startswith("Final-year student")
+    college, school = facts.education
+    assert college.institution == "National Institute of Technology Karnataka"
+    assert college.degree == "B.Tech" and college.field == "Computer Science and Engineering"
+    assert (college.start, college.end) == ("2022", "2026")
+    assert "8.6/10" in college.grade
+    assert school.institution == "Delhi Public School, Bengaluru" and "94.2" in school.grade
+
+    backend, web = facts.experience
+    assert (backend.title, backend.company) == ("Backend Intern", "Acme Labs")
+    assert backend.location == "Bengaluru"
+    assert (backend.start, backend.end) == ("May 2025", "Jul 2025")
+    assert len(backend.bullets) == 2
+    assert backend.bullets[1].text.endswith("rewriting the slowest database joins")
+    assert (web.title, web.company) == ("Web Development Intern", "Blue Finch")
+
+    campus, tracker = facts.projects
+    assert campus.name == "Campus Connect"
+    assert set(campus.tech) == {"React", "Node.js", "MongoDB", "Socket.IO", "Docker"}
+    assert [b.text for b in campus.bullets] == ["Real-time chat for 500+ students"]
+    assert tracker.name == "Price Tracker" and tracker.link == "github.com/asha/tracker"
+
+    assert [b.text for b in facts.achievements] == [
+        "Winner, Smart India Hackathon 2024",
+        "Top 1% in JEE Main",
+    ]
+    assert [b.text for b in facts.certifications] == ["AWS Certified Cloud Practitioner"]
+    assert facts.languages == ["English", "Hindi"]
+    assert {"Python", "Grafana", "Kubernetes"} <= set(facts.skills)  # Grafana isn't a known skill
+    assert "Languages" not in facts.skills
+
+
+def test_other_layouts() -> None:
+    result = heuristic_extract(SPACED_HEADINGS)
+    assert result.contact.full_name == "Rahul Nair"
+    edu = result.facts.education[0]
+    assert edu.institution == "Pune Institute of Technology"
+    assert edu.degree == "B.E." and edu.field == "Mechanical Engineering"
+    assert edu.end == "2025" and "78%" in edu.grade
+    job = result.facts.experience[0]
+    assert (job.title, job.company) == ("Data Analyst Intern", "Orbit Analytics")
+    assert (job.start, job.end) == ("June 2024", "Aug 2024")
+    assert [b.text for b in job.bullets][0].startswith("Built weekly dashboards")
+    assert not {"C", "R"} & set(result.facts.skills)  # letters from the spaced-out headings
+    assert result.contact.phone == ""  # "2021 - 2025" isn't a phone number
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["9876543210", "+91-98765-43210", "(+91) 98765 43210", "098765 43210", "+1 415 555 2671"],
+)
+def test_phone_formats(text: str) -> None:
+    assert heuristic_extract(f"Asha\nCall {text} today").contact.phone.endswith(text[-4:])
+
+
+GLUED = """Maya Rao
+EDUCATION
+National Institute of Technology, Goa2024 – 2028
+Bachelor of Technology in Computer Science CGPA: 9.12
+Class X (CBSE)– Vidya Mandir, Percentage: 95.00% 2021
+EXPERIENCE
+Tech Mahindra Foundation, Pune
+Software Engineer Intern January 2025 – March 2025
+• Built a service that handles uploads and
+Retries failed jobs without losing data
+PROJECTS
+Quick Notes – A note-taking app for students
+React | TypeScript | SQLite
+• Syncs across devices
+"""
+
+
+def test_layouts_found_on_real_resumes() -> None:
+    facts = heuristic_extract(GLUED).facts
+    college, school = facts.education
+    assert college.institution == "National Institute of Technology, Goa"
+    assert (college.start, college.end) == ("2024", "2028")
+    assert college.degree.startswith("Bachelor of Technology")
+    assert college.field == "Computer Science"
+    assert school.institution == "Vidya Mandir" and school.end == "2021"
+    job = facts.experience[0]
+    assert job.company == "Tech Mahindra Foundation, Pune"
+    assert job.title == "Software Engineer Intern" and job.end == "March 2025"
+    assert [b.text for b in job.bullets] == [
+        "Built a service that handles uploads and Retries failed jobs without losing data"
+    ]
+    project = facts.projects[0]
+    assert project.name == "Quick Notes"
+    assert project.tech == ["React", "TypeScript", "SQLite"]
+    assert [b.text for b in project.bullets] == [
+        "A note-taking app for students",
+        "Syncs across devices",
+    ]
+
+
+def test_invents_nothing_from_text_without_sections() -> None:
+    result = heuristic_extract("Asha Verma\nI like Python and long walks on the beach.\n" * 3)
+    facts = result.facts
+    assert not (facts.education or facts.experience or facts.projects or facts.achievements)
+    assert facts.skills == ["Python"]
+
+
+def test_role_suggestions_come_from_the_resume() -> None:
+    facts = heuristic_extract(BULLETED).facts
+    roles = suggest_roles(facts)
+    assert roles[0] == "Backend Intern"
+    assert "Full Stack Developer Intern" in roles and len(roles) <= 5
+    assert suggest_roles(ProfileFacts()) == []
+    assert suggest_roles(ProfileFacts(skills=["Python"])) == ["Software Engineer Intern"]
+
+
+def test_graduation_year_skips_school() -> None:
+    assert graduation_year(heuristic_extract(BULLETED).facts) == 2026
+    assert graduation_year(ProfileFacts()) is None
+
+
+def test_preferences_only_fill_blanks() -> None:
+    extraction = ExtractionResult.model_validate(
+        {
+            "contact": {},
+            "facts": {
+                "skills": ["Python"] * 1 + [f"S{i}" for i in range(20)],
+                "education": [{"institution": "X", "end": "2027"}],
+            },
+            "suggested_roles": ["Data Intern"],
+        }
+    )
+    filled = PreferencesData.model_validate(fill_preferences({}, extraction))
+    assert filled.roles == ["Data Intern"] and filled.graduation_year == 2027
+    assert len(filled.keywords) == 10
+    assert filled.mode == "review" and filled.locations == []
+
+    mine = {"roles": ["My Role"], "keywords": ["mine"], "graduation_year": 2030}
+    kept = PreferencesData.model_validate(fill_preferences(mine, extraction))
+    assert kept.roles == ["My Role"] and kept.keywords == ["mine"] and kept.graduation_year == 2030
+
+
+PDF_LINES = [line for line in BULLETED.replace("•", "-").splitlines() if line]
+
+
+async def test_upload_fills_profile_and_preferences(user_client: AsyncClient) -> None:
+    resume = (await upload(user_client, make_pdf(PDF_LINES))).json()
+    await user_client.post(f"/api/resumes/{resume['id']}/extract")
+    profile = (await user_client.post(f"/api/resumes/{resume['id']}/merge")).json()
+
+    assert profile["full_name"] == "Asha Verma" and profile["location"] == "Bengaluru, Karnataka"
+    assert profile["links"]["portfolio"] == "https://asha.dev"
+    assert profile["links"]["github"] == "https://github.com/asha"  # written without a scheme
+    assert profile["facts"]["education"][0]["degree"] == "B.Tech"
+    assert len(profile["facts"]["experience"]) == 2
+    assert profile["facts_confirmed_at"] is None  # the student still confirms
+
+    prefs = (await user_client.get("/api/preferences")).json()
+    assert prefs["roles"] and prefs["graduation_year"] == 2026 and prefs["mode"] == "review"
+    me = (await user_client.get("/api/auth/me")).json()
+    assert me["onboarding"]["profile"] and me["onboarding"]["preferences"]
+    assert not me["onboarding"]["facts_confirmed"]
+    listed = (await user_client.get("/api/resumes")).json()
+    assert listed[0]["extraction_method"] == "heuristic"
+
+
+@pytest.fixture
+def fake_ai(monkeypatch: pytest.MonkeyPatch) -> None:
+    class FakeLLM:
+        name = "fake"
+
+        async def generate_json(self, *, system: str, prompt: str, schema: type) -> object:
+            return ExtractionResult.model_validate(
+                {
+                    "contact": {"full_name": "Asha Verma"},
+                    "facts": {
+                        "experience": [{"company": "Acme Labs Pvt", "title": "Backend Intern"}],
+                    },
+                }
+            )
+
+    monkeypatch.setattr("app.api.resumes.get_llm", lambda _settings: FakeLLM())
+
+
+async def _read_basic(client: AsyncClient) -> str:
+    resume = (await upload(client, make_pdf(PDF_LINES))).json()
+    await client.post(f"/api/resumes/{resume['id']}/extract", params={"method": "basic"})
+    await client.post(f"/api/resumes/{resume['id']}/merge")
+    return resume["id"]
+
+
+async def _read_ai(client: AsyncClient, resume_id: str) -> dict:
+    await client.post(f"/api/resumes/{resume_id}/extract")
+    return (await client.post(f"/api/resumes/{resume_id}/merge")).json()
+
+
+async def test_ai_reread_replaces_the_basic_read(user_client: AsyncClient, fake_ai: None) -> None:
+    resume_id = await _read_basic(user_client)
+    profile = await _read_ai(user_client, resume_id)
+    assert [e["company"] for e in profile["facts"]["experience"]] == ["Acme Labs Pvt"]
+    listed = (await user_client.get("/api/resumes")).json()
+    assert listed[0]["extraction_method"] == "llm:fake"
+
+
+async def test_ai_reread_keeps_hand_edits(user_client: AsyncClient, fake_ai: None) -> None:
+    resume_id = await _read_basic(user_client)
+    facts = (await user_client.get("/api/profile")).json()["facts"]
+    facts["skills"].append("Typed By Hand")
+    await user_client.put("/api/profile/facts", json={"facts": facts})
+    profile = await _read_ai(user_client, resume_id)
+    assert "Typed By Hand" in profile["facts"]["skills"]
+    assert "Blue Finch" in {e["company"] for e in profile["facts"]["experience"]}
+
+
+async def test_ai_reread_keeps_confirmed_facts(user_client: AsyncClient, fake_ai: None) -> None:
+    resume_id = await _read_basic(user_client)
+    facts = (await user_client.get("/api/profile")).json()["facts"]
+    await user_client.put("/api/profile/facts", json={"facts": facts, "confirm": True})
+    profile = await _read_ai(user_client, resume_id)
+    assert "Blue Finch" in {e["company"] for e in profile["facts"]["experience"]}
+
+
+async def test_shared_quota_message_on_resume_read(
+    user_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class SpentKey:
+        name = "gemini"
+        model = "m"
+
+        async def generate_json(self, *, system: str, prompt: str, schema: type) -> object:
+            raise LLMQuotaError("provider says 429")
+
+    monkeypatch.setattr("app.api.resumes.get_llm", lambda _settings: _SharedKey(SpentKey()))
+    resume = (await upload(user_client, make_pdf(PDF_LINES))).json()
+    resp = await user_client.post(f"/api/resumes/{resume['id']}/extract")
+    assert resp.status_code == 503
+    assert "quota is exhausted" in resp.json()["detail"] and "own" in resp.json()["detail"]
+    # The student isn't stuck: the read without AI still works.
+    resp = await user_client.post(
+        f"/api/resumes/{resume['id']}/extract", params={"method": "basic"}
+    )
+    assert resp.status_code == 200
+
+
+def test_only_the_servers_key_is_treated_as_shared(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("app.services.llm._server_key", lambda _provider: "server-key")
+    assert isinstance(get_llm(None), _SharedKey)
+    own = UserSettings(
+        llm_provider="gemini", llm_model="", llm_api_key_enc=encrypt_secret("my-own-key")
+    )
+    assert not isinstance(get_llm(own), _SharedKey)

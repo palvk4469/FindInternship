@@ -23,7 +23,10 @@ const STATUS: Record<Resume["status"], { label: string; tone: "neutral" | "succe
 };
 
 export function ResumeManager({ onChange }: { onChange?: () => void }) {
-  const { refresh } = useAuth();
+  const { user, refresh } = useAuth();
+  const aiReady = !!user?.onboarding.llm;
+  const confirmed = !!user?.onboarding.facts_confirmed;
+  const tried = useRef(new Set<string>());
   const [resumes, setResumes] = useState<Resume[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: "success" | "error" | "warning"; text: string } | null>(null);
@@ -37,23 +40,36 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
     void reload().catch((err) => setMessage({ tone: "error", text: errorMessage(err) }));
   }, [reload]);
 
-  async function process(resume: Resume) {
+  async function process(resume: Resume, { automatic = false } = {}) {
+    tried.current.add(resume.id);
     setBusy(resume.id);
     try {
       try {
         await api(`/resumes/${resume.id}/extract`, { method: "POST" });
       } catch (err) {
-        if (!(err instanceof ApiError) || err.status !== 502) throw err;
+        if (!(err instanceof ApiError) || (err.status !== 502 && err.status !== 503)) throw err;
+        const quota = err.status === 503 ? errorMessage(err) : "";
+        if (automatic) {
+          setMessage({
+            tone: "warning",
+            text: quota || `The AI couldn't read “${resume.label}” just now, so your details are unchanged. Use Re-read to try again.`,
+          });
+          return;
+        }
         await api(`/resumes/${resume.id}/extract`, { method: "POST", query: { method: "basic" } });
         setMessage({
           tone: "warning",
-          text: `The AI couldn't parse “${resume.label}” completely; basic extraction was used. Please review your facts carefully.`,
+          text: quota
+            ? `${quota} “${resume.label}” was read without AI, so please check the details carefully.`
+            : `The AI couldn't read “${resume.label}”, so FindIntern read it without AI. Please check the details carefully.`,
         });
       }
       await api(`/resumes/${resume.id}/merge`, { method: "POST" });
       setMessage((m) => m ?? {
         tone: "success",
-        text: `Successfully parsed and merged “${resume.label}” into your facts. Review them below before confirming.`,
+        text: aiReady
+          ? `Read “${resume.label}” with AI and filled in your details, facts and preferences. Check them in the next steps.`
+          : `Read “${resume.label}” and filled in what it could. Check it in the next steps, or add a free AI key for a more accurate read.`,
       });
     } finally {
       setBusy(null);
@@ -62,6 +78,19 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
       onChange?.();
     }
   }
+
+  // Once an AI key is added, re-read anything read without AI, unless the facts are already
+  // confirmed: re-reading would ask the student to confirm them again.
+  useEffect(() => {
+    if (!aiReady || confirmed || busy || !resumes) return;
+    const stale = resumes.find((r) => r.extraction_method === "heuristic" && !tried.current.has(r.id));
+    if (!stale) return;
+    setMessage(null);
+    process(stale, { automatic: true }).catch((err) =>
+      setMessage({ tone: "error", text: errorMessage(err) }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiReady, confirmed, busy, resumes]);
 
   async function upload(files: FileList | null) {
     if (!files?.length) return;
@@ -107,8 +136,8 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
 
   return (
     <Card
-      title="Resume Versions"
-      description="Upload your existing resumes. FindIntern selects the most relevant base version for each job and tailors it using your confirmed facts."
+      title="Your resumes"
+      description="Upload a resume and FindIntern fills in your details, facts and job preferences from it. Add other versions too, and it picks the best one for each job."
       icon={<FileText className="size-5 text-zinc-500" />}
     >
       <div className="flex flex-col gap-4">
@@ -137,7 +166,7 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
           </div>
           <div>
             <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-              Drag and drop PDF resumes here
+              Drop your resume here
             </p>
             <p className="mt-1 text-xs text-zinc-400">
               Text-based PDF files up to 5 MB each
@@ -228,7 +257,7 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
                         );
                       }}
                     >
-                      {r.has_extraction ? "Re-read" : "Read & add"}
+                      {r.extraction_method === "heuristic" && aiReady ? "Re-read with AI" : r.has_extraction ? "Re-read" : "Read & add"}
                     </Button>
                   )}
 
