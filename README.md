@@ -33,7 +33,7 @@ Requirements: Docker with Docker Compose.
 ```bash
 git clone https://github.com/palvk4469/FindInternship.git
 cd FindInternship
-cp .env.example .env        # set SECRET_KEY and ENCRYPTION_KEY (the file explains how)
+./scripts/init-env.sh       # creates .env with random secrets
 docker compose up --build
 ```
 

@@ -3,9 +3,7 @@
 ## 1. Configure
 
 ```bash
-cp .env.example .env
-python -c "import secrets; print(secrets.token_urlsafe(48))"                                   # → SECRET_KEY
-python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"      # → ENCRYPTION_KEY
+./scripts/init-env.sh   # creates .env from .env.example with random secrets
 ```
 
 ## 2. Email (SMTP)
@@ -67,7 +65,8 @@ For a public deployment (for example a college coding club hosting FindIntern fo
 1. Point a domain at your server and open ports 80 and 443.
 2. In `.env` set:
    - `DOMAIN=findintern.example.org` and `APP_URL=https://findintern.example.org`
-   - strong `SECRET_KEY`, `ENCRYPTION_KEY` and `POSTGRES_PASSWORD` (the API refuses to start in production without the keys)
+   - `ADMIN_EMAIL=you@yourcollege.ac.in`, so nobody else can claim the admin role by signing up first
+   - keep the random `SECRET_KEY`, `ENCRYPTION_KEY` and `POSTGRES_PASSWORD` from `init-env.sh`. In production the API refuses to start with default or weak values, or an `APP_URL` that isn't HTTPS
    - a real `SMTP_*` provider for verification codes and digests
    - optionally `ALLOWED_EMAIL_DOMAINS=["yourcollege.ac.in"]` to limit sign-ups to college addresses, or `SIGNUPS_OPEN=false` once everyone has joined
 3. Start with the production override:
@@ -83,6 +82,8 @@ For a public deployment (for example a college coding club hosting FindIntern fo
 - **Health:** `GET /api/health` (alive), `GET /api/health/ready` (database and Redis reachable; returns 503 otherwise).
 - **System page:** admins see service status, the worker heartbeat, queue depth, recent job checks and email failures under **System**.
 - **Logs:** `docker compose logs -f api worker`. Each request has an `X-Request-ID`; secrets and request bodies are never logged.
+- **Mail settings:** students' SMTP settings must use TLS, a standard mail port and a public server, so they can't be used to probe your network. Set `ALLOW_PRIVATE_SMTP=true` only if you run a private mail server.
+- **Back up `.env`:** without `ENCRYPTION_KEY`, stored mail passwords and AI keys can't be read, and students must enter them again.
 - **Rate limits:** sign-up, login, verification codes, uploads, AI-heavy actions and email links are limited per IP, email or account (shared through Redis).
 - **Retention:** a daily job removes closed jobs older than 90 days (unless you applied), email logs older than 180 days, old run records and expired codes.
 - **Updates:** `git pull && docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`. Database migrations run automatically when the API starts.
