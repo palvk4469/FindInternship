@@ -1,0 +1,106 @@
+"use client";
+
+import { useState } from "react";
+import { AlertCircle, Archive, CheckCircle2, Clock, FileText, Mail, Send } from "lucide-react";
+
+import { ApplicationPanel } from "@/components/features/application-panel";
+import { Badge, Modal } from "@/components/ui";
+import { STATUS_LABEL, STATUS_TONE } from "@/lib/applications";
+import { SOURCE_NAMES, timeAgo } from "@/lib/format";
+import type { Application } from "@/lib/types";
+
+type Column = {
+  id: string;
+  title: string;
+  icon: React.ComponentType<{ className?: string }>;
+  iconClass: string;
+  statuses: Application["status"][];
+};
+
+const COLUMNS: Column[] = [
+  { id: "needs_action", title: "Needs you", icon: AlertCircle, iconClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400", statuses: ["needs_action", "ready"] },
+  { id: "in_progress", title: "In progress", icon: Clock, iconClass: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400", statuses: ["preparing", "queued", "submitting"] },
+  { id: "submitted", title: "Applied", icon: CheckCircle2, iconClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400", statuses: ["submitted"] },
+  { id: "closed", title: "Closed", icon: Archive, iconClass: "bg-zinc-200/60 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400", statuses: ["skipped", "failed", "withdrawn"] },
+];
+
+function ChannelLabel({ app }: { app: Application }) {
+  const Icon = app.channel === "email" ? Mail : app.channel === "form" ? FileText : Send;
+  const label = app.channel === "email" ? "Email" : app.channel === "form" ? "Application form" : SOURCE_NAMES[app.job.source] ?? app.job.source;
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md bg-zinc-100 px-1.5 py-0.5 dark:bg-zinc-800">
+      <Icon className="size-3" />
+      {label}
+    </span>
+  );
+}
+
+export function KanbanBoard({ items, onChange }: { items: Application[]; onChange: (a: Application) => void }) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = items.find((a) => a.id === selectedId) ?? null;
+
+  return (
+    <>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {COLUMNS.map((col) => {
+          const Icon = col.icon;
+          const cards = items.filter((a) => col.statuses.includes(a.status));
+          return (
+            <section key={col.id} className="flex flex-col rounded-2xl border border-zinc-200/70 bg-zinc-100/40 p-4 dark:border-zinc-800/80 dark:bg-zinc-950/40">
+              <div className="mb-3 flex items-center justify-between border-b border-zinc-200/50 pb-3 dark:border-zinc-800">
+                <div className="flex items-center gap-2">
+                  <div className={`flex size-6 items-center justify-center rounded-lg ${col.iconClass}`}>
+                    <Icon className="size-3.5" />
+                  </div>
+                  <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-white">{col.title}</h2>
+                </div>
+                <span className="flex size-6 items-center justify-center rounded-full bg-white font-mono text-xs font-semibold text-zinc-600 shadow-xs dark:bg-zinc-900 dark:text-zinc-300">
+                  {cards.length}
+                </span>
+              </div>
+
+              <div className="flex flex-1 flex-col gap-3 xl:min-h-80">
+                {cards.length === 0 ? (
+                  <p className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-zinc-200 p-4 text-center text-xs text-zinc-500 dark:border-zinc-800/80 dark:text-zinc-400">
+                    Nothing here
+                  </p>
+                ) : (
+                  cards.map((a) => (
+                    <button
+                      key={a.id}
+                      onClick={() => setSelectedId(a.id)}
+                      className="flex flex-col gap-2 rounded-xl border border-zinc-200/80 bg-white p-3.5 text-left shadow-xs transition hover:border-zinc-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:border-zinc-800/80 dark:bg-zinc-900 dark:hover:border-zinc-700"
+                    >
+                      <span className="line-clamp-2 text-sm font-semibold text-zinc-900 dark:text-white">{a.job.role}</span>
+                      <span className="truncate text-xs font-medium text-zinc-500 dark:text-zinc-400">{a.job.company}</span>
+                      <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                        <ChannelLabel app={a} />
+                        {a.auto && <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-400">Auto</span>}
+                        <span className="ml-auto">{timeAgo(a.updated_at)}</span>
+                      </span>
+                      {/* The column already says most of this; these statuses say what to do next. */}
+                      {["ready", "queued", "submitting", "preparing", "failed", "withdrawn"].includes(a.status) && (
+                        <span><Badge tone={STATUS_TONE[a.status]}>{STATUS_LABEL[a.status]}</Badge></span>
+                      )}
+                      {a.action_reason && a.status === "needs_action" && (
+                        <span className="rounded-lg bg-amber-500/5 p-2 text-xs text-amber-800 dark:text-amber-300">
+                          <span className="line-clamp-3">{a.action_reason}</span>
+                        </span>
+                      )}
+                    </button>
+                  ))
+                )}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      {selected && (
+        <Modal isOpen onClose={() => setSelectedId(null)} title={`${selected.job.role} · ${selected.job.company}`}>
+          <ApplicationPanel application={selected} onChange={onChange} />
+        </Modal>
+      )}
+    </>
+  );
+}

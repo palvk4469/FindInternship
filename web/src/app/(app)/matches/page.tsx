@@ -2,25 +2,27 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import {
+  AlertTriangle,
+  Bookmark,
+  Check,
+  ExternalLink,
+  Minus,
+  RefreshCw,
+  Send,
+  Sparkles,
+  ThumbsDown,
+} from "lucide-react";
 
 import { ApplicationPanel } from "@/components/features/application-panel";
 import { TailorPanel } from "@/components/features/tailor-panel";
-import { Alert, Badge, Button, Card, Toggle } from "@/components/ui";
+import { Alert, Badge, Button, Card, EmptyState, ScoreGauge, Skeleton, Toggle } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
-import { STATUS_LABEL, STATUS_TONE } from "@/lib/applications";
-import { FLAG_LABELS, SOURCE_NAMES, formatPay, timeAgo } from "@/lib/format";
+import { APPLICATIONS_CHANGED, STATUS_LABEL, STATUS_TONE } from "@/lib/applications";
+import { FLAG_LABELS, SOURCE_NAMES, formatPay, safeHref, timeAgo } from "@/lib/format";
 import type { Application, ApplicationStatus, Match, MatchPage, MatchStatus, Message } from "@/lib/types";
 
 type Tab = "new" | "shortlisted" | "dismissed";
-
-function ScoreRing({ score }: { score: number }) {
-  const tone = score >= 80 ? "bg-green-600" : score >= 65 ? "bg-lime-600" : score >= 40 ? "bg-amber-500" : "bg-zinc-400";
-  return (
-    <div className={`flex size-12 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white ${tone}`} title="Match score">
-      {score}
-    </div>
-  );
-}
 
 function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) {
   const [open, setOpen] = useState(false);
@@ -33,65 +35,157 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
     setApplyError(null);
     try {
       setApplication(await api<Application>("/applications", { json: { match_id: match.id } }));
+      window.dispatchEvent(new Event(APPLICATIONS_CHANGED));
     } catch (err) {
       setApplyError(errorMessage(err));
     } finally {
       setApplying(false);
     }
   }
+
   const { job, reasons } = match;
   const pay = formatPay(job);
-  const warnings = [
-    ...(reasons.warnings ?? []).map((w) => FLAG_LABELS[w] ?? w),
-  ];
+  const warnings = [...(reasons.warnings ?? []).map((w) => FLAG_LABELS[w] ?? w)];
 
   async function decide(decision: Match["decision"]) {
-    await api<Message>(`/matches/${match.id}`, { method: "PATCH", json: { decision } });
-    onChange();
+    setApplyError(null);
+    try {
+      await api<Message>(`/matches/${match.id}`, { method: "PATCH", json: { decision } });
+      onChange();
+    } catch (err) {
+      setApplyError(errorMessage(err));
+    }
   }
 
   return (
-    <li className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950">
-      <div className="flex gap-4">
-        <ScoreRing score={match.score} />
+    <li className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs transition-all duration-150 hover:border-zinc-300 dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-zinc-700">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+        {/* Match Radial Score */}
+        <div className="flex items-center gap-3 sm:flex-col sm:items-center">
+          <ScoreGauge score={match.score} size={54} />
+          <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 sm:text-center">
+            {match.method === "keyword" ? "Keyword" : "AI Fit"}
+          </span>
+        </div>
+
+        {/* Content */}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h3 className="font-semibold">{job.role}</h3>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">{job.company} · {job.workplace === "remote" ? "Remote" : job.location}</p>
+              <h3 className="text-base font-semibold text-zinc-900 dark:text-white leading-snug">
+                {job.role}
+              </h3>
+              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mt-0.5">
+                {[job.company, job.workplace === "remote" ? "Remote" : job.location].filter(Boolean).join(" · ")}
+              </p>
             </div>
-            <span className="text-xs text-zinc-500">{timeAgo(job.posted_at ?? job.first_seen)} · {SOURCE_NAMES[job.source] ?? job.source}</span>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400">
+              {timeAgo(job.posted_at ?? job.first_seen)} · {SOURCE_NAMES[job.source] ?? job.source}
+            </span>
           </div>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {pay && <Badge tone="success">{pay}</Badge>}
-            {job.duration_months && <Badge>{job.duration_months} months</Badge>}
+
+          {/* Badges */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            {pay && <Badge tone={job.stipend_min === 0 ? "warning" : "success"}>{pay}</Badge>}
+            {job.duration_months && <Badge tone="neutral">{job.duration_months} mo</Badge>}
             {match.application_status && (
-              <Link href="/applications"><Badge tone={STATUS_TONE[match.application_status as ApplicationStatus]}>{STATUS_LABEL[match.application_status as ApplicationStatus]}</Badge></Link>
+              <Link href="/applications">
+                <Badge tone={STATUS_TONE[match.application_status as ApplicationStatus]}>
+                  {STATUS_LABEL[match.application_status as ApplicationStatus]}
+                </Badge>
+              </Link>
             )}
-            {match.resume_label && <Badge>Best resume: {match.resume_label}</Badge>}
-            {match.method === "keyword" && <Badge>Quick score</Badge>}
-            {warnings.map((w) => <Badge key={w} tone="error">⚠ {w}</Badge>)}
+            {match.resume_label && (
+              <Badge tone="neutral">Best resume: {match.resume_label}</Badge>
+            )}
+            {warnings.map((w) => (
+              <Badge key={w} tone="error">
+                <AlertTriangle className="size-3 mr-1 inline" /> {w}
+              </Badge>
+            ))}
           </div>
-          {reasons.summary && <p className="mt-3 text-sm">{reasons.summary}</p>}
-          <div className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
-            <ul>{(reasons.strengths ?? []).map((s) => <li key={s} className="text-green-700 dark:text-green-400">✓ {s}</li>)}</ul>
-            <ul>{(reasons.gaps ?? []).map((g) => <li key={g} className="text-zinc-500">– {g}</li>)}</ul>
+
+          {/* Reasons & Strengths / Gaps */}
+          {reasons.summary && (
+            <p className="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+              {reasons.summary}
+            </p>
+          )}
+
+          <div className="mt-2.5 grid gap-2 text-sm sm:grid-cols-2">
+            {reasons.strengths && reasons.strengths.length > 0 && (
+              <ul className="space-y-1">
+                {reasons.strengths.map((s) => (
+                  <li key={s} className="flex items-start gap-1.5 text-emerald-700 dark:text-emerald-400">
+                    <Check className="size-3.5 shrink-0 mt-0.5" />
+                    <span>{s}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {reasons.gaps && reasons.gaps.length > 0 && (
+              <ul className="space-y-1">
+                {reasons.gaps.map((g) => (
+                  <li key={g} className="flex items-start gap-1.5 text-zinc-500 dark:text-zinc-400">
+                    <Minus className="size-3.5 shrink-0 mt-0.5" />
+                    <span>{g}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+
+          {/* Action Row */}
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800/80">
             {!match.application_status && !application && (
-              <Button loading={applying} onClick={apply}>{applying ? "Preparing…" : "Apply"}</Button>
+              <Button size="sm" loading={applying} onClick={apply} icon={<Send className="size-3.5" />}>
+                {applying ? "Preparing…" : "Apply"}
+              </Button>
             )}
-            <Button variant="secondary" onClick={() => setOpen(!open)}>
-              {open ? "Close" : match.has_tailored ? "View tailored resume" : "Tailor resume"}
+            <Button size="sm" variant="secondary" onClick={() => setOpen(!open)} icon={<Sparkles className="size-3.5" />}>
+              {open ? "Hide resume" : match.has_tailored ? "View tailored resume" : "Tailor resume"}
             </Button>
-            {match.decision !== "shortlisted" && <Button variant="secondary" onClick={() => decide("shortlisted")}>Shortlist</Button>}
-            {match.decision !== "dismissed" && <Button variant="ghost" onClick={() => decide("dismissed")}>Not for me</Button>}
-            {match.decision !== "new" && <Button variant="ghost" onClick={() => decide("new")}>Move back</Button>}
-            <a href={job.url} target="_blank" rel="noreferrer" className="ml-auto text-sm underline">View listing</a>
+            {match.decision !== "shortlisted" && (
+              <Button size="sm" variant="outline" onClick={() => decide("shortlisted")} icon={<Bookmark className="size-3.5" />}>
+                Shortlist
+              </Button>
+            )}
+            {match.decision !== "dismissed" && (
+              <Button size="sm" variant="ghost" onClick={() => decide("dismissed")} icon={<ThumbsDown className="size-3.5" />}>
+                Not for me
+              </Button>
+            )}
+            {match.decision !== "new" && (
+              <Button size="sm" variant="ghost" onClick={() => decide("new")}>
+                Restore
+              </Button>
+            )}
+            <a
+              href={safeHref(job.url)}
+              target="_blank"
+              rel="noreferrer"
+              className="ml-auto inline-flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
+            >
+              <span>View listing</span>
+              <ExternalLink className="size-3" />
+            </a>
           </div>
-          {applyError && <div className="mt-3"><Alert tone="error">{applyError}</Alert></div>}
-          {application && <div className="mt-4"><ApplicationPanel application={application} onChange={setApplication} /></div>}
-          {open && <div className="mt-4"><TailorPanel match={match} onTailored={onChange} /></div>}
+
+          {applyError && (
+            <div className="mt-3">
+              <Alert tone="error">{applyError}</Alert>
+            </div>
+          )}
+          {application && (
+            <div className="mt-4 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+              <ApplicationPanel application={application} onChange={setApplication} />
+            </div>
+          )}
+          {open && (
+            <div className="mt-4">
+              <TailorPanel match={match} onTailored={onChange} />
+            </div>
+          )}
         </div>
       </div>
     </li>
@@ -105,12 +199,16 @@ export default function MatchesPage() {
   const [data, setData] = useState<MatchPage | null>(null);
   const [status, setStatus] = useState<MatchStatus | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const query: Record<string, string> = { decision: tab, page: String(page) };
       if (showLow) query.min_score = "0";
-      const [d, s] = await Promise.all([api<MatchPage>("/matches", { query }), api<MatchStatus>("/matches/status")]);
+      const [d, s] = await Promise.all([
+        api<MatchPage>("/matches", { query }),
+        api<MatchStatus>("/matches/status"),
+      ]);
       setData(d);
       setStatus(s);
     } catch (err) {
@@ -124,12 +222,15 @@ export default function MatchesPage() {
   }, [load]);
 
   async function refresh() {
+    setRefreshing(true);
     try {
       const res = await api<Message>("/matches/refresh", { method: "POST" });
       setNotice({ tone: "success", text: res.message });
-      setTimeout(() => void load(), 15_000);
+      setTimeout(() => void load(), 12_000);
     } catch (err) {
       setNotice({ tone: "error", text: errorMessage(err) });
+    } finally {
+      setRefreshing(false);
     }
   }
 
@@ -138,74 +239,183 @@ export default function MatchesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Matches</h1>
-          <p className="mt-1 text-sm text-zinc-500">Jobs that fit your preferences, best first.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+            Matches
+          </h1>
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            Open jobs that fit your preferences, best first.
+          </p>
         </div>
-        <Button variant="secondary" onClick={refresh}>Refresh matches</Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          loading={refreshing}
+          onClick={refresh}
+          icon={<RefreshCw className="size-3.5" />}
+        >
+          {refreshing ? "Refreshing…" : "Refresh matches"}
+        </Button>
       </div>
+
       {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
       {status && !status.facts_confirmed && (
-        <Alert tone="warning">Confirm your facts on the <Link href="/profile" className="underline">Profile</Link> page to tailor resumes.</Alert>
-      )}
-      {status && !status.llm_available && (
-        <Alert tone="info">
-          Scores are quick keyword matches. <Link href="/settings" className="underline">Add an AI key</Link> for smarter scores with reasons and tailored rewriting.
+        <Alert tone="warning">
+          Confirm your facts on the <Link href="/profile" className="underline font-semibold">Profile</Link> page to tailor resumes and apply.
         </Alert>
       )}
+
+      {status && !status.llm_available && (
+        <Alert tone="info">
+          Scores are quick keyword matches. <Link href="/settings" className="underline font-semibold">Add an AI key</Link> for smarter scores with reasons and reworded resumes.
+        </Alert>
+      )}
+
+      {/* Scored Run Summary */}
       {run && (
         <Card>
-          <div className="flex flex-col gap-2 text-sm">
+          <div className="flex flex-col gap-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
             <p>
               Checked <strong>{run.considered.toLocaleString("en-IN")}</strong> open jobs {timeAgo(run.started_at)}:{" "}
-              <strong>{run.passed}</strong> fit your filters{run.llm_scored ? `, ${run.llm_scored} scored by AI` : ""}.
+              <strong className="text-emerald-600 dark:text-emerald-400">{run.passed}</strong> fit your filters
+              {run.llm_scored ? `, ${run.llm_scored} scored by AI` : ""}.
             </p>
-            {run.error && <p className="text-amber-700 dark:text-amber-400">{run.error}</p>}
+            {run.error && <p className="text-amber-600 dark:text-amber-400">{run.error}</p>}
             {Object.keys(run.filtered).length > 0 && (
-              <details>
-                <summary className="cursor-pointer text-zinc-500">Why were the others left out?</summary>
-                <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-                  {Object.entries(run.filtered).sort((a, b) => b[1] - a[1]).map(([k, n]) => (
-                    <li key={k} className="text-zinc-600 dark:text-zinc-400">{status?.reasons[k] ?? k}: {n.toLocaleString("en-IN")}</li>
-                  ))}
+              <details className="mt-1">
+                <summary className="cursor-pointer text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200">
+                  Why were the others left out?
+                </summary>
+                <ul className="mt-2 grid gap-1.5 sm:grid-cols-2 rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900">
+                  {Object.entries(run.filtered)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([k, n]) => (
+                      <li key={k} className="text-zinc-600 dark:text-zinc-400">
+                        {status?.reasons[k] ?? k}: <strong>{n.toLocaleString("en-IN")}</strong>
+                      </li>
+                    ))}
                 </ul>
-                <p className="mt-2 text-xs text-zinc-500">Change these in <Link href="/preferences" className="underline">Preferences</Link>.</p>
+                <p className="mt-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+                  Change these in <Link href="/preferences" className="underline">Preferences</Link>.
+                </p>
               </details>
             )}
           </div>
         </Card>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Tabs & Controls */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200/80 pb-3 dark:border-zinc-800">
         {(["new", "shortlisted", "dismissed"] as Tab[]).map((t) => (
           <button
             key={t}
-            onClick={() => { setTab(t); setPage(1); }}
-            className={`rounded-full px-3 py-1 text-sm ${tab === t ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900" : "bg-zinc-100 dark:bg-zinc-800"}`}
+            onClick={() => {
+              setTab(t);
+              setPage(1);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+              tab === t
+                ? "bg-zinc-900 text-white shadow-xs dark:bg-white dark:text-zinc-900"
+                : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70 dark:bg-zinc-800 dark:text-zinc-400"
+            }`}
           >
-            {{ new: "New", shortlisted: "Shortlisted", dismissed: "Dismissed" }[t]}
-            {status?.counts[t] ? ` (${status.counts[t]})` : ""}
+            <span>{{ new: "New", shortlisted: "Shortlisted", dismissed: "Dismissed" }[t]}</span>
+            {status?.counts[t] ? (
+              <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-mono">
+                {status.counts[t]}
+              </span>
+            ) : null}
           </button>
         ))}
-        {tab === "new" && <div className="ml-auto"><Toggle label="Show weaker matches" checked={showLow} onChange={(v) => { setShowLow(v); setPage(1); }} /></div>}
+        {tab === "new" && (
+          <div className="ml-auto">
+            <Toggle
+              label="Show weaker matches"
+              checked={showLow}
+              onChange={(v) => {
+                setShowLow(v);
+                setPage(1);
+              }}
+            />
+          </div>
+        )}
       </div>
 
-      {data?.total === 0 && (
-        <Alert tone="info">
-          {tab === "new"
-            ? run
-              ? "No strong matches right now. Try “Show weaker matches”, widen your preferences, or check back after the next job refresh."
-              : "Set your preferences and press “Refresh matches”."
-            : "Nothing here yet."}
-        </Alert>
+      {!data ? (
+        <div className="flex flex-col gap-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="flex gap-4 rounded-2xl border border-zinc-200/80 bg-white p-5 dark:border-zinc-800/80 dark:bg-zinc-900/60">
+              <Skeleton className="size-14 rounded-full shrink-0" />
+              <div className="flex flex-1 flex-col gap-2.5">
+                <Skeleton className="h-5 w-1/3" />
+                <Skeleton className="h-4 w-1/4" />
+                <div className="flex gap-2">
+                  <Skeleton className="h-5 w-16 rounded-full" />
+                  <Skeleton className="h-5 w-20 rounded-full" />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : data.total === 0 ? (
+        <EmptyState
+          icon={tab === "shortlisted" ? <Bookmark className="size-6" /> : <Sparkles className="size-6" />}
+          title={tab === "new" ? "No strong matches found yet" : tab === "shortlisted" ? "No shortlisted jobs" : "No dismissed jobs"}
+          description={
+            tab === "new"
+              ? run
+                ? "None of the latest listings met your current match criteria. Try enabling “Show weaker matches” or widening your preferences."
+                : "Configure your target roles and preferences, then trigger a match refresh to evaluate jobs."
+              : tab === "shortlisted"
+                ? "Jobs you bookmark for later will appear here."
+                : "Jobs you've marked as “Not for me” will appear here."
+          }
+          action={
+            tab === "new" ? (
+              <div className="flex items-center gap-3">
+                <Link href="/preferences">
+                  <Button size="sm" variant="secondary">Adjust preferences</Button>
+                </Link>
+                <Button size="sm" onClick={refresh} loading={refreshing} icon={<RefreshCw className="size-3.5" />}>
+                  Refresh matches
+                </Button>
+              </div>
+            ) : undefined
+          }
+        />
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {data.items.map((m) => (
+            <MatchCard key={m.id} match={m} onChange={load} />
+          ))}
+        </ul>
       )}
-      <ul className="flex flex-col gap-3">{data?.items.map((m) => <MatchCard key={m.id} match={m} onChange={load} />)}</ul>
+
+      {/* Pagination */}
       {data && pages > 1 && (
-        <div className="flex items-center justify-center gap-3">
-          <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-          <span className="text-sm text-zinc-500">Page {page} of {pages}</span>
-          <Button variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</Button>
+        <div className="flex items-center justify-center gap-3 pt-4">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={page <= 1}
+            onClick={() => setPage(page - 1)}
+          >
+            Previous
+          </Button>
+          <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
+            Page {page} of {pages}
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={page >= pages}
+            onClick={() => setPage(page + 1)}
+          >
+            Next
+          </Button>
         </div>
       )}
     </div>

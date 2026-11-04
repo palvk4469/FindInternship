@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ArrowRight } from "lucide-react";
 
 import { Alert, Button, Input, useAction } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -25,13 +26,43 @@ export default function ForgotPage() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold">Reset your password</h1>
-        <p className="mt-1 text-sm text-zinc-500">We&apos;ll email you a code to set a new password.</p>
+        <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white">
+          Reset password
+        </h1>
+        <p className="mt-1 text-xs text-zinc-500">
+          We&apos;ll send a 6-digit recovery code to your registered email address.
+        </p>
       </div>
+
       {error && <Alert tone="error">{error}</Alert>}
-      <Input label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-      <Button type="submit" loading={pending}>Send code</Button>
-      <Link href="/login" className="text-center text-sm text-zinc-500 underline">Back to login</Link>
+
+      <Input
+        label="Email"
+        type="email"
+        autoComplete="email"
+        required
+        placeholder="you@example.com"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+      />
+
+      <div className="pt-2">
+        <Button
+          type="submit"
+          className="w-full"
+          loading={pending}
+          icon={<ArrowRight className="size-4" />}
+        >
+          Send recovery code
+        </Button>
+      </div>
+
+      <p className="pt-2 text-center text-xs text-zinc-500">
+        Remembered your password?{" "}
+        <Link href="/login" className="font-semibold text-zinc-900 hover:underline dark:text-white">
+          Back to sign in
+        </Link>
+      </p>
     </form>
   );
 }

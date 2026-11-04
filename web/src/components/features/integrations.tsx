@@ -1,6 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  Bell,
+  Bot,
+  Check,
+  Copy,
+  FileQuestion,
+  Key,
+  Mail,
+  Send,
+  Trash2,
+} from "lucide-react";
 
 import { Alert, Badge, Button, Card, Input, Select, Toggle, useAction } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -12,7 +23,7 @@ const PROVIDERS = [
   { value: "openai", label: "OpenAI", keyUrl: "https://platform.openai.com/api-keys" },
   { value: "anthropic", label: "Anthropic Claude", keyUrl: "https://console.anthropic.com/settings/keys" },
   { value: "groq", label: "Groq", keyUrl: "https://console.groq.com/keys" },
-  { value: "ollama", label: "Ollama (runs on your computer, no key)", keyUrl: "https://ollama.com" },
+  { value: "ollama", label: "Ollama (runs locally, no key needed)", keyUrl: "https://ollama.com" },
 ];
 
 const SMTP_PRESETS: Record<string, { host: string; port: number; starttls: boolean }> = {
@@ -25,6 +36,7 @@ export function EmailSettings({ onVerified }: { onVerified?: () => void }) {
   const { refresh } = useAuth();
   const [s, setS] = useState<Settings | null>(null);
   const [password, setPassword] = useState("");
+  const [custom, setCustom] = useState(false);
   const save = useAction();
   const test = useAction();
 
@@ -37,8 +49,11 @@ export function EmailSettings({ onVerified }: { onVerified?: () => void }) {
     e.preventDefault();
     if (!s) return;
     const body: Record<string, unknown> = {
-      smtp_host: s.smtp_host, smtp_port: s.smtp_port, smtp_username: s.smtp_username,
-      smtp_starttls: s.smtp_starttls, smtp_from_name: s.smtp_from_name,
+      smtp_host: s.smtp_host,
+      smtp_port: s.smtp_port,
+      smtp_username: s.smtp_username,
+      smtp_starttls: s.smtp_starttls,
+      smtp_from_name: s.smtp_from_name,
     };
     if (password) body.smtp_password = password;
     const saved = await save.run(() => api<Settings>("/settings", { method: "PUT", json: body }));
@@ -52,55 +67,131 @@ export function EmailSettings({ onVerified }: { onVerified?: () => void }) {
 
   return (
     <Card
-      title="Send applications from your email"
-      description="Recruiters get applications from your own address and reply to you directly. Your password is encrypted and never shown again."
-      actions={s.smtp_verified ? <Badge tone="success">Working</Badge> : <Badge tone="warning">Not set up</Badge>}
+      title="Your email account"
+      description="Applications are sent from your own address, so recruiters reply straight to you. Your password is stored encrypted."
+      icon={<Mail className="size-5 text-indigo-500" />}
+      actions={
+        s.smtp_verified ? (
+          <Badge tone="success">Verified</Badge>
+        ) : (
+          <Badge tone="warning">{s.smtp_password_set ? "Not verified" : "Not set up"}</Badge>
+        )
+      }
     >
       <form onSubmit={saveAndTest} className="grid gap-4 sm:grid-cols-2">
         <Select
-          label="Email provider"
+          label="Email Provider Preset"
           className="sm:col-span-2"
-          value={Object.entries(SMTP_PRESETS).find(([, p]) => p.host === s.smtp_host)?.[0] ?? (s.smtp_host ? "custom" : "")}
+          value={
+            custom
+              ? "custom"
+              : s.smtp_host === "smtp.gmail.com"
+              ? "gmail"
+              : s.smtp_host === "smtp.office365.com"
+              ? "outlook"
+              : s.smtp_host === "smtp.zoho.in"
+              ? "zoho"
+              : s.smtp_host
+              ? "custom"
+              : ""
+          }
           onChange={(e) => {
             const preset = SMTP_PRESETS[e.target.value];
+            setCustom(e.target.value === "custom");
+            if (e.target.value === "custom") setS({ ...s, smtp_host: "" });
             if (preset) setS({ ...s, smtp_host: preset.host, smtp_port: preset.port, smtp_starttls: preset.starttls });
-            else setS({ ...s, smtp_host: "" });
           }}
         >
-          <option value="">Choose…</option>
-          <option value="gmail">Gmail</option>
+          <option value="">Select email provider…</option>
+          <option value="gmail">Gmail / Google Workspace</option>
           <option value="outlook">Outlook / Microsoft 365</option>
           <option value="zoho">Zoho Mail</option>
-          <option value="custom">Other (custom SMTP)</option>
+          <option value="custom">Other / Custom SMTP</option>
         </Select>
+
         {s.smtp_host === "smtp.gmail.com" && (
           <div className="sm:col-span-2">
             <Alert tone="info">
-              Gmail needs an <strong>App Password</strong>, not your normal password: turn on 2-Step Verification, then create one at{" "}
-              <a className="underline" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">myaccount.google.com/apppasswords</a>.
+              Gmail requires a generated <strong>App Password</strong> instead of your regular account password.
+              Enable 2-Step Verification, then create one at{" "}
+              <a className="underline font-semibold" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">
+                myaccount.google.com/apppasswords
+              </a>.
             </Alert>
           </div>
         )}
-        <Input label="Your email address" type="email" required value={s.smtp_username} onChange={(e) => setS({ ...s, smtp_username: e.target.value })} />
-        <Input label="Name recruiters see" value={s.smtp_from_name} onChange={(e) => setS({ ...s, smtp_from_name: e.target.value })} placeholder="Asha Verma" />
+
         <Input
-          label={s.smtp_password_set ? "Password (saved; leave blank to keep)" : "App password"}
+          label="Your email address"
+          type="email"
+          required
+          placeholder="yourname@gmail.com"
+          value={s.smtp_username}
+          onChange={(e) => setS({ ...s, smtp_username: e.target.value })}
+        />
+        <Input
+          label="Display Name"
+          placeholder="Asha Verma"
+          value={s.smtp_from_name}
+          onChange={(e) => setS({ ...s, smtp_from_name: e.target.value })}
+        />
+
+        <Input
+          label={s.smtp_password_set ? "App Password (saved; leave blank to keep)" : "App Password"}
           type="password"
           autoComplete="off"
           required={!s.smtp_password_set}
+          placeholder="••••••••••••••••"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+
         <div className="grid grid-cols-2 gap-3">
-          <Input label="SMTP server" required value={s.smtp_host} onChange={(e) => setS({ ...s, smtp_host: e.target.value })} />
-          <Input label="Port" type="number" required value={s.smtp_port} onChange={(e) => setS({ ...s, smtp_port: Number(e.target.value) })} />
+          <Input
+            label="SMTP Host"
+            required
+            value={s.smtp_host}
+            onChange={(e) => setS({ ...s, smtp_host: e.target.value })}
+          />
+          <Input
+            label="Port"
+            type="number"
+            required
+            value={s.smtp_port}
+            onChange={(e) => setS({ ...s, smtp_port: Number(e.target.value) })}
+          />
         </div>
+
         <div className="sm:col-span-2">
-          <Toggle label="Use STARTTLS" hint="Leave on for port 587. Port 465 uses TLS automatically." checked={s.smtp_starttls} onChange={(smtp_starttls) => setS({ ...s, smtp_starttls })} />
+          <Toggle
+            label="Use STARTTLS"
+            hint="Recommended for port 587. Port 465 automatically initiates direct TLS."
+            checked={s.smtp_starttls}
+            onChange={(smtp_starttls) => setS({ ...s, smtp_starttls })}
+          />
         </div>
-        {(save.error || test.error) && <div className="sm:col-span-2"><Alert tone="error">{save.error ?? test.error}</Alert></div>}
-        {test.success && <div className="sm:col-span-2"><Alert tone="success">{test.success}</Alert></div>}
-        <Button type="submit" className="w-fit" loading={save.pending || test.pending}>Save &amp; send test email</Button>
+
+        {(save.error || test.error) && (
+          <div className="sm:col-span-2">
+            <Alert tone="error">{save.error ?? test.error}</Alert>
+          </div>
+        )}
+        {test.success && (
+          <div className="sm:col-span-2">
+            <Alert tone="success">{test.success}</Alert>
+          </div>
+        )}
+
+        <div className="sm:col-span-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+          <Button
+            type="submit"
+            className="w-fit"
+            loading={save.pending || test.pending}
+            icon={<Send className="size-4" />}
+          >
+            Save &amp; send test email
+          </Button>
+        </div>
       </form>
     </Card>
   );
@@ -139,28 +230,71 @@ export function AISettings({ onSaved }: { onSaved?: () => void }) {
 
   return (
     <Card
-      title="AI assistant"
-      description="Reads your resumes, scores job matches and tailors applications. Without it, FindIntern still works with basic matching."
-      actions={s.llm_available ? <Badge tone="success">Ready</Badge> : <Badge tone="warning">No key</Badge>}
+      title="AI provider"
+      description="Used to score matches and reword resumes. Without it, FindIntern uses keyword matching and your own wording."
+      icon={<Bot className="size-5 text-emerald-500" />}
+      actions={
+        s.llm_available ? (
+          <Badge tone="success">Connected</Badge>
+        ) : (
+          <Badge tone="warning">No Key</Badge>
+        )
+      }
     >
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-        <Select label="Provider" className="sm:col-span-2" value={provider} onChange={(e) => setS({ ...s, llm_provider: e.target.value, llm_model: "" })}>
-          {PROVIDERS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+        <Select
+          label="AI Provider"
+          className="sm:col-span-2"
+          value={provider}
+          onChange={(e) => setS({ ...s, llm_provider: e.target.value, llm_model: "" })}
+        >
+          {PROVIDERS.map((p) => (
+            <option key={p.value} value={p.value}>
+              {p.label}
+            </option>
+          ))}
         </Select>
+
         {provider !== "ollama" && (
           <Input
-            label={s.llm_key_set ? "API key (saved; leave blank to keep)" : "API key"}
+            label={s.llm_key_set ? "API Key (saved; leave blank to keep)" : "API Key"}
             type="password"
             autoComplete="off"
             value={apiKey}
+            placeholder="AIzaSy... / sk-..."
             onChange={(e) => setApiKey(e.target.value)}
-            hint={info ? `Get one at ${info.keyUrl.replace("https://", "")}` : undefined}
+            hint={info ? `Obtain at ${info.keyUrl.replace("https://", "")}` : undefined}
           />
         )}
-        <Input label="Model (optional)" value={s.llm_model} onChange={(e) => setS({ ...s, llm_model: e.target.value })} placeholder="Leave blank for the recommended model" />
-        {(save.error || test.error) && <div className="sm:col-span-2"><Alert tone="error">{save.error ?? test.error}</Alert></div>}
-        {test.success && <div className="sm:col-span-2"><Alert tone="success">{test.success}</Alert></div>}
-        <Button type="submit" className="w-fit" loading={save.pending || test.pending}>Save &amp; test</Button>
+
+        <Input
+          label="Model Override (Optional)"
+          value={s.llm_model}
+          onChange={(e) => setS({ ...s, llm_model: e.target.value })}
+          placeholder="Leave blank for recommended default"
+        />
+
+        {(save.error || test.error) && (
+          <div className="sm:col-span-2">
+            <Alert tone="error">{save.error ?? test.error}</Alert>
+          </div>
+        )}
+        {test.success && (
+          <div className="sm:col-span-2">
+            <Alert tone="success">{test.success}</Alert>
+          </div>
+        )}
+
+        <div className="sm:col-span-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+          <Button
+            type="submit"
+            className="w-fit"
+            loading={save.pending || test.pending}
+            icon={<Check className="size-4" />}
+          >
+            Save &amp; test model
+          </Button>
+        </div>
       </form>
     </Card>
   );
@@ -169,23 +303,29 @@ export function AISettings({ onSaved }: { onSaved?: () => void }) {
 export function NotificationSettings() {
   const [s, setS] = useState<Settings | null>(null);
   const save = useAction();
+
   useEffect(() => {
     void api<Settings>("/settings").then(setS);
   }, []);
   if (!s) return null;
+
   return (
-    <Card title="Notifications" description="Emails from FindIntern to you (verification codes and ready-to-apply hand-offs are always sent).">
+    <Card
+      title="Email Notifications &amp; Digests"
+      description="A daily summary and alerts when an application needs you, sent to your account email."
+      icon={<Bell className="size-5 text-zinc-500" />}
+    >
       <div className="flex items-center gap-4">
         <Toggle
-          label="Daily digest"
-          hint="Around 8 am: new matches, what's waiting for you, and what was sent."
+          label="Daily Job Digest"
+          hint="Sent once a day after 8 AM: new matches, applications waiting for you, and what was sent."
           checked={s.digest_enabled}
           onChange={async (digest_enabled) => {
             const saved = await save.run(() => api<Settings>("/settings", { method: "PUT", json: { digest_enabled } }));
             if (saved) setS(saved);
           }}
         />
-        {save.error && <span className="text-sm text-red-600">{save.error}</span>}
+        {save.error && <span className="text-xs text-red-500">{save.error}</span>}
       </div>
     </Card>
   );
@@ -193,27 +333,37 @@ export function NotificationSettings() {
 
 export function SavedAnswers() {
   const [rows, setRows] = useState<SavedAnswer[] | null>(null);
+
   useEffect(() => {
     void api<SavedAnswer[]>("/answers").then(setRows);
   }, []);
   if (!rows) return null;
+
   return (
-    <Card title="Remembered answers" description="Answers you gave on application forms. FindIntern reuses them on similar questions.">
+    <Card
+      title="Saved Form Answers"
+      description="Answers you provided on application forms are remembered here so you never have to retype them."
+      icon={<FileQuestion className="size-5 text-zinc-500" />}
+    >
       {rows.length === 0 ? (
-        <p className="text-sm text-zinc-500">None yet. They appear after you answer a form question.</p>
+        <p className="text-xs text-zinc-400 italic">No saved answers yet. They appear as you complete application forms.</p>
       ) : (
-        <ul className="divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
+        <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200/80 bg-zinc-50/30 text-xs dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/30">
           {rows.map((r) => (
-            <li key={r.id} className="flex items-start gap-3 py-2">
-              <div className="flex-1">
-                <p className="font-medium">{r.question}</p>
-                <p className="text-zinc-600 dark:text-zinc-400">{r.answer}</p>
+            <li key={r.id} className="flex items-start justify-between gap-3 p-3">
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-zinc-900 dark:text-white">{r.question}</p>
+                <p className="mt-0.5 text-zinc-600 dark:text-zinc-400">{r.answer}</p>
               </div>
               <button
-                className="text-xs text-red-600 underline"
-                onClick={async () => { await api(`/answers/${r.id}`, { method: "DELETE" }); setRows(rows.filter((x) => x.id !== r.id)); }}
+                aria-label="Forget answer"
+                className="rounded-lg p-1 text-zinc-400 hover:text-red-600"
+                onClick={async () => {
+                  await api(`/answers/${r.id}`, { method: "DELETE" });
+                  setRows(rows.filter((x) => x.id !== r.id));
+                }}
               >
-                Forget
+                <Trash2 className="size-3.5" />
               </button>
             </li>
           ))}
@@ -228,52 +378,90 @@ type Token = { id: string; name: string; prefix: string; created_at: string; las
 export function ExtensionTokens() {
   const [tokens, setTokens] = useState<Token[] | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const create = useAction();
   const reload = () => api<Token[]>("/tokens").then(setTokens);
+
   useEffect(() => {
     void reload();
   }, []);
   if (!tokens) return null;
+
   return (
     <Card
-      title="Browser extension"
-      description="Fills your prepared answers and resume into application forms you open. You still press Submit, so it works on forms with bot protection too."
+      title="Browser Extension Token"
+      description="Lets the FindIntern browser extension fill in your prepared answers and attach your resume. You always submit the form yourself."
+      icon={<Key className="size-5 text-zinc-500" />}
     >
-      <div className="flex flex-col gap-4 text-sm">
-        <ol className="list-decimal pl-5 text-zinc-600 dark:text-zinc-400">
-          <li>In Chrome, Edge or Brave open <code>chrome://extensions</code>, turn on Developer mode and “Load unpacked” the <code>extension/</code> folder from FindIntern.</li>
-          <li>Create a token below and paste it, with this site&apos;s address ({typeof window !== "undefined" ? window.location.origin : ""}), into the extension.</li>
+      <div className="flex flex-col gap-4 text-xs leading-relaxed">
+        <ol className="list-decimal pl-5 text-zinc-600 dark:text-zinc-400 space-y-1">
+          <li>
+            In Chrome, Brave, or Edge, visit <code>chrome://extensions</code>, enable Developer mode, and click &ldquo;Load unpacked&rdquo; selecting the <code>extension/</code> folder.
+          </li>
+          <li>
+            Generate a token below and copy it into the extension along with this server&apos;s address ({typeof window !== "undefined" ? window.location.origin : ""}).
+          </li>
         </ol>
+
         {fresh && (
           <Alert tone="success">
-            <p className="font-medium">Copy this token now; it won&apos;t be shown again.</p>
-            <div className="mt-2 flex gap-2">
-              <code className="flex-1 overflow-x-auto rounded bg-white px-2 py-1 dark:bg-zinc-900">{fresh}</code>
-              <Button variant="secondary" onClick={() => navigator.clipboard.writeText(fresh)}>Copy</Button>
+            <p className="font-semibold">Copy your extension token now (it will not be shown again):</p>
+            <div className="mt-2 flex items-center gap-2">
+              <code className="flex-1 overflow-x-auto rounded-lg border border-emerald-500/30 bg-white p-2 font-mono text-[11px] dark:bg-zinc-900">
+                {fresh}
+              </code>
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={copied ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
+                onClick={() => {
+                  void navigator.clipboard.writeText(fresh);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                }}
+              >
+                {copied ? "Copied" : "Copy"}
+              </Button>
             </div>
           </Alert>
         )}
+
         {create.error && <Alert tone="error">{create.error}</Alert>}
-        <Button
-          className="w-fit"
-          loading={create.pending}
-          onClick={async () => {
-            const t = await create.run(() => api<Token & { token: string }>("/tokens", { json: { name: "Browser extension" } }));
-            if (t) { setFresh(t.token); await reload(); }
-          }}
-        >
-          Create token
-        </Button>
+
+        <div>
+          <Button
+            size="sm"
+            loading={create.pending}
+            icon={<Key className="size-3.5" />}
+            onClick={async () => {
+              const t = await create.run(() => api<Token & { token: string }>("/tokens", { json: { name: "Browser extension" } }));
+              if (t) {
+                setFresh(t.token);
+                await reload();
+              }
+            }}
+          >
+            Generate Extension Token
+          </Button>
+        </div>
+
         {tokens.length > 0 && (
-          <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+          <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200/80 bg-zinc-50/30 text-xs dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/30">
             {tokens.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 py-2">
-                <code>{t.prefix}…</code>
-                <span className="flex-1 text-zinc-500">
-                  {t.last_used_at ? `last used ${new Date(t.last_used_at).toLocaleString()}` : "never used"}
+              <li key={t.id} className="flex items-center justify-between gap-3 p-3">
+                <code className="font-mono text-zinc-700 dark:text-zinc-300">{t.prefix}…</code>
+                <span className="text-zinc-400">
+                  {t.last_used_at ? `Last used ${new Date(t.last_used_at).toLocaleDateString()}` : "Never used"}
                 </span>
-                <button className="text-xs text-red-600 underline" onClick={async () => { await api(`/tokens/${t.id}`, { method: "DELETE" }); await reload(); }}>
-                  Revoke
+                <button
+                  aria-label="Revoke token"
+                  className="rounded-lg p-1 text-zinc-400 hover:text-red-600"
+                  onClick={async () => {
+                    await api(`/tokens/${t.id}`, { method: "DELETE" });
+                    await reload();
+                  }}
+                >
+                  <Trash2 className="size-3.5" />
                 </button>
               </li>
             ))}
