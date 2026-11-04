@@ -1,11 +1,20 @@
 """OpenAI and OpenAI-compatible APIs (Groq, OpenRouter, Ollama)."""
 
 import json
+import logging
 
 import openai
 from pydantic import BaseModel
 
-from app.services.llm.base import LLMError, LLMQuotaError, parse_json_output, strict_json_schema
+from app.services.llm.base import (
+    INVALID_OUTPUT,
+    LLMError,
+    LLMQuotaError,
+    parse_json_output,
+    strict_json_schema,
+)
+
+log = logging.getLogger(__name__)
 
 DEFAULT_MODELS = {
     "openai": "gpt-5-mini",
@@ -46,6 +55,16 @@ class OpenAICompatProvider:
         return body
 
     async def generate_json[T: BaseModel](self, *, system: str, prompt: str, schema: type[T]) -> T:
+        # Free models sometimes return unusable output, such as the schema instead of the data.
+        try:
+            return parse_json_output(await self._complete(system, prompt, schema), schema)
+        except LLMError as exc:
+            if str(exc) != INVALID_OUTPUT:
+                raise
+            log.info("%s returned unusable output, trying once more", self.model)
+        return parse_json_output(await self._complete(system, prompt, schema), schema)
+
+    async def _complete(self, system: str, prompt: str, schema: type[BaseModel]) -> str:
         json_schema = strict_json_schema(schema)
         if self.name == "openai":
             response_format: dict[str, object] = {
@@ -57,7 +76,9 @@ class OpenAICompatProvider:
             # prompt works everywhere, and the result is validated below either way.
             response_format = {"type": "json_object"}
             system = (
-                f"{system}\n\nRespond with JSON matching this schema:\n{json.dumps(json_schema)}"
+                f"{system}\n\nRespond with one JSON object holding the actual data. It must "
+                "match this schema, but never repeat the schema itself in your answer:\n"
+                f"{json.dumps(json_schema)}"
             )
         try:
             response = await self._client.chat.completions.create(  # type: ignore[call-overload]
@@ -86,4 +107,4 @@ class OpenAICompatProvider:
         choice = response.choices[0]
         if getattr(choice.message, "refusal", None):
             raise LLMError(f"{self.name} declined the request.")
-        return parse_json_output(choice.message.content or "", schema)
+        return choice.message.content or ""

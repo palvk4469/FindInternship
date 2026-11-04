@@ -10,6 +10,8 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel, ValidationError
 
+INVALID_OUTPUT = "The AI returned an invalid response. Please try again."
+
 
 class LLMError(Exception):
     """The provider failed or returned unusable output. Message is safe to show users."""
@@ -64,4 +66,4 @@ def parse_json_output[T: BaseModel](text: str, schema: type[T]) -> T:
     try:
         return schema.model_validate(json.loads(text))
     except (json.JSONDecodeError, ValidationError) as exc:
-        raise LLMError("The AI returned an invalid response. Please try again.") from exc
+        raise LLMError(INVALID_OUTPUT) from exc
