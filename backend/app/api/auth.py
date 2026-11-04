@@ -85,6 +85,18 @@ async def signup(body: Credentials, session: SessionDep) -> Message:
         raise HTTPException(
             403, "Sign-ups are closed on this FindIntern. Ask the admin to invite you."
         )
+    if (
+        config.max_users
+        and (
+            await session.scalar(
+                select(func.count()).select_from(User).where(User.verified_at.is_not(None))
+            )
+            or 0
+        )
+        >= config.max_users
+    ):
+        # Checked before looking the email up, so a full server still reveals nothing about it.
+        raise HTTPException(403, "This FindIntern is full for now. You can run your own copy.")
     user = await _user_by_email(session, body.email)
     if user is None:
         user = User(email=body.email, password_hash=hash_password(body.password))

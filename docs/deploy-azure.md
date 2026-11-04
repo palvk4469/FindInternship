@@ -1,0 +1,144 @@
+# Host FindIntern for free on Azure for Students
+
+This puts one copy of FindIntern online, so people can sign up on your website without installing anything. To run a private copy on your own computer instead, follow the [README](../README.md#quick-start).
+
+It is built for a small group of people, not a public launch. Offers and prices below were checked in November 2026 and can change.
+
+## What it costs
+
+| What | Where it comes from | Cost |
+|---|---|---|
+| Server: `B2ats v2`, 2 vCPU, 1 GB memory, 750 hours a month | [Azure for Students](https://azure.microsoft.com/en-in/free/students/), for 12 months | Free |
+| Disk and public IP address, if Azure bills them | The $100 student credit | Covered by credit |
+| Domain name | [GitHub Student Pack](https://education.github.com/pack/offers): Name.com, .TECH or Namecheap `.me` | Free for the first year, then a paid renewal |
+| HTTPS certificate | Let's Encrypt, through Caddy | Free |
+| Sign-up and alert emails | A dedicated Gmail account, or Brevo's free plan | Free |
+| AI | Each student's own key (Gemini has a free tier) | Free for you |
+
+Azure needs no credit card for this offer, and you can renew each year while you're a full-time student. When your credit or eligibility ends, Azure asks whether to move to pay-as-you-go. If you don't, the server is disabled, so keep backups off the server.
+
+## 1. Activate Azure
+
+Sign up at [Azure for Students](https://azure.microsoft.com/en-in/free/students/) with your college email.
+
+In the Azure portal, open **Cost Management** and add a budget alert of $5 a month. Look at it again after a day to see what's actually being charged.
+
+## 2. Create the server
+
+In the portal, go to **Virtual machines → Create**:
+
+- **Image:** Ubuntu Server 24.04 LTS, x64
+- **Size:** `Standard_B2ats_v2`. If your region doesn't offer it, try another nearby region. Don't choose the Arm size, `B2pts v2`: the images built by the deploy script are x64.
+- **Authentication:** SSH public key
+- **Inbound ports:** 22, 80 and 443
+- **Disk:** the default 30 GB, Standard SSD
+- **Public IP:** static
+
+Restrict port 22 to your own IP address if you can.
+
+## 3. Prepare the server
+
+The containers need more than 1 GB at peak, so a swap file is required.
+
+```bash
+ssh azureuser@YOUR_SERVER_IP
+
+sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker "$USER"
+exit
+```
+
+Log in again afterwards so the Docker permission takes effect.
+
+## 4. Point a domain at it
+
+Claim a domain from the Student Pack and add an **A record** pointing to your server's IP address. A free subdomain from [DuckDNS](https://www.duckdns.org) also works and never expires.
+
+Wait until the name resolves (`dig +short your.domain`) before deploying, because the HTTPS certificate depends on it.
+
+## 5. Set up the system email
+
+FindIntern needs one mailbox for verification codes, password resets and alerts. Azure blocks outgoing port 25, so use port **587**.
+
+The simplest option is a new Gmail account used only for this, with an [App Password](https://myaccount.google.com/apppasswords). [Brevo](https://www.brevo.com) is an alternative if you outgrow it.
+
+Students send their applications through their own email accounts, which they connect in Settings.
+
+## 6. Deploy
+
+Run this on your own computer, from the repository, with Docker running. The server is too small to build the images itself, so they're built locally and copied over.
+
+```bash
+./scripts/init-env.sh                     # only if you don't have a local .env yet
+./scripts/deploy.sh azureuser@YOUR_SERVER_IP
+```
+
+The first run creates `~/findintern/.env` on the server with random secrets, then stops. Edit that file on the server:
+
+```bash
+ENV=prod
+DOMAIN=your.domain
+APP_URL=https://your.domain
+LOG_FORMAT=json
+
+ADMIN_EMAIL=you@example.com
+OPERATOR_CONTACT=you@example.com   # shown publicly on the site
+MAX_USERS=20                       # start small
+# ALLOWED_EMAIL_DOMAINS=["yourcollege.ac.in"]   # optional: your college only
+
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_STARTTLS=true
+SMTP_USER=your.system.mailbox@gmail.com
+SMTP_PASSWORD=your-app-password
+SMTP_FROM=FindIntern <your.system.mailbox@gmail.com>
+```
+
+Leave `GEMINI_API_KEY` and the other AI keys empty. A key set here is shared by every user, and they'd use up your free quota together.
+
+Run the deploy script again to start everything, then sign up at `https://your.domain` using your `ADMIN_EMAIL`.
+
+## 7. Back up
+
+Run backups daily, and copy them off the server regularly. A backup on the server won't help if you lose the server.
+
+```bash
+# on the server: crontab -e
+30 2 * * * cd ~/findintern && ./scripts/backup.sh >> backups.log 2>&1
+
+# on your computer
+scp -r azureuser@YOUR_SERVER_IP:findintern/backups ./findintern-backups
+scp azureuser@YOUR_SERVER_IP:findintern/.env ./findintern-backups/env
+```
+
+Keep the copy of `.env` private. Without its `ENCRYPTION_KEY`, the saved email passwords and AI keys in a backup can't be read, and with it they can.
+
+To restore a database backup into a fresh server, start the stack, then:
+
+```bash
+gunzip -c backups/db-XXXX.sql.gz | docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"'
+```
+
+## Updating
+
+Run `./scripts/deploy.sh azureuser@YOUR_SERVER_IP` again. Database migrations run when the API starts.
+
+## Before you invite people
+
+You'll be holding other people's resumes, phone numbers, email app passwords and AI keys. Take that seriously:
+
+- **Tell them.** Keep `OPERATOR_CONTACT` accurate, and have them read `/privacy`. It describes the software; the promises you make as an operator are yours, so ask someone who knows data-protection law (India's DPDP Act, if your users are in India) before opening this widely.
+- **Have them use App Passwords.** They can be cancelled at any time, and never expose the real password.
+- **Keep the server updated.** Turn on Ubuntu's unattended security upgrades, and redeploy when dependencies change.
+- **If the server is ever compromised,** assume the saved credentials are exposed: tell your users to revoke their App Passwords and AI keys.
+
+## What to expect
+
+- **Speed.** Browsing is fine, but form reading and job fetching use swap on this size of server and will be slow at times.
+- **How many users.** Start with 20 and watch **System** in the admin menu and `docker stats` on the server. This is a starting estimate, not a measured limit. To grow, resize the server in the portal: this uses your credit, and a 4 GB `B2s` costs roughly $33 a month.
+- **Blocked sites.** Some job sites and mail providers treat cloud servers with more suspicion than home connections. Expect some sources to report being blocked, and check the Sources page.
+- **Automation has limits.** Most company forms have bot protection, which FindIntern won't get around, so those students submit by hand with the extension's help. The extension works with a hosted copy: enter your site's address in its popup and approve the permission it asks for.
