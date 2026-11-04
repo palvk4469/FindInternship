@@ -7,7 +7,14 @@ from app.models import UserSettings
 from app.security import decrypt_secret
 from app.services.llm.base import LLMError, LLMProvider, LLMQuotaError, strict_json_schema
 
-__all__ = ["LLMError", "LLMProvider", "LLMQuotaError", "get_llm", "strict_json_schema"]
+__all__ = [
+    "LLMError",
+    "LLMProvider",
+    "LLMQuotaError",
+    "get_llm",
+    "get_matching_llm",
+    "strict_json_schema",
+]
 
 SHARED_QUOTA_MESSAGE = (
     "Sorry, the shared AI quota is exhausted for now. "
@@ -37,6 +44,7 @@ def _server_key(provider: str) -> str:
         "openai": s.openai_api_key,
         "anthropic": s.anthropic_api_key,
         "groq": s.groq_api_key,
+        "openrouter": s.openrouter_api_key,
         "ollama": "",
     }.get(provider, "")
 
@@ -48,6 +56,14 @@ def get_llm(user_settings: UserSettings | None = None) -> LLMProvider | None:
     if provider is None or has_own_key or provider.name == "ollama":
         return provider
     return _SharedKey(provider)
+
+
+def get_matching_llm(user_settings: UserSettings | None = None) -> LLMProvider | None:
+    """The provider for scoring matches, which may be limited to students' own keys."""
+    llm = get_llm(user_settings)
+    if isinstance(llm, _SharedKey) and not get_settings().shared_ai_matching:
+        return None
+    return llm
 
 
 def _build_provider(user_settings: UserSettings | None) -> LLMProvider | None:
@@ -71,7 +87,9 @@ def _build_provider(user_settings: UserSettings | None) -> LLMProvider | None:
         from app.services.llm.anthropic_provider import AnthropicProvider
 
         return AnthropicProvider(key, model)
-    if provider in ("openai", "groq"):
+    if provider == "openrouter" and not model:
+        model = s.openrouter_model
+    if provider in ("openai", "groq", "openrouter"):
         from app.services.llm.openai_compat import OpenAICompatProvider
 
         return OpenAICompatProvider(provider, key, model)

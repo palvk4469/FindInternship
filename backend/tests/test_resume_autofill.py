@@ -2,15 +2,19 @@
 
 from types import SimpleNamespace
 
+import httpx
+import openai
 import pytest
 from google.genai import errors as genai_errors
 from httpx import AsyncClient
 
+from app.config import get_settings
 from app.models import UserSettings
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import Contact, ExtractionResult, ProfileFacts
 from app.security import encrypt_secret
-from app.services.llm import LLMQuotaError, _SharedKey, gemini, get_llm
+from app.services.llm import LLMError, LLMQuotaError, _SharedKey, gemini, get_llm, get_matching_llm
+from app.services.llm.openai_compat import OpenAICompatProvider
 from app.services.resume.autofill import fill_preferences, graduation_year, suggest_roles
 from app.services.resume.extract import heuristic_extract
 from app.services.resume.pdf import lines_from_words
@@ -416,3 +420,62 @@ def test_only_the_servers_key_is_treated_as_shared(monkeypatch: pytest.MonkeyPat
         llm_provider="gemini", llm_model="", llm_api_key_enc=encrypt_secret("my-own-key")
     )
     assert not isinstance(get_llm(own), _SharedKey)
+
+
+def _openrouter_error(status: int, message: str) -> openai.APIStatusError:
+    request = httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions")
+    response = httpx.Response(status, request=request)
+    return openai.APIStatusError(message, response=response, body={"message": message})
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("Rate limit exceeded: free-models-per-day", LLMQuotaError),
+        ("Rate limit exceeded: free-models-per-min", LLMError),
+        ("Provider is temporarily rate-limited upstream", LLMError),
+    ],
+)
+async def test_openrouter_only_reports_quota_when_the_key_is_spent(
+    monkeypatch: pytest.MonkeyPatch, message: str, expected: type[LLMError]
+) -> None:
+    provider = OpenAICompatProvider("openrouter", "key", "some/model:free")
+
+    async def fail(**_kwargs: object) -> object:
+        raise _openrouter_error(429, message)
+
+    monkeypatch.setattr(provider._client.chat.completions, "create", fail)
+    with pytest.raises(expected) as caught:
+        await provider.generate_json(system="s", prompt="p", schema=ExtractionResult)
+    assert caught.type is expected
+
+
+async def test_openrouter_never_uses_hosts_that_keep_data(monkeypatch: pytest.MonkeyPatch) -> None:
+    provider = OpenAICompatProvider("openrouter", "key", "some/model:free")
+    sent: dict[str, object] = {}
+
+    async def capture(**kwargs: object) -> object:
+        sent.update(kwargs)
+        body = ExtractionResult(contact=Contact(), facts=ProfileFacts()).model_dump_json()
+        message = SimpleNamespace(content=body, refusal=None)
+        return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason="stop")])
+
+    monkeypatch.setattr(provider._client.chat.completions, "create", capture)
+    await provider.generate_json(system="s", prompt="p", schema=ExtractionResult)
+    assert sent["extra_body"] == {
+        "provider": {"data_collection": "deny"},
+        "models": ["some/model:free", "openrouter/free"],
+    }
+
+
+def test_shared_key_can_be_kept_out_of_matching(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("app.services.llm._server_key", lambda _provider: "server-key")
+    settings = get_settings()
+    monkeypatch.setattr(settings, "shared_ai_matching", False)
+    assert get_matching_llm(None) is None
+    own = UserSettings(
+        llm_provider="gemini", llm_model="", llm_api_key_enc=encrypt_secret("my-own-key")
+    )
+    assert get_matching_llm(own) is not None  # a student's own key still scores matches
+    monkeypatch.setattr(settings, "shared_ai_matching", True)
+    assert isinstance(get_matching_llm(None), _SharedKey)

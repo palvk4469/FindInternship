@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 - Uploading a resume now fills in contact details, facts and job preferences (suggested roles, keywords, graduation year), and only blank fields. Without an AI key, FindIntern reads education, experience, projects, achievements and certifications from the resume's sections. Adding a key later re-reads it automatically. Onboarding starts with the resume.
 - When a server's shared AI key runs out of quota, students are told to add their own key, on resume reading and the Matches page, and matching stops retrying.
+- OpenRouter as an AI provider, only using hosts that don't store or train on requests. `SHARED_AI_MATCHING=false` keeps a small shared quota for resume reading, tailoring and form answers.
 - Hosting for other people on a small server: `MAX_USERS`, `OPERATOR_CONTACT`, `docker-compose.small.yml` for 1 GB of memory, `scripts/deploy.sh`, `scripts/backup.sh` and an Azure for Students guide.
 - Landing page explaining the product before sign-up, a privacy page, 404 and error pages, page metadata, robots rules and an app icon. Logged-in visitors go straight to the dashboard.
 - `scripts/init-env.sh` creates `.env` with random secrets. `ADMIN_EMAIL` decides who the admin is.

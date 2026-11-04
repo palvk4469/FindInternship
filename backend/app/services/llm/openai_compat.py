@@ -1,4 +1,4 @@
-"""OpenAI and OpenAI-compatible APIs (Groq, Ollama)."""
+"""OpenAI and OpenAI-compatible APIs (Groq, OpenRouter, Ollama)."""
 
 import json
 
@@ -11,8 +11,18 @@ DEFAULT_MODELS = {
     "openai": "gpt-5-mini",
     "groq": "llama-3.3-70b-versatile",
     "ollama": "llama3.2",
+    "openrouter": "openrouter/free",
 }
-BASE_URLS = {"groq": "https://api.groq.com/openai/v1"}
+BASE_URLS = {
+    "groq": "https://api.groq.com/openai/v1",
+    "openrouter": "https://openrouter.ai/api/v1",
+}
+OPENROUTER_FALLBACK = "openrouter/free"  # picks any free model that's available right now
+
+
+def _daily_limit(exc: openai.APIStatusError) -> bool:
+    """OpenRouter says "free-models-per-day" when the key itself has run out."""
+    return "per-day" in f"{exc.message} {exc.body}"
 
 
 class OpenAICompatProvider:
@@ -26,6 +36,15 @@ class OpenAICompatProvider:
             api_key=api_key, base_url=base_url or BASE_URLS.get(name), timeout=120
         )
 
+    def _extra_body(self) -> dict[str, object] | None:
+        if self.name != "openrouter":
+            return None
+        # Resumes hold personal details, so only use hosts that don't store or train on requests.
+        body: dict[str, object] = {"provider": {"data_collection": "deny"}}
+        if self.model != OPENROUTER_FALLBACK:
+            body["models"] = [self.model, OPENROUTER_FALLBACK]
+        return body
+
     async def generate_json[T: BaseModel](self, *, system: str, prompt: str, schema: type[T]) -> T:
         json_schema = strict_json_schema(schema)
         if self.name == "openai":
@@ -34,8 +53,8 @@ class OpenAICompatProvider:
                 "json_schema": {"name": schema.__name__, "schema": json_schema, "strict": True},
             }
         else:
-            # Groq/Ollama models vary in strict-schema support; JSON mode + schema in prompt
-            # works everywhere, and the result is validated below either way.
+            # Groq/OpenRouter/Ollama models vary in strict-schema support; JSON mode + schema in
+            # prompt works everywhere, and the result is validated below either way.
             response_format = {"type": "json_object"}
             system = (
                 f"{system}\n\nRespond with JSON matching this schema:\n{json.dumps(json_schema)}"
@@ -48,9 +67,13 @@ class OpenAICompatProvider:
                     {"role": "user", "content": prompt},
                 ],
                 response_format=response_format,
+                extra_body=self._extra_body(),
             )
         except openai.APIStatusError as exc:
-            if exc.status_code == 429:
+            if self.name == "openrouter" and exc.status_code == 429 and not _daily_limit(exc):
+                # The model's host is busy; the key's own quota is fine.
+                raise LLMError("The free AI models are busy right now. Try again shortly.") from exc
+            if exc.status_code in (402, 429):
                 raise LLMQuotaError(
                     f"Your {self.name} key's quota is used up for now. "
                     "Try again later or use another key."
@@ -58,6 +81,8 @@ class OpenAICompatProvider:
             raise LLMError(f"{self.name} request failed ({exc.status_code}).") from exc
         except openai.APIConnectionError as exc:
             raise LLMError(f"Could not reach {self.name}. Is it running and reachable?") from exc
+        if not response.choices:  # OpenRouter reports some host failures this way
+            raise LLMError(f"{self.name} returned no answer. Please try again.")
         choice = response.choices[0]
         if getattr(choice.message, "refusal", None):
             raise LLMError(f"{self.name} declined the request.")

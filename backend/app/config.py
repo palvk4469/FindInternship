@@ -5,7 +5,7 @@ from cryptography.fernet import Fernet
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-LLMProvider = Literal["gemini", "openai", "anthropic", "groq", "ollama"]
+LLMProvider = Literal["gemini", "openai", "anthropic", "groq", "openrouter", "ollama"]
 
 
 class Settings(BaseSettings):
@@ -39,6 +39,11 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     anthropic_api_key: str = ""
     groq_api_key: str = ""
+    openrouter_api_key: str = ""
+    openrouter_model: str = ""
+    # Scoring makes many AI calls per student. Turn this off when a shared key has a small quota:
+    # matches then use keyword scoring unless the student has added their own key.
+    shared_ai_matching: bool = True
     ollama_base_url: str = "http://localhost:11434"
 
     # Extra hosts the form browser may open, beyond the built-in ATS list (tests use 127.0.0.1).
