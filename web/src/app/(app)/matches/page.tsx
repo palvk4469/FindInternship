@@ -118,6 +118,18 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
             ))}
           </div>
 
+          {reasons.eligibility && reasons.eligibility.status !== "no" && (
+            <p className="mt-2.5 text-xs text-zinc-500 dark:text-zinc-400">
+              {reasons.eligibility.status === "yes" ? (
+                <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                  You fit what it asks: {reasons.eligibility.notes.join("; ")}
+                </span>
+              ) : (
+                <span>Eligibility: {reasons.eligibility.notes.join("; ")}</span>
+              )}
+            </p>
+          )}
+
           {/* Reasons & Strengths / Gaps */}
           {reasons.summary && (
             <p className="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
