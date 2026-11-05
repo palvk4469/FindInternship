@@ -28,6 +28,7 @@ class Match(UUIDPk, TimestampMixin, Base):
     )
     # new | shortlisted | dismissed
     decision: Mapped[str] = mapped_column(String(20), default="new")
+    feedback: Mapped[str] = mapped_column(String(12), default="")  # useful | not_useful | ""
     # Hash of the facts + preferences the score was computed from; a change triggers a rescore.
     profile_hash: Mapped[str] = mapped_column(String(64))
 

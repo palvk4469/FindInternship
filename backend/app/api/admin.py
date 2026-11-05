@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from app.api.health import dependency_status
 from app.config import get_settings
 from app.deps import AdminUser, SessionDep
-from app.models import Application, EmailLog, HarvestRun, Job, User
+from app.models import Application, EmailLog, HarvestRun, Job, Match, User
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 HEARTBEAT_KEY = "findintern:worker:heartbeat"
@@ -29,6 +29,52 @@ async def worker_status() -> dict[str, Any]:
     return {"heartbeat": beat.decode() if beat else None, "queued": queued}
 
 
+async def usage_metrics(session: SessionDep) -> dict[str, Any]:
+    """Whether students are actually using this, not just signing up."""
+    now = datetime.now(UTC)
+    week_ago = now - timedelta(days=7)
+    verified = await session.scalar(select(func.count()).where(User.verified_at.is_not(None))) or 0
+    active = await session.scalar(select(func.count()).where(User.last_seen_at > week_ago)) or 0
+    first_application = dict(
+        (
+            await session.execute(
+                select(Application.user_id, func.min(Application.created_at)).group_by(
+                    Application.user_id
+                )
+            )
+        ).all()
+    )
+    created = dict((await session.execute(select(User.id, User.created_at))).all())
+    hours = sorted(
+        (first_application[uid] - created[uid]).total_seconds() / 3600
+        for uid in first_application
+        if uid in created
+    )
+    submitted = (
+        await session.scalar(select(func.count()).where(Application.status == "submitted")) or 0
+    )
+    feedback = dict(
+        (
+            await session.execute(
+                select(Match.feedback, func.count())
+                .where(Match.feedback != "")
+                .group_by(Match.feedback)
+            )
+        ).all()
+    )
+    return {
+        "verified_users": verified,
+        "active_last_7_days": active,
+        "students_with_an_application": len(hours),
+        "applications_submitted": submitted,
+        "median_hours_to_first_application": round(hours[len(hours) // 2], 1) if hours else None,
+        "match_feedback": {
+            "useful": feedback.get("useful", 0),
+            "not_useful": feedback.get("not_useful", 0),
+        },
+    }
+
+
 @router.get("/system")
 async def system(user: AdminUser, session: SessionDep) -> dict[str, Any]:
     day_ago = datetime.now(UTC) - timedelta(days=1)
@@ -44,6 +90,7 @@ async def system(user: AdminUser, session: SessionDep) -> dict[str, Any]:
         select(HarvestRun).order_by(HarvestRun.started_at.desc()).limit(10)
     )
     return {
+        "metrics": await usage_metrics(session),
         "services": await dependency_status(),
         "worker": await worker_status(),
         "users": await session.scalar(select(func.count()).select_from(User)),

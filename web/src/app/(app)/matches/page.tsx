@@ -48,6 +48,17 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
   const pay = formatPay(job);
   const warnings = [...(reasons.warnings ?? []).map((w) => FLAG_LABELS[w] ?? w)];
 
+  const [feedback, setFeedback] = useState(match.feedback);
+  async function rate(value: "useful" | "not_useful") {
+    const next = feedback === value ? "" : value;
+    setFeedback(next);
+    try {
+      await api<Message>(`/matches/${match.id}/feedback`, { method: "PUT", json: { feedback: next } });
+    } catch {
+      setFeedback(feedback);
+    }
+  }
+
   async function decide(decision: Match["decision"]) {
     setApplyError(null);
     try {
@@ -171,6 +182,25 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
               <span>View listing</span>
               <ExternalLink className="size-3" />
             </a>
+          </div>
+
+          <div className="mt-3 flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <span>Is this a good match for you?</span>
+            {(["useful", "not_useful"] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={feedback === value}
+                onClick={() => void rate(value)}
+                className={`rounded-lg border px-2 py-0.5 font-medium transition ${
+                  feedback === value
+                    ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-900"
+                    : "border-zinc-200 hover:border-zinc-400 dark:border-zinc-700"
+                }`}
+              >
+                {value === "useful" ? "Yes" : "No"}
+              </button>
+            ))}
           </div>
 
           {applyError && (
