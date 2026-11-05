@@ -13,7 +13,10 @@ _PATTERNS = {
     ),
     "commission_only": re.compile(r"commission[\s-]*(based|only)|only\s+incentives?", re.I),
     "mlm": re.compile(
-        r"network marketing|multi[\s-]?level|refer\s+and\s+earn|chain marketing", re.I
+        r"network marketing|"
+        r"multi[\s-]?level\s+(marketing|network|business|commission|earning|income)"
+        r"|refer\s+and\s+earn|chain marketing",
+        re.I,
     ),
     "messaging_only": re.compile(
         r"(apply|contact|message)\s+(us\s+)?(on|via)\s+(telegram|whatsapp)", re.I

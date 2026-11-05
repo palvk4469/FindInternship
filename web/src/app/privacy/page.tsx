@@ -16,6 +16,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
       "Your matches, tailored resumes, cover letters, form answers and application history.",
       "Your email settings and AI key, if you add them. These are encrypted, and never shown again.",
       "A log of the emails sent for you, and short-lived verification codes.",
+      "The public \"Is this offer real?\" checker only reads what you paste, to look for scam patterns. It doesn't open links and doesn't keep your text.",
     ],
   },
   {
