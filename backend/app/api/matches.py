@@ -25,7 +25,9 @@ from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
 from app.schemas.tailoring import CoverLetterUpdate, GuardIssue, TailoredContent, TailoredOut
 from app.services.llm import get_llm
+from app.services.matching.effort import effort_rank_sql
 from app.services.matching.filters import REASONS
+from app.services.matching.visibility import visible_clause
 from app.services.resume.render import RenderError, render_pdf
 from app.services.resume.tailor import facts_hash, tailor
 from app.storage import resolve, save_bytes
@@ -89,11 +91,7 @@ async def list_matches(
     page_size: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> MatchPage:
     prefs_row = await session.get(Preferences, user.id)
-    threshold = (
-        min_score
-        if min_score is not None
-        else PreferencesData.model_validate(prefs_row.data if prefs_row else {}).score_threshold
-    )
+    threshold = PreferencesData.model_validate(prefs_row.data if prefs_row else {}).score_threshold
     stmt = (
         select(Match, Job)
         .join(Job, Job.id == Match.job_id)
@@ -102,11 +100,21 @@ async def list_matches(
     if decision != "all":
         stmt = stmt.where(Match.decision == decision)
     if decision == "new":
-        stmt = stmt.where(Match.score >= threshold)
+        # A score typed into the filter applies as given; otherwise use the student's own
+        # threshold, lower for keyword-only scores (see matching/visibility.py).
+        stmt = stmt.where(
+            Match.score >= min_score if min_score is not None else visible_clause(threshold)
+        )
     total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     rows = (
         await session.execute(
-            stmt.order_by(Match.score.desc(), Job.posted_at.desc().nulls_last())
+            # Scores within 5 points count as equal, and then the easiest to apply to comes first.
+            stmt.order_by(
+                (Match.score / 5).desc(),
+                effort_rank_sql(),
+                Match.score.desc(),
+                Job.posted_at.desc().nulls_last(),
+            )
             .offset((page - 1) * page_size)
             .limit(page_size)
         )

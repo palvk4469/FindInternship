@@ -16,6 +16,7 @@ import {
 
 import { ApplicationPanel } from "@/components/features/application-panel";
 import { TailorPanel } from "@/components/features/tailor-panel";
+import { EffortBadge } from "@/components/features/effort-badge";
 import { Alert, Badge, Button, Card, EmptyState, ScoreGauge, Skeleton, Toggle } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { APPLICATIONS_CHANGED, STATUS_LABEL, STATUS_TONE } from "@/lib/applications";
@@ -86,6 +87,7 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
 
           {/* Badges */}
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <EffortBadge effort={job.effort} />
             {pay && <Badge tone={job.stipend_min === 0 ? "warning" : "success"}>{pay}</Badge>}
             {job.duration_months && <Badge tone="neutral">{job.duration_months} mo</Badge>}
             {match.application_status && (

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, ChevronDown, ChevronUp, ExternalLink, Search } from "lucide-react";
 
+import { EffortBadge } from "@/components/features/effort-badge";
 import { Alert, Badge, Button, Card, EmptyState, Select, Skeleton, Toggle } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { FLAG_LABELS, SOURCE_NAMES, formatPay, safeHref, timeAgo } from "@/lib/format";
@@ -42,6 +43,7 @@ function JobCard({ job }: { job: Job }) {
       <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
         <Badge tone="neutral">{TYPES[job.job_type] ?? job.job_type}</Badge>
         {WORKPLACE[job.workplace] && <Badge tone="neutral">{WORKPLACE[job.workplace]}</Badge>}
+        <EffortBadge effort={job.effort} />
         {pay && <Badge tone={job.stipend_min === 0 ? "warning" : "success"}>{pay}</Badge>}
         {job.duration_months && <Badge tone="neutral">{job.duration_months} mo</Badge>}
         {job.flags

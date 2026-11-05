@@ -77,9 +77,10 @@ async def test_matching_and_status(user_client: AsyncClient, enqueued: list) -> 
     top = page["items"][0]
     assert top["method"] == "keyword" and "Python" in top["reasons"]["matched_skills"]
 
-    # Default listing hides matches below the student's score threshold (65).
+    # Default listing hides matches below the student's threshold (65), and keyword-only
+    # matches below the lower keyword cut-off (46).
     default = (await user_client.get("/api/matches")).json()
-    assert all(m["score"] >= 65 for m in default["items"])
+    assert all(m["score"] >= (46 if m["method"] == "keyword" else 65) for m in default["items"])
 
     # Shortlisted matches survive a preference change that would filter them out.
     await user_client.patch(f"/api/matches/{top['id']}", json={"decision": "shortlisted"})
@@ -245,3 +246,34 @@ async def test_worker_match_all(user_client: AsyncClient) -> None:
     assert await app.workers.main.match_all({}) == 1
     async with SessionLocal() as s:
         assert len(list(await s.scalars(select(Match)))) == 1
+
+
+async def test_easy_jobs_come_first_when_scores_are_close(user_client: AsyncClient) -> None:
+    user = await setup_student(user_client)
+    await seed(
+        make_job(role="Backend Intern", source="careerlift", apply_kind="external",
+                 apply_url="https://hdjq.fa.us2.oraclecloud.com/hcmUI/1"),
+        make_job(role="Backend Intern", source="careerlift", apply_kind="email",
+                 apply_url="mailto:hr@acme.in", company="Other Co"),
+    )  # fmt: skip
+    await match(user)
+    page = (await user_client.get("/api/matches")).json()
+    assert [m["job"]["effort"] for m in page["items"]] == ["email", "company_account"]
+
+
+async def test_keyword_cutoff_is_lower_than_the_ai_cutoff(user_client: AsyncClient) -> None:
+    user = await setup_student(user_client)
+    await seed(*jobs()[:3])
+    await match(user)
+    async with SessionLocal() as s:
+        by_role = {j.role: m for m, j in await s.execute(select(Match, Job).join(Job))}
+        by_role["Backend Developer Intern"].score = 50  # keyword: above 46, below 65
+        by_role["Frontend Intern"].score = 40  # keyword: below 46
+        by_role["Marketing Intern"].score = 50
+        by_role["Marketing Intern"].method = "llm:fake"  # AI: 50 is below 65
+        await s.commit()
+    shown = {m["job"]["role"] for m in (await user_client.get("/api/matches")).json()["items"]}
+    assert shown == {"Backend Developer Intern"}
+    # A score typed into the filter applies to everything, as given.
+    page = (await user_client.get("/api/matches", params={"min_score": 40})).json()
+    assert page["total"] == 3

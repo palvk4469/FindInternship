@@ -2,7 +2,9 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
+
+from app.services.matching.effort import Effort, effort_for
 
 
 class AlsoOn(BaseModel):
@@ -34,6 +36,11 @@ class JobOut(BaseModel):
     status: str
     flags: list[str]
     also_on: list[AlsoOn] = []
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def effort(self) -> Effort:
+        return effort_for(self.source, self.apply_kind, self.apply_url)
 
 
 class JobDetail(JobOut):

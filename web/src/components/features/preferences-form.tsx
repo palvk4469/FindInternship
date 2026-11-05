@@ -199,7 +199,7 @@ export function PreferencesForm({ onSaved }: { onSaved?: () => void }) {
               max={100}
               value={prefs.score_threshold}
               onChange={(e) => set({ score_threshold: Number(e.target.value) })}
-              hint="Listings below this score are hidden unless you choose to see them."
+              hint="Listings below this score are hidden. Matches scored by keywords alone use a lower cut-off, 70% of this."
             />
             <Input
               label="Auto-apply score threshold"

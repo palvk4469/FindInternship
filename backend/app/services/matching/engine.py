@@ -24,11 +24,13 @@ LLM_PER_DAY = 80
 LLM_MIN_KEYWORD_SCORE = 25
 MAX_LLM_ERRORS = 3
 MAX_JOB_AGE = timedelta(days=60)
+# Raise this when scoring changes, so existing matches are scored again instead of kept.
+SCORING_VERSION = 2
 
 
 def profile_hash(facts: ProfileFacts, prefs: PreferencesData, resumes: list[Resume]) -> str:
     payload = json.dumps(
-        [facts.model_dump(mode="json"), prefs.model_dump(mode="json"),
+        [SCORING_VERSION, facts.model_dump(mode="json"), prefs.model_dump(mode="json"),
          sorted(str(r.id) for r in resumes)],
         sort_keys=True,
     )  # fmt: skip
