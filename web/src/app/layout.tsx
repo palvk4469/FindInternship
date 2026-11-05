@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     "FindIntern checks job sites for you, shows the internships that fit, and prepares your resume and cover letter for each one. Free and open source.",
   openGraph: {
     title: "FindIntern",
-    description: "Find internships that fit, and apply without the copy-paste. You decide what gets sent.",
+    description: "Find internships that fit and see how much work each is to apply for. Your resume and answers come ready, so applying takes a minute or two. You decide what gets sent.",
     type: "website",
   },
 };

@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- The landing page, README and page descriptions no longer say "autopilot" or "without the copy-paste". They promise what's true: the right internships, a clear note of how much work each is to apply for, and a minute or two to apply, with a plain answer about accounts on company sites.
+
 ### Added
 - Every job shows how much work applying is, from its apply link: apply by email, no account needed, uses your Internshala account, or may need an account on the company site. Easy ones come first when scores are close.
 - Matches scored by keywords alone use a lower cut-off (70% of your threshold), so real internships like a 51 are no longer hidden. "Software Engineering" now matches "Software Engineer" and "Developer" in role titles, and existing matches are scored again once.

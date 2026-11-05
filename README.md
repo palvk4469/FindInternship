@@ -1,6 +1,6 @@
 # FindIntern
 
-**Internship and job applications on autopilot, with you in the driver's seat.**
+**Find internships you can actually get, and apply in a minute or two. Free, and you stay in control.**
 
 FindIntern is an open-source, self-hostable assistant for students. You set your preferences once and upload the resumes you already have. FindIntern then:
 
@@ -10,7 +10,7 @@ FindIntern is an open-source, self-hostable assistant for students. You set your
 4. **Applies** where it can do so safely:
    - **Email applications** go from your own Gmail/Outlook with the tailored PDF attached, after you approve each one (or automatically in auto mode).
    - **Application forms** (Greenhouse, Lever, Ashby) are read and every answer prepared. On forms with bot protection, which is most of them, you submit, with the **browser extension** filling everything in for you.
-   - **Everything else** gets a ready-to-go hand-off email.
+   - **Everything else** gets a ready-to-go hand-off email. Many company sites want you to create an account first, which only you can do. Each job says up front whether it takes email, needs no account, uses your Internshala account, or may need an account on the company's site.
 5. **Never applies twice**, across sites and channels, and survives crashes without double-sending.
 6. **Keeps you posted** with a daily digest and a "needs you" inbox.
 
