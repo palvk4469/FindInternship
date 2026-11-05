@@ -18,6 +18,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-8 text-sm text-zinc-500 dark:text-zinc-400">
         <OperatorNote className="w-full" />
         <span>FindIntern · MIT license</span>
+        <Link href="/check" className="hover:text-zinc-900 dark:hover:text-white">Is an offer real?</Link>
         <Link href="/privacy" className="hover:text-zinc-900 dark:hover:text-white">Privacy</Link>
         <a href={REPO_URL} className="hover:text-zinc-900 dark:hover:text-white">Source code</a>
         <a href={`${REPO_URL}/blob/main/SECURITY.md`} className="hover:text-zinc-900 dark:hover:text-white">Report a security issue</a>
