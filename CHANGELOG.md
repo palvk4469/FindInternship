@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- The landing page, README and page descriptions no longer say "autopilot" or "without the copy-paste". They promise what's true: the right internships, a clear note of how much work each is to apply for, and a minute or two to apply, with a plain answer about accounts on company sites.
+
 ### Added
 - Uploading a resume now fills in contact details, facts and job preferences (suggested roles, keywords, graduation year), and only blank fields. Without an AI key, FindIntern reads education, experience, projects, achievements and certifications from the resume's sections. Adding a key later re-reads it automatically. Onboarding starts with the resume.
 - When a server's shared AI key runs out of quota, students are told to add their own key, on resume reading and the Matches page, and matching stops retrying.

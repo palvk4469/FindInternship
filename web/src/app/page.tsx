@@ -22,7 +22,7 @@ import { ScoreGauge } from "@/components/ui";
 import { REPO_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: { absolute: "FindIntern: find internships, tailor your resume, apply without the copy-paste" },
+  title: { absolute: "FindIntern: find internships you can actually get, and apply in a minute or two" },
 };
 
 const SOURCES = ["Internshala", "Careerlift", "Greenhouse boards", "Lever boards", "Ashby boards"];
@@ -41,12 +41,12 @@ const STEPS = [
   {
     icon: Sparkles,
     title: "You get a short list",
-    body: "Wrong city, wrong batch, unpaid or senior roles are left out, and it tells you how many and why. The rest are scored, with what fits and what's missing.",
+    body: "Wrong city, wrong batch, unpaid or senior roles are left out, and it tells you how many and why. The rest are scored, with what fits and what's missing, and each says how much work applying is: by email, no account needed, or an account on the company's site.",
   },
   {
     icon: MousePointerClick,
-    title: "One click to apply",
-    body: "Press Apply and your resume and cover letter are ready for that job. You check them, then send. It remembers what you applied to, so you never apply twice.",
+    title: "Apply in a minute or two",
+    body: "Press Apply and your resume and answers are ready for that job. You check them, then send or submit. It remembers what you applied to, so you never apply twice.",
   },
 ];
 
@@ -66,8 +66,8 @@ const CHANNELS = [
   {
     icon: Copy,
     title: "Everywhere else",
-    body: "You get an email with the link, your resume and a cover letter ready to paste, including for Internshala, where you apply from your own account.",
-    you: "Apply on the site, mark it done",
+    body: "You get the link, your resume and a cover letter ready to paste. Internshala uses your own account there, and some company sites ask you to create one first. The job card says which, and FindIntern can't make or verify an account for you.",
+    you: "Make the account if needed, apply, mark it done",
   },
 ];
 
@@ -100,6 +100,10 @@ const FAQ = [
   {
     q: "Why do I have to submit some forms myself?",
     a: "Most company forms have bot protection, and getting around it isn't something FindIntern will do. The extension does the typing and you press Submit, so it stays one click.",
+  },
+  {
+    q: "Do I need an account on every company's site?",
+    a: "Sometimes. Many company sites ask you to create an account and verify your email before the form. That part is yours: FindIntern won't create accounts or get past verification for you. Every job shows an estimate up front (apply by email, no account needed, uses your Internshala account, or may need an account on the company site), so start with the easy ones.",
   },
   {
     q: "Do I have to install anything?",
@@ -193,8 +197,9 @@ export default function Home() {
               Stop rewriting the same internship application.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-600 dark:text-zinc-400">
-              FindIntern checks the job sites for you, shows you the openings that actually fit, and gets your resume and
-              cover letter ready for each one. You decide what gets sent.
+              FindIntern checks the job sites for you, shows you the internships that actually fit, and tells you up front
+              how much work each one is to apply for. It gets your resume and answers ready, so applying takes a minute
+              or two. You decide what gets sent.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/signup" className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-3 font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200">
@@ -235,7 +240,7 @@ export default function Home() {
 
         <section id="applying" className="scroll-mt-20 bg-zinc-50/60 py-20 dark:bg-zinc-900/30">
           <div className="mx-auto max-w-6xl px-5">
-            <SectionHeading title="Every application goes the way that job allows" body="Some jobs can be emailed. Most can't be submitted by a bot. FindIntern does as much of the work as each one safely permits." />
+            <SectionHeading title="Every application goes the way that job allows" body="Some jobs can be emailed. Most company forms have to be submitted by you, and many want an account on the company's site first. FindIntern tells you which before you start, and does the rest of the work." />
             <div className="mt-12 grid gap-4 md:grid-cols-3">
               {CHANNELS.map((c) => (
                 <div key={c.title} className="flex flex-col rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
