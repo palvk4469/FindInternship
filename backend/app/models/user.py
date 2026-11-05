@@ -20,6 +20,8 @@ class User(UUIDPk, TimestampMixin, Base):
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Bumped on password change / logout-everywhere to invalidate existing sessions.
     token_version: Mapped[int] = mapped_column(Integer, default=0)
+    # Updated at most twice a day, to count who is still using the app.
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class EmailOTP(UUIDPk, Base):

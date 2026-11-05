@@ -2,11 +2,11 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.config import get_settings
 from app.db import SessionLocal
-from app.models import Application, EmailLog, Job
+from app.models import Application, EmailLog, Job, User
 from app.services.mail import MemoryTransport
 from app.services.retention import purge
 from tests.conftest import PASSWORD, signup_verified
@@ -114,3 +114,30 @@ async def test_retention(user_client: AsyncClient) -> None:
         result = await purge(s)
         assert result["jobs"] == 1 and result["email_log"] == 1
         assert await s.scalar(select(func.count()).select_from(Job)) == 2  # applied-to job kept
+
+
+async def test_last_seen_is_recorded_once_in_a_while(user_client: AsyncClient) -> None:
+    async def seen() -> datetime | None:
+        async with SessionLocal() as s:
+            return (await s.scalar(select(User))).last_seen_at  # type: ignore[union-attr]
+
+    await user_client.get("/api/auth/me")
+    first = await seen()
+    assert first is not None
+    await user_client.get("/api/auth/me")
+    assert await seen() == first  # not touched again within 12 hours
+    async with SessionLocal() as s:
+        await s.execute(update(User).values(last_seen_at=first - timedelta(hours=13)))
+        await s.commit()
+    await user_client.get("/api/auth/me")
+    later = await seen()
+    assert later is not None and later > first - timedelta(hours=1)
+
+
+async def test_admin_sees_usage_numbers(client: AsyncClient, outbox: MemoryTransport) -> None:
+    await signup_verified(client, outbox, "admin@example.com")
+    metrics = (await client.get("/api/admin/system")).json()["metrics"]
+    assert metrics["verified_users"] == 1 and metrics["active_last_7_days"] == 1
+    assert metrics["applications_submitted"] == 0
+    assert metrics["median_hours_to_first_application"] is None
+    assert metrics["match_feedback"] == {"useful": 0, "not_useful": 0}

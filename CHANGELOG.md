@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The landing page, README and page descriptions no longer say "autopilot" or "without the copy-paste". They promise what's true: the right internships, a clear note of how much work each is to apply for, and a minute or two to apply, with a plain answer about accounts on company sites.
 
 ### Added
+- Usage numbers for admins (System page): students active in the last 7 days, students who applied, median hours from sign-up to first application, and answers to a new "Is this a good match for you?" question on every match. Activity is recorded at most twice a day.
 - Every job shows how much work applying is, from its apply link: apply by email, no account needed, uses your Internshala account, or may need an account on the company site. Easy ones come first when scores are close.
 - Matches scored by keywords alone use a lower cut-off (70% of your threshold), so real internships like a 51 are no longer hidden. "Software Engineering" now matches "Software Engineer" and "Developer" in role titles, and existing matches are scored again once.
 - Uploading a resume now fills in contact details, facts and job preferences (suggested roles, keywords, graduation year), and only blank fields. Without an AI key, FindIntern reads education, experience, projects, achievements and certifications from the resume's sections. Adding a key later re-reads it automatically. Onboarding starts with the resume.

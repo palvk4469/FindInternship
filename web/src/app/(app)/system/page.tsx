@@ -7,6 +7,14 @@ import { api, errorMessage } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 
 type System = {
+  metrics: {
+    verified_users: number;
+    active_last_7_days: number;
+    students_with_an_application: number;
+    applications_submitted: number;
+    median_hours_to_first_application: number | null;
+    match_feedback: { useful: number; not_useful: number };
+  };
   services: Record<string, string>;
   worker: { heartbeat: string | null; queued: number | null };
   users: number;
@@ -39,6 +47,27 @@ export default function SystemPage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">System</h1>
+      <div>
+        <h2 className="mb-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300">Is it being used?</h2>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Card>
+            <p className="text-sm text-zinc-500">Active in the last 7 days</p>
+            <p className="text-2xl font-semibold">{data.metrics.active_last_7_days} <span className="text-sm font-normal text-zinc-500">of {data.metrics.verified_users} students</span></p>
+          </Card>
+          <Card>
+            <p className="text-sm text-zinc-500">Students who applied</p>
+            <p className="text-2xl font-semibold">{data.metrics.students_with_an_application} <span className="text-sm font-normal text-zinc-500">{data.metrics.applications_submitted} applications recorded</span></p>
+          </Card>
+          <Card>
+            <p className="text-sm text-zinc-500">Sign-up to first application</p>
+            <p className="text-2xl font-semibold">{data.metrics.median_hours_to_first_application === null ? "–" : `${data.metrics.median_hours_to_first_application} h`} <span className="text-sm font-normal text-zinc-500">median</span></p>
+          </Card>
+          <Card>
+            <p className="text-sm text-zinc-500">&ldquo;Good match?&rdquo; answers</p>
+            <p className="text-2xl font-semibold">{data.metrics.match_feedback.useful} yes <span className="text-sm font-normal text-zinc-500">{data.metrics.match_feedback.not_useful} no</span></p>
+          </Card>
+        </div>
+      </div>
       <div className="grid gap-4 sm:grid-cols-3">
         {Object.entries(data.services).map(([name, state]) => (
           <Card key={name}><p className="text-sm text-zinc-500 capitalize">{name}</p><Badge tone={state === "ok" ? "success" : "error"}>{state}</Badge></Card>

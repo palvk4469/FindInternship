@@ -210,6 +210,7 @@ export type Match = {
   method: string;
   reasons: MatchReasons;
   decision: "new" | "shortlisted" | "dismissed";
+  feedback: "" | "useful" | "not_useful";
   resume_id: string | null;
   resume_label: string | null;
   has_tailored: boolean;

@@ -277,3 +277,19 @@ async def test_keyword_cutoff_is_lower_than_the_ai_cutoff(user_client: AsyncClie
     # A score typed into the filter applies to everything, as given.
     page = (await user_client.get("/api/matches", params={"min_score": 40})).json()
     assert page["total"] == 3
+
+
+async def test_match_feedback_is_kept_apart_from_dismissing(user_client: AsyncClient) -> None:
+    user = await setup_student(user_client)
+    await seed(*jobs()[:1])
+    await match(user)
+    item = (await user_client.get("/api/matches", params={"min_score": 0})).json()["items"][0]
+    assert item["feedback"] == ""
+    resp = await user_client.put(f"/api/matches/{item['id']}/feedback", json={"feedback": "useful"})
+    assert resp.status_code == 200
+    again = (await user_client.get("/api/matches", params={"min_score": 0})).json()["items"][0]
+    assert again["feedback"] == "useful" and again["decision"] == "new"
+    bad = await user_client.put(f"/api/matches/{item['id']}/feedback", json={"feedback": "x"})
+    assert bad.status_code == 422
+    stats = (await user_client.get("/api/admin/system")).json()["metrics"]["match_feedback"]
+    assert stats == {"useful": 1, "not_useful": 0}

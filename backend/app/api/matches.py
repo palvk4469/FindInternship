@@ -20,7 +20,14 @@ from app.models import (
 from app.ratelimit import limit
 from app.schemas.auth import Message
 from app.schemas.jobs import JobOut
-from app.schemas.matching import DecisionUpdate, MatchOut, MatchPage, MatchRunOut, MatchStatus
+from app.schemas.matching import (
+    DecisionUpdate,
+    FeedbackUpdate,
+    MatchOut,
+    MatchPage,
+    MatchRunOut,
+    MatchStatus,
+)
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
 from app.schemas.tailoring import CoverLetterUpdate, GuardIssue, TailoredContent, TailoredOut
@@ -145,6 +152,7 @@ async def list_matches(
             method=m.method,
             reasons=m.reasons,
             decision=m.decision,
+            feedback=m.feedback,
             resume_id=m.resume_id,
             resume_label=resume_labels.get(m.resume_id) if m.resume_id else None,
             has_tailored=j.id in tailored,
@@ -156,6 +164,18 @@ async def list_matches(
         for m, j in rows
     ]
     return MatchPage(items=items, total=total, page=page, page_size=page_size)
+
+
+@router.put("/{match_id}/feedback")
+async def set_feedback(
+    match_id: uuid.UUID, body: FeedbackUpdate, user: VerifiedUser, session: SessionDep
+) -> Message:
+    """ "Was this match useful?" Kept apart from shortlisting and dismissing, which are about
+    the job. This one tells us whether the matching is any good."""
+    match = await _owned(session, user.id, match_id)
+    match.feedback = body.feedback
+    await session.commit()
+    return Message(message="Thanks, that helps.")
 
 
 @router.patch("/{match_id}")

@@ -28,6 +28,7 @@ class MatchOut(BaseModel):
     method: str
     reasons: dict[str, object]
     decision: str
+    feedback: str = ""
     resume_id: uuid.UUID | None
     resume_label: str | None
     has_tailored: bool
@@ -62,6 +63,10 @@ class MatchStatus(BaseModel):
     counts: dict[str, int]
     facts_confirmed: bool
     llm_available: bool
+
+
+class FeedbackUpdate(BaseModel):
+    feedback: Literal["useful", "not_useful", ""]
 
 
 class DecisionUpdate(BaseModel):

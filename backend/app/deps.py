@@ -1,14 +1,15 @@
 import hashlib
+import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import Cookie, Depends, Header, HTTPException, Response, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.db import get_session
+from app.db import SessionLocal, get_session
 from app.models import PersonalToken, User
 from app.security import SESSION_COOKIE, SESSION_TTL, create_session_token, decode_session_token
 
@@ -31,6 +32,9 @@ def clear_session_cookie(response: Response) -> None:
     response.delete_cookie(SESSION_COOKIE, path="/")
 
 
+log = logging.getLogger(__name__)
+
+
 async def _current_user(
     session: SessionDep,
     token: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
@@ -46,7 +50,26 @@ async def _current_user(
     user = await session.get(User, user_id)
     if user is None or not user.is_active or payload.get("ver") != user.token_version:
         raise unauthorized
+    await _touch_last_seen(user)
     return user
+
+
+SEEN_EVERY = timedelta(hours=12)
+
+
+async def _touch_last_seen(user: User) -> None:
+    """Record activity, at most twice a day. A separate short session, so a failure here can
+    never affect the request itself."""
+    now = datetime.now(UTC)
+    if user.last_seen_at and now - user.last_seen_at < SEEN_EVERY:
+        return
+    try:
+        async with SessionLocal() as session:
+            await session.execute(update(User).where(User.id == user.id).values(last_seen_at=now))
+            await session.commit()
+        user.last_seen_at = now
+    except Exception:  # noqa: BLE001
+        log.warning("couldn't record last_seen_at", exc_info=True)
 
 
 async def _verified_user(user: Annotated[User, Depends(_current_user)]) -> User:
