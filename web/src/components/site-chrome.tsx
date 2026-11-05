@@ -19,6 +19,7 @@ export function SiteFooter() {
         <OperatorNote className="w-full" />
         <span>FindIntern · MIT license</span>
         <Link href="/programs" className="hover:text-zinc-900 dark:hover:text-white">Paid programs</Link>
+        <Link href="/tools/match" className="hover:text-zinc-900 dark:hover:text-white">Resume vs a job</Link>
         <Link href="/check" className="hover:text-zinc-900 dark:hover:text-white">Is an offer real?</Link>
         <Link href="/privacy" className="hover:text-zinc-900 dark:hover:text-white">Privacy</Link>
         <a href={REPO_URL} className="hover:text-zinc-900 dark:hover:text-white">Source code</a>
