@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Every job shows how much work applying is, from its apply link: apply by email, no account needed, uses your Internshala account, or may need an account on the company site. Easy ones come first when scores are close.
+- Matches scored by keywords alone use a lower cut-off (70% of your threshold), so real internships like a 51 are no longer hidden. "Software Engineering" now matches "Software Engineer" and "Developer" in role titles, and existing matches are scored again once.
 - Uploading a resume now fills in contact details, facts and job preferences (suggested roles, keywords, graduation year), and only blank fields. Without an AI key, FindIntern reads education, experience, projects, achievements and certifications from the resume's sections. Adding a key later re-reads it automatically. Onboarding starts with the resume.
 - When a server's shared AI key runs out of quota, students are told to add their own key, on resume reading and the Matches page, and matching stops retrying.
 - OpenRouter as an AI provider, only using hosts that don't store or train on requests. `SHARED_AI_MATCHING=false` keeps a small shared quota for resume reading, tailoring and form answers.

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Application, Job, Match, Preferences, Profile, User, UserSettings
 from app.schemas.preferences import PreferencesData
 from app.services.mail import OutgoingEmail, render, send_email
+from app.services.matching.visibility import visible_clause
 
 DIGEST_HOUR = 8
 
@@ -45,7 +46,7 @@ async def build_and_send(session: AsyncSession, user: User, now: datetime) -> bo
         await session.execute(
             select(Match, Job).join(Job, Job.id == Match.job_id)
             .where(Match.user_id == user.id, Match.decision == "new", Job.status == "open",
-                   Match.score >= prefs.score_threshold, Match.created_at > since)
+                   visible_clause(prefs.score_threshold), Match.created_at > since)
             .order_by(Match.score.desc()).limit(5)
         )
     ).all()  # fmt: skip

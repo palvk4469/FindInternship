@@ -154,7 +154,16 @@ export type Job = {
   status: string;
   flags: string[];
   also_on: AlsoOn[];
+  effort: Effort;
 };
+
+export type Effort =
+  | "email"
+  | "no_account"
+  | "internshala_account"
+  | "portal_account"
+  | "company_account"
+  | "unknown";
 
 export type JobDetail = Job & { description: string };
 

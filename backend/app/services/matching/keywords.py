@@ -28,13 +28,19 @@ _ACRONYMS = {
     "be": "backend",
     "devops": "devops",
 }
+# Titles use these interchangeably: "Software Engineering Intern" is "Software Developer Intern".
+_SAME_WORD = {
+    "engineering": "engineer", "engineers": "engineer", "developer": "engineer",
+    "developers": "engineer", "development": "engineer", "programmer": "engineer",
+    "analytics": "analyst", "analysts": "analyst", "scientists": "scientist",
+}  # fmt: skip
 COVERAGE_CAP = 6  # covering 6 of a listing's technologies counts as full coverage
 
 
 def _role_core(role: str) -> list[str]:
     words: list[str] = []
     for w in normalize_role(role).split():
-        words += _ACRONYMS.get(w, w).split()
+        words += [_SAME_WORD.get(x, x) for x in _ACRONYMS.get(w, w).split()]
     return [w for w in words if w not in _LEVEL_WORDS and w not in ("in", "of")]
 
 
