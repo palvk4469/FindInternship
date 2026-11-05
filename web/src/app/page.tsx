@@ -183,6 +183,7 @@ export default function Home() {
             <a href="#honest" className="hover:text-zinc-900 dark:hover:text-white">Staying honest</a>
             <a href="#faq" className="hover:text-zinc-900 dark:hover:text-white">FAQ</a>
             <Link href="/programs" className="hover:text-zinc-900 dark:hover:text-white">Paid programs</Link>
+            <Link href="/paths" className="hover:text-zinc-900 dark:hover:text-white">What to learn</Link>
             <Link href="/check" className="hover:text-zinc-900 dark:hover:text-white">Is an offer real?</Link>
           </div>
           <div className="ml-auto flex items-center gap-2 text-sm">

@@ -1,0 +1,81 @@
+{
+  "id": "data-ml",
+  "title": "Data and machine learning",
+  "for_who": "You like finding patterns in data and building things that learn from it.",
+  "summary": "From data wrangling to your first models. Each step ends with a notebook or project you can show.",
+  "steps": [
+    {
+      "id": "python",
+      "title": "Get comfortable with Python",
+      "why": "It's the language of nearly every data and ML listing.",
+      "skills": ["Python"],
+      "resources": [
+        {"title": "The Python Tutorial (official)", "url": "https://docs.python.org/3/tutorial/"},
+        {"title": "CS50's Introduction to Programming with Python", "url": "https://cs50.harvard.edu/python/"}
+      ],
+      "project": "A script that reads a CSV and prints useful summaries."
+    },
+    {
+      "id": "sql",
+      "title": "Learn SQL",
+      "why": "Data lives in databases, and listings for analysts ask for SQL first.",
+      "skills": ["SQL"],
+      "resources": [
+        {"title": "SQLBolt: interactive SQL lessons", "url": "https://sqlbolt.com/"}
+      ],
+      "project": "Load a public dataset into a database and answer five questions about it with queries."
+    },
+    {
+      "id": "pandas",
+      "title": "Wrangle data with NumPy and Pandas",
+      "why": "Most of the job is cleaning data, not building models.",
+      "skills": ["Pandas", "NumPy", "Data Analysis"],
+      "resources": [
+        {"title": "pandas: getting started tutorials (official)", "url": "https://pandas.pydata.org/docs/getting_started/intro_tutorials/index.html"},
+        {"title": "Kaggle Learn: Pandas", "url": "https://www.kaggle.com/learn/pandas"}
+      ],
+      "project": "Clean a messy dataset and write up what you found and what you fixed."
+    },
+    {
+      "id": "stats",
+      "title": "Learn the statistics behind it",
+      "why": "Without it you can't tell whether a result means anything.",
+      "skills": [],
+      "resources": [
+        {"title": "Khan Academy: statistics and probability", "url": "https://www.khanacademy.org/math/statistics-probability"}
+      ],
+      "project": "Explain, in a few paragraphs, one result from your analysis and how sure you are of it."
+    },
+    {
+      "id": "ml",
+      "title": "Build your first models",
+      "why": "Classical models on tabular data are what most internships use.",
+      "skills": ["scikit-learn", "Machine Learning"],
+      "resources": [
+        {"title": "scikit-learn: user guide (official)", "url": "https://scikit-learn.org/stable/user_guide.html"},
+        {"title": "Kaggle Learn: Intro to Machine Learning", "url": "https://www.kaggle.com/learn/intro-to-machine-learning"}
+      ],
+      "project": "Predict something from a public dataset, and compare at least two models honestly."
+    },
+    {
+      "id": "dl",
+      "title": "Try deep learning",
+      "why": "Worth it once the basics are solid, especially for vision and language roles.",
+      "skills": ["PyTorch", "TensorFlow", "Deep Learning"],
+      "resources": [
+        {"title": "PyTorch tutorials (official)", "url": "https://pytorch.org/tutorials/"}
+      ],
+      "project": "Train a small image or text classifier and report where it fails."
+    },
+    {
+      "id": "show",
+      "title": "Show your work",
+      "why": "A clear write-up of one real project beats a list of courses.",
+      "skills": ["Git"],
+      "resources": [
+        {"title": "Kaggle: datasets", "url": "https://www.kaggle.com/datasets"}
+      ],
+      "project": "Publish your best project on GitHub with a README covering the question, the data, the result and the limits."
+    }
+  ]
+}

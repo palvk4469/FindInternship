@@ -13,7 +13,7 @@ from tests.conftest import RESUME_LINES, make_pdf, signup_verified
 from tests.matching_helpers import FACTS, make_job
 
 # Shared, non-personal resources (anyone signed in may read them).
-PUBLIC = {"/api/jobs/{job_id}"}
+PUBLIC = {"/api/jobs/{job_id}", "/api/paths/{path_id}"}
 ADMIN_ONLY = {"/api/boards/{board_id}", "/api/sources/{name}", "/api/sources/{name}/run"}
 
 
