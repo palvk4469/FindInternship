@@ -1,0 +1,83 @@
+{
+  "id": "fullstack",
+  "title": "Full stack developer",
+  "for_who": "You like seeing your work on screen and also building what's behind it.",
+  "summary": "From the web basics to a React front end talking to your own API. Each step ends with something you can show.",
+  "steps": [
+    {
+      "id": "web",
+      "title": "Learn how the web works: HTML, CSS and JavaScript",
+      "why": "Everything else sits on these. Weak basics show up in every interview.",
+      "skills": ["HTML", "CSS", "JavaScript"],
+      "resources": [
+        {"title": "MDN: learn web development", "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development"},
+        {"title": "The Odin Project", "url": "https://www.theodinproject.com/"}
+      ],
+      "project": "A personal site you wrote by hand, with no template, that works well on a phone."
+    },
+    {
+      "id": "git",
+      "title": "Use Git every day",
+      "why": "You can't work in a team without it.",
+      "skills": ["Git"],
+      "resources": [
+        {"title": "Pro Git (free book)", "url": "https://git-scm.com/book/en/v2"}
+      ],
+      "project": "Put your site on GitHub and make every change as a small, clearly named commit."
+    },
+    {
+      "id": "typescript",
+      "title": "Add TypeScript",
+      "why": "Most teams use it now, and it catches mistakes before your users do.",
+      "skills": ["TypeScript"],
+      "resources": [
+        {"title": "The TypeScript Handbook (official)", "url": "https://www.typescriptlang.org/docs/handbook/intro.html"}
+      ],
+      "project": "Rewrite one of your JavaScript projects in TypeScript."
+    },
+    {
+      "id": "react",
+      "title": "Build interfaces with React",
+      "why": "It's the most requested front-end skill in internship listings.",
+      "skills": ["React", "Next.js"],
+      "resources": [
+        {"title": "React: learn (official)", "url": "https://react.dev/learn"},
+        {"title": "Next.js: learn (official)", "url": "https://nextjs.org/learn"}
+      ],
+      "project": "A dashboard with a list, a form and a detail page, fetching real data."
+    },
+    {
+      "id": "backend",
+      "title": "Build the API behind it",
+      "why": "Full stack means you can also store and serve the data yourself.",
+      "skills": ["Node.js", "Express", "REST"],
+      "resources": [
+        {"title": "Node.js: learn (official)", "url": "https://nodejs.org/en/learn"},
+        {"title": "Express: getting started (official)", "url": "https://expressjs.com/en/starter/installing.html"}
+      ],
+      "project": "An API for your dashboard with login, where each user sees only their own data."
+    },
+    {
+      "id": "database",
+      "title": "Use a real database",
+      "why": "Saving data properly is what turns a demo into an app.",
+      "skills": ["SQL", "PostgreSQL", "MongoDB"],
+      "resources": [
+        {"title": "SQLBolt: interactive SQL lessons", "url": "https://sqlbolt.com/"},
+        {"title": "PostgreSQL tutorial (official)", "url": "https://www.postgresql.org/docs/current/tutorial.html"}
+      ],
+      "project": "Move your API from a file or in-memory data to PostgreSQL."
+    },
+    {
+      "id": "ship",
+      "title": "Ship it",
+      "why": "A live link on your resume gets opened. Deploying also teaches you what breaks.",
+      "skills": ["Docker"],
+      "resources": [
+        {"title": "Docker: get started (official)", "url": "https://docs.docker.com/get-started/"},
+        {"title": "GitHub Student Developer Pack", "url": "https://education.github.com/pack"}
+      ],
+      "project": "Deploy the front end and API, and put the live link at the top of your README."
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "id": "backend",
+  "title": "Backend developer",
+  "for_who": "You like building the part of an app that stores data and does the work: APIs, databases, servers.",
+  "summary": "A path from one language to a deployed API with tests. Each step ends with something you can put on your resume.",
+  "steps": [
+    {
+      "id": "git",
+      "title": "Use Git and the terminal every day",
+      "why": "Every internship expects you to read and write code with others, and Git is how that works.",
+      "skills": ["Git", "Linux"],
+      "resources": [
+        {"title": "Pro Git (free book)", "url": "https://git-scm.com/book/en/v2"},
+        {"title": "The Missing Semester of Your CS Education", "url": "https://missing.csail.mit.edu/"}
+      ],
+      "project": "Put everything you build on GitHub, each project with a README that says what it does and how to run it."
+    },
+    {
+      "id": "python",
+      "title": "Get good at one language",
+      "why": "Depth in one language beats a list of five. Python is the quickest way to build real things.",
+      "skills": ["Python"],
+      "resources": [
+        {"title": "The Python Tutorial (official)", "url": "https://docs.python.org/3/tutorial/"},
+        {"title": "CS50's Introduction to Programming with Python", "url": "https://cs50.harvard.edu/python/"}
+      ],
+      "project": "A command-line expense tracker that saves to a file and can summarise by month."
+    },
+    {
+      "id": "sql",
+      "title": "Learn SQL and a real database",
+      "why": "Almost every backend listing asks for SQL. Knowing how to design tables sets you apart.",
+      "skills": ["SQL", "PostgreSQL"],
+      "resources": [
+        {"title": "SQLBolt: interactive SQL lessons", "url": "https://sqlbolt.com/"},
+        {"title": "PostgreSQL tutorial (official)", "url": "https://www.postgresql.org/docs/current/tutorial.html"}
+      ],
+      "project": "Design the tables for a small app, such as a library or a clinic, and write the queries it needs."
+    },
+    {
+      "id": "api",
+      "title": "Build an API",
+      "why": "This is the core of a backend internship: take a request, check it, use the database, send an answer.",
+      "skills": ["REST", "FastAPI"],
+      "resources": [
+        {"title": "FastAPI tutorial (official)", "url": "https://fastapi.tiangolo.com/tutorial/"},
+        {"title": "MDN: an overview of HTTP", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview"}
+      ],
+      "project": "A notes API with sign-up, login and its own data per user, backed by PostgreSQL."
+    },
+    {
+      "id": "testing",
+      "title": "Test it",
+      "why": "Tests show you can be trusted with code other people depend on.",
+      "skills": ["Pytest"],
+      "resources": [
+        {"title": "pytest: getting started (official)", "url": "https://docs.pytest.org/en/stable/getting-started.html"}
+      ],
+      "project": "Add tests to your notes API that cover login, a user reading only their own notes, and bad input."
+    },
+    {
+      "id": "docker",
+      "title": "Package it with Docker",
+      "why": "Teams ship software in containers, so \"it runs on my machine\" isn't enough.",
+      "skills": ["Docker"],
+      "resources": [
+        {"title": "Docker: get started (official)", "url": "https://docs.docker.com/get-started/"}
+      ],
+      "project": "Run your API and its database together with Docker Compose, started by one command."
+    },
+    {
+      "id": "deploy",
+      "title": "Put something online",
+      "why": "A live project with a link beats a described one. It also teaches you what breaks outside your laptop.",
+      "skills": ["Linux", "AWS"],
+      "resources": [
+        {"title": "GitHub Student Developer Pack", "url": "https://education.github.com/pack"}
+      ],
+      "project": "Deploy your API, then write a short note about what went wrong and how you fixed it."
+    }
+  ]
+}

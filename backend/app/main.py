@@ -26,6 +26,7 @@ from app.api import (
     sources,
     tools,
 )
+from app.api import paths as paths_api
 from app.config import get_settings
 from app.logging_setup import configure, request_id
 
@@ -107,6 +108,7 @@ def create_app() -> FastAPI:
     ):  # fmt: skip
         app.include_router(module.router, prefix="/api")
     app.include_router(tools.router, prefix="/api")
+    app.include_router(paths_api.router, prefix="/api")
     return app
 
 
