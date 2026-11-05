@@ -1,0 +1,57 @@
+{
+  "note": "Only what each program's own site states, checked on the date shown. Anything not stated there says so, so check the official page before you plan around a date or an amount. Add or fix a program with a pull request.",
+  "programs": [
+    {
+      "id": "gsoc",
+      "name": "Google Summer of Code",
+      "url": "https://summerofcode.withgoogle.com/",
+      "kind": "open source",
+      "what": "A 12+ week programming project with an open source organization, for people new to open source.",
+      "eligibility": "Not stated on the homepage. Read the official eligibility page before applying.",
+      "stipend": "Not stated on the homepage. See the official page.",
+      "length": "12+ weeks",
+      "applications": "Not stated on the homepage. Organizations register first, and contributors apply later. Start reading the organizations' projects early.",
+      "open_months": [],
+      "last_verified": "2026-11-05"
+    },
+    {
+      "id": "outreachy",
+      "name": "Outreachy",
+      "url": "https://www.outreachy.org/",
+      "kind": "open source",
+      "what": "Paid remote internships in open source.",
+      "eligibility": "Anyone who faces under-representation, systemic bias or discrimination. The site says there is no list of groups that are eligible or ineligible.",
+      "stipend": "$7,000 USD total internship stipend",
+      "length": "3 months",
+      "applications": "Two cohorts: internships run May to August, or December to March. Applications for the May 2026 cohort were accepted from February 6 to 13, 2026. For the December cohort they are accepted from early to mid August.",
+      "open_months": [2, 8],
+      "last_verified": "2026-11-05"
+    },
+    {
+      "id": "mlh-fellowship",
+      "name": "MLH Fellowship",
+      "url": "https://fellowship.mlh.com/",
+      "kind": "open source and engineering",
+      "what": "A fully remote, 12-week internship alternative, with tracks such as software engineering.",
+      "eligibility": "Not explicitly stated. Tracks name their audience, for example \"For aspiring Software Engineers\".",
+      "stipend": "An educational stipend to help offset expenses. The amount isn't stated.",
+      "length": "12 weeks",
+      "applications": "No dates listed. The site says to apply to be considered for upcoming start dates.",
+      "open_months": [],
+      "last_verified": "2026-11-05"
+    },
+    {
+      "id": "lfx-mentorship",
+      "name": "LFX Mentorship (Linux Foundation)",
+      "url": "https://mentorship.linuxfoundation.org/",
+      "kind": "open source",
+      "what": "Twelve-week mentorships on Linux Foundation projects, with weekly reviews from a mentor.",
+      "eligibility": "You must be 18 or older, commit consistent hours for the full term, and not have previously completed an LFX mentorship. You can have up to three applications at a time.",
+      "stipend": "Many programs offer a stipend, but not every program is funded. The amount varies by program and by country, and each program page lists its own.",
+      "length": "12 weeks",
+      "applications": "Each program page lists its own term dates and when it accepts applications.",
+      "open_months": [],
+      "last_verified": "2026-11-05"
+    }
+  ]
+}

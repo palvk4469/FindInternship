@@ -17,6 +17,10 @@
 <h3 style="margin:20px 0 8px;">Problems ({{ failed|length }})</h3>
 <ul>{% for f in failed %}<li>{{ f.role }} at {{ f.company }} – {{ f.error }}</li>{% endfor %}</ul>
 {% endif %}
+{% if programs %}
+<h3 style="margin:20px 0 8px;">Programs that pay students and open soon</h3>
+<ul>{% for p in programs %}<li><a href="{{ p.url }}" style="color:#2563eb;">{{ p.name }}</a></li>{% endfor %}</ul>
+{% endif %}
 <p style="margin-top:24px;"><a href="{{ app_url }}/applications" style="color:#2563eb;">Open FindIntern</a></p>
 <p style="font-size:12px;color:#71717a;">Turn this email off in Settings.</p>
 {% endblock %}
