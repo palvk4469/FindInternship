@@ -293,3 +293,18 @@ async def test_match_feedback_is_kept_apart_from_dismissing(user_client: AsyncCl
     assert bad.status_code == 422
     stats = (await user_client.get("/api/admin/system")).json()["metrics"]["match_feedback"]
     assert stats == {"useful": 1, "not_useful": 0}
+
+
+async def test_matches_carry_an_eligibility_answer(user_client: AsyncClient) -> None:
+    user = await setup_student(user_client)
+    await seed(
+        make_job(role="Backend Intern", description="Build APIs. Minimum CGPA 9.5 required."),
+        make_job(role="Backend Developer Intern", company="Beta", description="Build APIs."),
+    )
+    await match(user)
+    page = (await user_client.get("/api/matches", params={"min_score": 0})).json()
+    by_company = {m["job"]["company"]: m["reasons"] for m in page["items"]}
+    strict, silent = by_company["Acme Labs"], by_company["Beta"]
+    assert strict["eligibility"]["status"] == "no"
+    assert any("9.5" in w for w in strict["warnings"])  # shown as a warning, job not hidden
+    assert silent["eligibility"]["status"] == "unknown"
