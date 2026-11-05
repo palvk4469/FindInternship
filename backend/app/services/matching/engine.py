@@ -14,6 +14,7 @@ from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
 from app.services.llm import LLMError, LLMProvider, LLMQuotaError
 from app.services.matching.assess import assess
+from app.services.matching.eligibility import check_eligibility
 from app.services.matching.filters import hard_filter
 from app.services.matching.keywords import KeywordResult, keyword_score
 
@@ -25,7 +26,7 @@ LLM_MIN_KEYWORD_SCORE = 25
 MAX_LLM_ERRORS = 3
 MAX_JOB_AGE = timedelta(days=60)
 # Raise this when scoring changes, so existing matches are scored again instead of kept.
-SCORING_VERSION = 2
+SCORING_VERSION = 3
 
 
 def profile_hash(facts: ProfileFacts, prefs: PreferencesData, resumes: list[Resume]) -> str:
@@ -104,9 +105,12 @@ async def run_matching(
             session.add(match)
         match.keyword_score = match.score = kw.score
         match.method, match.reasons = "keyword", keyword_reasons(kw)
+        eligibility = check_eligibility(job.description, facts, prefs)
+        match.reasons["eligibility"] = eligibility.to_dict()
         match.resume_id, match.profile_hash = kw.resume_id, phash
-        if job.flags:
-            match.reasons["warnings"] = list(job.flags)
+        warnings = [*job.flags, *(eligibility.notes if eligibility.status == "no" else [])]
+        if warnings:
+            match.reasons["warnings"] = warnings
         to_assess.append((match, job))
 
     # Open jobs that no longer pass the filters (preferences changed) drop out unless
@@ -145,7 +149,7 @@ async def run_matching(
             match.reasons = {
                 "summary": result.summary, "strengths": result.strengths[:4],
                 "gaps": result.gaps[:4], "matched_skills": match.reasons.get("matched_skills", []),
-                "warnings": warnings,
+                "warnings": warnings, "eligibility": match.reasons.get("eligibility"),
             }  # fmt: skip
             if 0 <= result.best_resume_index < len(resumes):
                 match.resume_id = resumes[result.best_resume_index].id

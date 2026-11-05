@@ -201,6 +201,7 @@ export type MatchReasons = {
   gaps?: string[];
   matched_skills?: string[];
   warnings?: string[];
+  eligibility?: { status: "yes" | "no" | "unknown"; notes: string[] };
 };
 
 export type Match = {
