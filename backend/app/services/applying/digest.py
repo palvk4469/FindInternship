@@ -10,6 +10,7 @@ from app.models import Application, Job, Match, Preferences, Profile, User, User
 from app.schemas.preferences import PreferencesData
 from app.services.mail import OutgoingEmail, render, send_email
 from app.services.matching.visibility import visible_clause
+from app.services.programs import opening_soon as opening_programs
 
 DIGEST_HOUR = 8
 
@@ -66,13 +67,16 @@ async def build_and_send(session: AsyncSession, user: User, now: datetime) -> bo
         {"score": m.score, "role": j.role, "company": j.company, "pay": j.stipend_text}
         for m, j in matches
     ]
+    programs = [
+        {"name": p.name, "url": str(p.url)} for p in opening_programs(now.date())
+    ]  # only ever an extra line: it never causes an email on its own
     settings.last_digest_at = now
     if not (actions or sent or failed or match_items):
         await session.commit()
         return False
     name = profile.full_name.split()[0] if profile and profile.full_name else "there"
     text, html = render("digest", name=name, actions=actions, matches=match_items, sent=sent,
-                        failed=failed)  # fmt: skip
+                        failed=failed, programs=programs)  # fmt: skip
     parts = []
     if actions:
         parts.append(f"{len(actions)} waiting for you")

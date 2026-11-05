@@ -16,6 +16,11 @@ Sent in the last day ({{ sent|length }}):
 Problems:
 {% for f in failed %}  - {{ f.role }} at {{ f.company }} – {{ f.error }}
 {% endfor %}{% endif %}
+{% if programs %}
+
+Programs that pay students and open soon:
+{% for p in programs %}  - {{ p.name }}: {{ p.url }}
+{% endfor %}{% endif %}
 
 Open FindIntern: {{ app_url }}/applications
 (Turn this email off in Settings.)
