@@ -16,6 +16,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
       "Your matches, tailored resumes, cover letters, form answers and application history.",
       "Your email settings and AI key, if you add them. These are encrypted, and never shown again.",
       "A log of the emails sent for you, and short-lived verification codes.",
+      "Hiring contacts you add yourself. Only you can see them.",
       "The public \"Is this offer real?\" checker only reads what you paste, to look for scam patterns. It doesn't open links and doesn't keep your text.",
       "\"See which internships fit you\" (/try) reads the resume or LinkedIn PDF you drop once, with rules only (no AI), and keeps nothing on the server. Your browser keeps what was read for a day, so you can bring it into your account after signing up; \"No thanks\" deletes it.",
     ],
@@ -35,6 +36,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
     items: [
       "No analytics, advertising or tracking. The only cookie keeps you logged in.",
       "Your data isn't sold or shared for any other purpose.",
+      "Hiring emails shown to students are only ones a company published itself (in a job listing or its own Hacker News hiring post), with a link to where. Addresses are never guessed, probed or taken from LinkedIn. Anyone can remove theirs at /contacts/optout, and it is never shown or emailed again.",
     ],
   },
   {

@@ -1,6 +1,7 @@
 """Import every model so `Base.metadata` is complete (Alembic, tests)."""
 
 from app.models.application import Application, ApplicationEvent, SavedAnswer
+from app.models.contact import CompanyContact, ContactOptOut
 from app.models.email_log import EmailLog
 from app.models.job import CompanyBoard, HarvestRun, Job, SourceState
 from app.models.match import Match, MatchRun, TailoredResume
@@ -20,6 +21,8 @@ __all__ = [
     "CompanyOpening",
     "CompanySignal",
     "CompanyBoard",
+    "CompanyContact",
+    "ContactOptOut",
     "EmailLog",
     "HarvestRun",
     "Job",

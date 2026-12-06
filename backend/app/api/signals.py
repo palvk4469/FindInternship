@@ -12,6 +12,7 @@ from app.deps import SessionDep, VerifiedUser
 from app.models import CompanyBoard, CompanySignal, Job, Watch
 from app.ratelimit import limit
 from app.schemas.jobs import SignalBrief
+from app.services.contacts import counts as contact_counts
 from app.sources.normalize import normalize_company
 
 router = APIRouter(tags=["signals"])
@@ -29,6 +30,7 @@ class HiringCompany(BaseModel):
     open_jobs: int
     internships: int
     tracked: bool  # FindIntern checks this company's jobs (a board, or jobs found before)
+    contacts: int = 0  # hiring addresses the company published
     followed: bool = False
 
 
@@ -65,12 +67,14 @@ async def hiring_now(
             )
         )
     boards = {normalize_company(c) for c in await session.scalars(select(CompanyBoard.company))}
+    published = await contact_counts(session, norms)
     out = [
         HiringCompany(
             company=newest[n].company, company_norm=n,
             signal=SignalBrief.model_validate(newest[n]), signals=count[n],
             student_friendly=student[n], open_jobs=jobs.get(n, (0, 0))[0],
             internships=jobs.get(n, (0, 0))[1], tracked=n in boards or n in seen,
+            contacts=published.get(n, 0),
         )
         for n in norms
     ]  # fmt: skip

@@ -1,0 +1,6 @@
+Someone (hopefully you) asked FindIntern to stop showing this address to students and never email it.
+
+Confirm here (the link works for 24 hours):
+{{ link }}
+
+If you didn't ask for this, ignore this email and nothing changes.

@@ -21,6 +21,17 @@ FindIntern helps students apply faster. It must never make them look bad in fron
 - Logged-in portals (Internshala, Naukri, LinkedIn) are never automated.
 - **LinkedIn profiles** come only from the student: the PDF they save with LinkedIn's own "Save to PDF", or text they paste. A LinkedIn URL is kept as a link and never fetched.
 
+## Contact data
+
+FindIntern helps students reach the people who hire, so it handles some personal data about people who aren't its users. Rules, in line with India's DPDP Act (purpose limitation, data minimisation, the right to erasure):
+
+- **Published only.** An address is shown only if the company published it for hiring: a job listing's apply email or description, or its own post in Hacker News' "Who is hiring?" thread. Each one links to where it was published.
+- **Never guessed or probed.** No name-pattern guessing (first.last@…), no SMTP "verification", no enrichment services, nothing from LinkedIn.
+- **Minimal.** Only the address, the company and the source link. Names and titles are stored only when a student adds a contact themselves, and those stay private to that student.
+- **Erasure.** Anyone can remove their address at `/contacts/optout` (confirmed by a link sent to that address). Only a hash is kept so it is never re-added, and students can't add it back.
+- **Retention.** Public contacts not seen again in a listing or post for a year are deleted.
+- **Use.** Students see contacts to write to them themselves, one at a time, from their own mailbox. FindIntern never sends bulk mail to them.
+
 ## Sources and their terms (checked 2026-11-03)
 
 | Source | Access | What FindIntern does |

@@ -24,6 +24,7 @@ export function SiteFooter() {
         <Link href="/paths" className="hover:text-zinc-900 dark:hover:text-white">What to learn</Link>
         <Link href="/check" className="hover:text-zinc-900 dark:hover:text-white">Is an offer real?</Link>
         <Link href="/privacy" className="hover:text-zinc-900 dark:hover:text-white">Privacy</Link>
+        <Link href="/contacts/optout" className="hover:text-zinc-900 dark:hover:text-white">Remove my email</Link>
         <a href={REPO_URL} className="hover:text-zinc-900 dark:hover:text-white">Source code</a>
         <a href={`${REPO_URL}/blob/main/SECURITY.md`} className="hover:text-zinc-900 dark:hover:text-white">Report a security issue</a>
       </div>
