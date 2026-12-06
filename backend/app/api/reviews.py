@@ -3,7 +3,7 @@
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import func, select
 
 from app.deps import AdminUser, OptionalUser, SessionDep, VerifiedUser
@@ -50,6 +50,7 @@ def _to_out(
 
 @router.get("", dependencies=[Depends(limit("reviews_list", per_ip=(300, 3600)))])
 async def list_reviews(
+    response: Response,
     session: SessionDep,
     viewer: OptionalUser,
     feature_area: Literal[
@@ -127,6 +128,9 @@ async def list_reviews(
                 )
             )
         )
+
+    if viewer is None:
+        response.headers["Cache-Control"] = "public, max-age=30"
 
     return ReviewSummaryOut(
         total=total_all,

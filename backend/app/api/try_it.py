@@ -6,6 +6,7 @@ Nothing is stored. The response carries the extracted profile so the browser can
 after signup (`POST /api/resumes/import`).
 """
 
+import asyncio
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -67,7 +68,7 @@ async def try_it(
     if file is not None and file.filename:
         data = await file.read(MAX_BYTES + 1)
         try:
-            pdf = read_pdf(data)
+            pdf = await asyncio.to_thread(read_pdf, data)
         except InvalidPDF as exc:
             raise HTTPException(422, str(exc)) from exc
         if pdf.scanned:
