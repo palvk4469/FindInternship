@@ -8,9 +8,10 @@ from pathlib import Path
 from app.db import SessionLocal
 from app.services.harvest import run_source
 from app.sources import SOURCES
+from app.sources.boards import board_jobs
 from app.sources.fetch import HttpFetcher, SourceError
 
-PROVIDERS = ("greenhouse", "lever", "ashby")
+PROVIDERS = ("greenhouse", "lever", "ashby", "smartrecruiters", "recruitee")
 _INDIA = re.compile(
     r"india|bengaluru|bangalore|mumbai|delhi|gurgaon|gurugram|noida|pune|hyderabad|chennai|"
     r"kolkata|ahmedabad|jaipur|kochi|indore|chandigarh|remote - in\b",
@@ -48,12 +49,13 @@ async def _discover(path: str) -> None:
                 data = await fetcher.get_json(source.board_url(token))  # type: ignore[attr-defined]
             except SourceError:
                 continue  # no such board on this provider
-            jobs = data if isinstance(data, list) else data.get("jobs", [])
             rows = [
-                (str(j.get("title") or j.get("text") or ""),
+                (str(j.get("title") or j.get("text") or j.get("name") or ""),
                  str(j.get("location") or j.get("categories") or ""))
-                for j in jobs if isinstance(j, dict)
+                for j in board_jobs(data) if isinstance(j, dict)
             ]  # fmt: skip
+            if not rows and provider == "smartrecruiters":
+                continue  # unknown companies return an empty list
             india = [r for r in rows if _INDIA.search(r[1])]
             student = [r for r in rows if _STUDENT.search(r[0])]
             both = [r for r in india if _STUDENT.search(r[0])]

@@ -9,6 +9,7 @@ from app.ratelimit import limit
 from app.schemas.auth import Message
 from app.schemas.jobs import BoardIn, BoardOut, BoardUpdate, SourceOut, SourceUpdate
 from app.sources import BOARD_PROVIDERS, SOURCES
+from app.sources.boards import board_company, board_jobs
 from app.sources.fetch import HttpFetcher, SourceError
 from app.workers.queue import enqueue
 
@@ -115,10 +116,14 @@ async def add_board(body: BoardIn, user: AdminUser, session: SessionDep) -> Boar
         raise HTTPException(
             422, f"Couldn't find a {body.provider.title()} board called “{body.token}”."
         ) from None
-    jobs = data if isinstance(data, list) else data.get("jobs", [])
-    company = body.company.strip()
-    if not company and jobs and isinstance(jobs[0], dict):
-        company = jobs[0].get("company_name", "")
+    jobs = board_jobs(data)
+    if body.provider == "smartrecruiters" and not jobs:
+        # SmartRecruiters answers an unknown company with an empty list instead of a 404.
+        raise HTTPException(
+            422, f"SmartRecruiters has no open jobs for “{body.token}”. Use the name in "
+            "jobs.smartrecruiters.com/<name>, which is case-sensitive."
+        )  # fmt: skip
+    company = body.company.strip() or board_company(jobs)
     board = CompanyBoard(
         provider=body.provider, token=body.token, company=company or body.token,
         job_count=len(jobs),

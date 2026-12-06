@@ -4,7 +4,7 @@
 
 FindIntern is an open-source, self-hostable assistant for students. You set your preferences once and upload the resumes you already have. FindIntern then:
 
-1. **Finds** internships and jobs on Internshala, Careerlift and company career boards (Greenhouse, Lever, Ashby), merging the same opening listed on several sites.
+1. **Finds** internships and jobs on Internshala, Careerlift and company career boards (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee), merging the same opening listed on several sites. Students can suggest companies to add.
 2. **Matches** each one to you, skipping wrong-location, unpaid, wrong-batch, senior or scammy listings and telling you why, and scores the rest with reasons ("Built REST APIs with FastAPI" / "No Docker experience").
 3. **Tailors** your resume and cover letter for each job using **only facts you've confirmed**. A guard reverts anything the AI invents (new numbers, tools or skills) and shows you what it changed.
 4. **Applies** where it can do so safely:

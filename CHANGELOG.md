@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - The landing page, README and page descriptions no longer say "autopilot" or "without the copy-paste". They promise what's true: the right internships, a clear note of how much work each is to apply for, and a minute or two to apply, with a plain answer about accounts on company sites.
 
 ### Added
+- SmartRecruiters and Recruitee company boards through their public APIs. SmartRecruiters keeps internships and entry-level roles only, and reads descriptions just for new postings. 16 more company boards with jobs in India (Paytm, Freshworks, Experian, Bosch, MongoDB, Okta, Zscaler, Tower Research, OpenAI and others). `discover-boards` tries the new providers too.
+- Students can suggest companies to track from the Following page; admins see them on Sources, most requested first, with any careers link given.
 - Instant job alerts: follow a company from any job, or save a search, and FindIntern tells you as soon as it finds a new job that fits, along with strong new matches. Alerts are grouped, at most one every 30 minutes and 6 a day, never repeat a job, and can be turned off in Settings. A new Following page lists what you follow.
 - Optional Telegram alerts: set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME`, and students connect their account from Settings with one tap. The worker polls the bot, so no public webhook is needed. Sending /stop disconnects.
 - "New since your last visit": the Jobs page marks jobs found since you last looked and can show only those, and the Dashboard says how many there are. The Jobs page can also list one company's jobs.
@@ -58,5 +60,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Stricter production checks and container settings, a full Content-Security-Policy, narrower cross-origin rules, no OpenAPI schema in production, an open-redirect fix on login, pinned Python dependencies, and rate limits on password change and account deletion.
 
 ### Fixed
+- Very large company boards that take more than one run to read now show their job count on the Sources page.
+- Dates like "2026-12-03 13:26:40 UTC" are read correctly.
 - Re-running a harvest, match refresh or form read within an hour silently did nothing (the job queue kept finished job ids). A form whose read was interrupted no longer stays "preparing" forever.
 - PDF work no longer blocks other API requests. Account export now includes applications, matches, remembered answers and tokens.

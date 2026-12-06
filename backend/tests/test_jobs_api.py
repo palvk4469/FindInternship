@@ -45,6 +45,8 @@ async def test_sources_and_admin_rules(
         "greenhouse",
         "lever",
         "ashby",
+        "smartrecruiters",
+        "recruitee",
         "careerlift",
         "internshala",
     }

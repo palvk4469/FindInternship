@@ -37,3 +37,18 @@ class AlertLog(Base):
         ForeignKey("jobs.id", ondelete="CASCADE"), primary_key=True
     )
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class BoardSuggestion(UUIDPk, Base):
+    """A company a student would like FindIntern to track. Admins review them on Sources."""
+
+    __tablename__ = "board_suggestions"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    company: Mapped[str] = mapped_column(String(200))
+    company_norm: Mapped[str] = mapped_column(String(200), index=True)
+    url: Mapped[str] = mapped_column(String(500), default="")  # their careers page, if known
+    status: Mapped[str] = mapped_column(String(20), default="new")  # new | added | dismissed
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

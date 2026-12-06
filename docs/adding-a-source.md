@@ -4,7 +4,7 @@ A source is one module in `backend/app/sources/` that turns a job platform into 
 
 ## 1. Pick the most official access path
 
-1. **Public API** meant for redistribution (Greenhouse, Lever, Ashby).
+1. **Public API** meant for redistribution (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee). For a company-board provider, set `uses_boards = True`, give it a `board_url(token)`, add it to `BoardIn.provider`, and use `iter_boards` (one request per board) or, for paged APIs, your own loop like `smartrecruiters.py`.
 2. **Public listing pages** that robots.txt allows, preferring structured data (`application/ld+json` `JobPosting`, embedded framework payloads) over CSS selectors.
 3. Never pages behind a login, and never anything robots.txt or the site's terms forbid. Read the terms: Remotive, for example, forbids showing its jobs behind a sign-up, so FindIntern doesn't include it.
 

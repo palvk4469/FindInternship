@@ -1,0 +1,136 @@
+{
+ "offset": 0,
+ "limit": 100,
+ "totalFound": 3,
+ "content": [
+  {
+   "id": "744000000000001",
+   "name": "Software Engineering Intern",
+   "uuid": "00000000-0000-0000-0000-000000000001",
+   "refNumber": "REF-0001",
+   "company": {
+    "identifier": "ExampleCorp",
+    "name": "Example Corp"
+   },
+   "releasedDate": "2026-12-01T09:00:00.000Z",
+   "location": {
+    "city": "Bengaluru",
+    "country": "in",
+    "remote": false,
+    "hybrid": false,
+    "fullLocation": "Bengaluru, Karnataka, India"
+   },
+   "industry": {
+    "id": "it_and_services",
+    "label": "Information Technology And Services"
+   },
+   "department": {},
+   "function": {
+    "id": "engineering",
+    "label": "Engineering"
+   },
+   "typeOfEmployment": {
+    "id": "intern",
+    "label": "Intern"
+   },
+   "experienceLevel": {
+    "id": "internship",
+    "label": "Internship"
+   },
+   "customField": [],
+   "visibility": "PUBLIC",
+   "ref": "https://api.smartrecruiters.com/v1/companies/ExampleCorp/postings/744000000000001",
+   "language": {
+    "code": "en",
+    "label": "English",
+    "labelNative": "English (US)"
+   }
+  },
+  {
+   "id": "744000000000002",
+   "name": "Associate Data Analyst",
+   "uuid": "00000000-0000-0000-0000-000000000002",
+   "refNumber": "REF-0002",
+   "company": {
+    "identifier": "ExampleCorp",
+    "name": "Example Corp"
+   },
+   "releasedDate": "2026-12-01T09:00:00.000Z",
+   "location": {
+    "city": "Pune",
+    "country": "in",
+    "remote": false,
+    "hybrid": true,
+    "fullLocation": "Pune, Maharashtra, India"
+   },
+   "industry": {
+    "id": "it_and_services",
+    "label": "Information Technology And Services"
+   },
+   "department": {},
+   "function": {
+    "id": "engineering",
+    "label": "Engineering"
+   },
+   "typeOfEmployment": {
+    "id": "full-time",
+    "label": "Full-time"
+   },
+   "experienceLevel": {
+    "id": "entry_level",
+    "label": "Entry Level"
+   },
+   "customField": [],
+   "visibility": "PUBLIC",
+   "ref": "https://api.smartrecruiters.com/v1/companies/ExampleCorp/postings/744000000000002",
+   "language": {
+    "code": "en",
+    "label": "English",
+    "labelNative": "English (US)"
+   }
+  },
+  {
+   "id": "744000000000003",
+   "name": "Principal Architect",
+   "uuid": "00000000-0000-0000-0000-000000000003",
+   "refNumber": "REF-0003",
+   "company": {
+    "identifier": "ExampleCorp",
+    "name": "Example Corp"
+   },
+   "releasedDate": "2026-12-01T09:00:00.000Z",
+   "location": {
+    "city": "Austin",
+    "country": "us",
+    "remote": false,
+    "hybrid": false,
+    "fullLocation": "Austin, TX, United States"
+   },
+   "industry": {
+    "id": "it_and_services",
+    "label": "Information Technology And Services"
+   },
+   "department": {},
+   "function": {
+    "id": "engineering",
+    "label": "Engineering"
+   },
+   "typeOfEmployment": {
+    "id": "full-time",
+    "label": "Full-time"
+   },
+   "experienceLevel": {
+    "id": "mid_senior_level",
+    "label": "Mid Senior Level"
+   },
+   "customField": [],
+   "visibility": "PUBLIC",
+   "ref": "https://api.smartrecruiters.com/v1/companies/ExampleCorp/postings/744000000000003",
+   "language": {
+    "code": "en",
+    "label": "English",
+    "labelNative": "English (US)"
+   }
+  }
+ ]
+}

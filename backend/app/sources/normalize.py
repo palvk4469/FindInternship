@@ -160,7 +160,9 @@ def parse_datetime(value: str | int | float | None) -> datetime | None:
     if isinstance(value, int | float):  # epoch milliseconds (Lever)
         return datetime.fromtimestamp(value / 1000, tz=UTC)
     try:
-        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        # "…Z" (ISO) and "2026-12-03 13:26:40 UTC" (Recruitee) both mean UTC.
+        text = str(value).strip().removesuffix(" UTC").replace("Z", "+00:00")
+        dt = datetime.fromisoformat(text)
     except ValueError:
         return None
     return dt if dt.tzinfo else dt.replace(tzinfo=UTC)

@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Building2,
+  Check,
   ExternalLink,
+  Lightbulb,
+  X,
   Plus,
   Power,
   RefreshCw,
@@ -14,7 +17,15 @@ import { Alert, Badge, Button, Card, Input, Select, Skeleton, useAction } from "
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { timeAgo } from "@/lib/format";
-import type { CompanyBoard, Message, Source } from "@/lib/types";
+import type { CompanyBoard, Message, Source, Suggestion } from "@/lib/types";
+
+const TOKEN_HINTS: Record<CompanyBoard["provider"], string> = {
+  greenhouse: "boards.greenhouse.io/stripe → stripe",
+  lever: "jobs.lever.co/cred → cred",
+  ashby: "jobs.ashbyhq.com/linear → linear",
+  smartrecruiters: "jobs.smartrecruiters.com/Freshworks → Freshworks (case-sensitive)",
+  recruitee: "acme.recruitee.com → acme",
+};
 
 const STATUS_TONE: Record<string, "success" | "warning" | "error" | "neutral"> = {
   ok: "success",
@@ -29,6 +40,7 @@ export default function SourcesPage() {
   const admin = !!user?.is_admin;
   const [sources, setSources] = useState<Source[]>([]);
   const [boards, setBoards] = useState<CompanyBoard[]>([]);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [provider, setProvider] = useState<CompanyBoard["provider"]>("greenhouse");
   const [token, setToken] = useState("");
@@ -38,7 +50,8 @@ export default function SourcesPage() {
     const [s, b] = await Promise.all([api<Source[]>("/sources"), api<CompanyBoard[]>("/boards")]);
     setSources(s);
     setBoards(b);
-  }, []);
+    if (admin) setSuggestions(await api<Suggestion[]>("/suggestions"));
+  }, [admin]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -165,7 +178,7 @@ export default function SourcesPage() {
       {/* Company Career Boards */}
       <Card
         title="Company career boards"
-        description="Company job boards on Greenhouse, Lever and Ashby, read through their public APIs. For example, jobs.lever.co/cred has the token “cred”."
+        description="Company job boards on Greenhouse, Lever, Ashby, SmartRecruiters and Recruitee, read through their public APIs. The token is the company's name in its job board address."
         icon={<Building2 className="size-5 text-zinc-500" />}
       >
         <div className="flex flex-col gap-5">
@@ -196,6 +209,8 @@ export default function SourcesPage() {
                   <option value="greenhouse">Greenhouse</option>
                   <option value="lever">Lever</option>
                   <option value="ashby">Ashby</option>
+                  <option value="smartrecruiters">SmartRecruiters</option>
+                  <option value="recruitee">Recruitee</option>
                 </Select>
               </div>
               <div className="flex-1 min-w-48">
@@ -205,6 +220,7 @@ export default function SourcesPage() {
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
                   placeholder="e.g. cred"
+                  hint={TOKEN_HINTS[provider]}
                 />
               </div>
               <Button type="submit" loading={add.pending} icon={<Plus className="size-4" />}>
@@ -272,6 +288,58 @@ export default function SourcesPage() {
           )}
         </div>
       </Card>
+
+      {admin && suggestions.length > 0 && (
+        <Card
+          title="Companies students asked for"
+          description="Suggestions from the Following page, most requested first. Find the company's job board, add it above, then mark it added."
+          icon={<Lightbulb className="size-5 text-zinc-500" />}
+        >
+          <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200/80 bg-white text-xs dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/40">
+            {suggestions.map((s) => (
+              <li key={s.id} className={`flex flex-wrap items-center gap-3 p-3.5 ${s.status === "new" ? "" : "opacity-50"}`}>
+                <div className="min-w-0 flex-1">
+                  <span className="font-semibold text-zinc-900 dark:text-white">{s.company}</span>
+                  <p className="text-[11px] text-zinc-400">
+                    {s.votes} {s.votes === 1 ? "student" : "students"} · {timeAgo(s.created_at)}
+                    {s.url && (
+                      <>
+                        {" · "}
+                        <a href={s.url} target="_blank" rel="noreferrer" className="underline">
+                          careers page
+                        </a>
+                      </>
+                    )}
+                  </p>
+                </div>
+                {s.tracked && <Badge tone="success">Already tracked</Badge>}
+                {s.status !== "new" ? (
+                  <Badge tone="neutral">{s.status === "added" ? "Added" : "Dismissed"}</Badge>
+                ) : (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon={<Check className="size-3.5" />}
+                      onClick={() => act(() => api(`/suggestions/${s.id}`, { method: "PATCH", json: { status: "added" } }), `Marked ${s.company} as added.`)}
+                    >
+                      Added
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon={<X className="size-3.5" />}
+                      onClick={() => act(() => api(`/suggestions/${s.id}`, { method: "PATCH", json: { status: "dismissed" } }), `Dismissed ${s.company}.`)}
+                    >
+                      Dismiss
+                    </Button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </div>
   );
 }
