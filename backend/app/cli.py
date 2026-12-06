@@ -1,23 +1,14 @@
-"""Developer commands: `harvest <source>|all` and `discover-boards <tokens.txt>`."""
+"""Developer commands: `harvest <source>|all` and `discover-boards <file> [--save]`."""
 
 import asyncio
-import re
 import sys
 from pathlib import Path
 
 from app.db import SessionLocal
+from app.services import discovery
 from app.services.harvest import run_source
 from app.sources import SOURCES
-from app.sources.boards import board_jobs
 from app.sources.fetch import HttpFetcher, SourceError
-
-PROVIDERS = ("greenhouse", "lever", "ashby", "smartrecruiters", "recruitee")
-_INDIA = re.compile(
-    r"india|bengaluru|bangalore|mumbai|delhi|gurgaon|gurugram|noida|pune|hyderabad|chennai|"
-    r"kolkata|ahmedabad|jaipur|kochi|indore|chandigarh|remote - in\b",
-    re.I,
-)
-_STUDENT = re.compile(r"\b(intern|internship|trainee|apprentice|graduate|new grad|fresher)\b", re.I)
 
 
 async def _harvest(names: list[str]) -> None:
@@ -30,44 +21,43 @@ async def _harvest(names: list[str]) -> None:
         )
 
 
-async def _discover(path: str) -> None:
+async def _discover(path: str, save: bool) -> None:
     """Try candidate company boards and report what each lists, so good ones can be added.
-    Lines are `provider:token` or just `token` (tried on every provider)."""
+    Lines are `provider:token`, a careers link, or just a name (tried on every provider).
+    With --save, boards that list jobs go to the admin's suggestion queue."""
     lines = [ln.strip() for ln in (await asyncio.to_thread(Path(path).read_text)).splitlines()]
     pairs: list[tuple[str, str]] = []
     for line in filter(lambda ln: ln and not ln.startswith("#"), lines):
-        if ":" in line:
+        hit = discovery.detect(line)
+        if hit and hit[0] in discovery.UNSUPPORTED:
+            print(f"skipped {line}: {discovery.UNSUPPORTED[hit[0]]}")
+        elif hit:
+            pairs.append(hit)
+        elif ":" in line:
             provider, _, token = line.partition(":")
             pairs.append((provider.strip(), token.strip()))
         else:
-            pairs += [(provider, line) for provider in PROVIDERS]
-    print(f"{'provider':11}{'token':34}{'jobs':>6}{'india':>7}{'student':>9}{'india+student':>15}")
-    async with HttpFetcher(max_retries=0) as fetcher:
+            pairs += [(p, line) for p in discovery.PROVIDERS]
+    print(f"{'provider':16}{'token':44}{'jobs':>6}{'india':>7}{'student':>9}")
+    found: list[discovery.Found] = []
+    async with HttpFetcher(max_retries=0, min_interval=1.5) as fetcher:
         for provider, token in pairs:
-            source = SOURCES[provider]
             try:
-                data = await fetcher.get_json(source.board_url(token))  # type: ignore[attr-defined]
+                f = await discovery.probe(fetcher, provider, token)
             except SourceError:
                 continue  # no such board on this provider
-            rows = [
-                (str(j.get("title") or j.get("text") or j.get("name") or ""),
-                 str(j.get("location") or j.get("categories") or ""))
-                for j in board_jobs(data) if isinstance(j, dict)
-            ]  # fmt: skip
-            if not rows and provider == "smartrecruiters":
-                continue  # unknown companies return an empty list
-            india = [r for r in rows if _INDIA.search(r[1])]
-            student = [r for r in rows if _STUDENT.search(r[0])]
-            both = [r for r in india if _STUDENT.search(r[0])]
-            print(
-                f"{provider:11}{token:34}{len(rows):>6}{len(india):>7}{len(student):>9}{len(both):>15}"
-            )
+            found.append(f)
+            print(f"{provider:16}{token:44}{f.job_count:>6}{f.india_count:>7}{f.student_count:>9}")
+    if save:
+        async with SessionLocal() as session:
+            n = await discovery.save_found(session, [f for f in found if f.job_count])
+        print(f"Queued {n} new boards for review on the Sources page.")
 
 
 def main() -> None:
     args = sys.argv[1:]
-    if len(args) == 2 and args[0] == "discover-boards":
-        asyncio.run(_discover(args[1]))
+    if len(args) in (2, 3) and args[0] == "discover-boards" and args[2:] in ([], ["--save"]):
+        asyncio.run(_discover(args[1], save=args[2:] == ["--save"]))
         return
     if len(args) != 2 or args[0] != "harvest" or (args[1] != "all" and args[1] not in SOURCES):
         print(f"usage: python -m app.cli harvest <{'|'.join(SOURCES)}|all>")

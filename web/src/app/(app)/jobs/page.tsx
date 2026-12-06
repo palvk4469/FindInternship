@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Bell, BellRing, BookmarkPlus, ChevronDown, ChevronUp, ExternalLink, Search, Send, Sparkle } from "lucide-react";
+import { AlertTriangle, Bell, BellRing, BookmarkPlus, ChevronDown, ChevronUp, ExternalLink, Search, Send, Sparkle, Handshake } from "lucide-react";
 
 import { EffortBadge } from "@/components/features/effort-badge";
 import { SignalChip } from "@/components/features/signal-chip";
@@ -133,6 +133,12 @@ function JobCard({
           className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
         >
           <Send className="size-3.5" /> Reach out
+        </Link>
+        <Link
+          href={`/referrals/new?job=${job.id}`}
+          className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+        >
+          <Handshake className="size-3.5" /> Ask for a referral
         </Link>
         <button
           onClick={toggle}

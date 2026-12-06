@@ -47,8 +47,10 @@ async def _clean_tables() -> AsyncIterator[None]:
 @pytest.fixture(autouse=True)
 def _fresh_rate_limits() -> None:
     from app import ratelimit
+    from app.services.llm import quota
 
     ratelimit.reset_for_tests()
+    quota.reset_for_tests()
 
 
 @pytest.fixture(autouse=True)
@@ -67,14 +69,16 @@ def enqueued(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple[object, .
         calls.append((function, args))
 
     import app.api.applications
+    import app.api.coding
     import app.api.matches
     import app.api.profile
     import app.api.sources
+    import app.api.suggestions
     import app.services.applying.auto
 
     for module in (
         app.api.sources, app.api.matches, app.api.profile, app.api.applications,
-        app.services.applying.auto,
+        app.api.suggestions, app.api.coding, app.services.applying.auto,
     ):  # fmt: skip
         monkeypatch.setattr(module, "enqueue", fake_enqueue)
     return calls

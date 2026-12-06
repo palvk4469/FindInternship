@@ -63,6 +63,8 @@ class MatchStatus(BaseModel):
     counts: dict[str, int]
     facts_confirmed: bool
     llm_available: bool
+    shared_ai_exhausted: bool = False
+    using_own_key: bool = False
 
 
 class FeedbackUpdate(BaseModel):

@@ -17,8 +17,17 @@ Fills the answers FindIntern prepared, plus your tailored resume, into the appli
 4. Check everything, answer the orange ones, and press the form's **Submit**.
 5. Click **I submitted it** so FindIntern records the application.
 
+## Save your LeetCode stats
+
+LeetCode has no public API, so FindIntern doesn't fetch it from the server. Instead:
+
+1. Open leetcode.com and make sure you're signed in.
+2. Click the FindIntern icon → **Save my LeetCode stats**.
+
+The extension asks LeetCode for your own solved counts, topics, contest rating and calendar, using your sign-in, and sends them to your FindIntern server. They appear on the **Practice** page, marked as verified because only you can be signed in as you. Press it again whenever you want them refreshed.
+
 ## Privacy
 
 - The token is stored in the extension's local storage and sent only to your FindIntern address. Revoke it any time in Settings.
-- The extension reads the page only when you click **Fill this form**, and only on the tab you're on.
+- The extension reads the page only when you click **Fill this form** or **Save my LeetCode stats**, and only on the tab you're on. On LeetCode it reads only your own stats.
 - `extract_form.js` is the same field reader the FindIntern server uses (the tests keep the two identical).

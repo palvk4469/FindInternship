@@ -25,7 +25,7 @@ from app.netguard import TargetRefused, check_personal_smtp
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
 from app.services.applying.state import transition
-from app.services.llm import get_llm
+from app.services.llm import for_user, get_llm
 from app.services.mail.sender import personal_smtp
 from app.services.resume.render import render_pdf
 from app.services.resume.tailor import facts_hash, tailor
@@ -82,7 +82,8 @@ async def ensure_tailored(session: AsyncSession, user: User, job: Job) -> Tailor
     )
     if row is not None and row.facts_hash == facts_hash(facts) and row.pdf_path:
         return row
-    result = await tailor(facts, profile, job, get_llm(await session.get(UserSettings, user.id)))
+    llm = for_user(get_llm(await session.get(UserSettings, user.id)), user.id)
+    result = await tailor(facts, profile, job, llm)
     pdf = await render_pdf(profile, facts, result.content)
     path = save_bytes(user.id, "tailored", f"{job.id}.pdf", pdf)
     if row is None:

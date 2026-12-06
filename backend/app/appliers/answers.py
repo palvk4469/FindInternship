@@ -364,8 +364,3 @@ def apply_ai(plan: list[PlanItem], answers: dict[str, str]) -> None:
         if item.key in answers:
             item.value, item.source, item.status = answers[item.key], "ai", "review"
             item.note = "Drafted from your profile. Check it before submitting."
-
-
-def is_complete(plan: list[PlanItem] | list[dict[str, Any]]) -> bool:
-    items = [i if isinstance(i, dict) else i.to_dict() for i in plan]
-    return all(i["status"] != "needs_answer" for i in items)

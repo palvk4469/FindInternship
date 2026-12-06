@@ -8,7 +8,7 @@
 // It is not a browser renderer: no shadows, conic gradients, masks, rotation or
 // ::before/::after. An image from another origin is requested again with CORS; if its
 // server does not allow that it is left out, because a canvas such an image has touched
-// can never become a WebGL texture. Used by `material="clear"` glass, by GlassBadge and,
+// can never become a WebGL texture. Used by `material="clear"` glass and,
 // through `drawAround`, for what every rim mirrors of the page around it.
 //
 // COPY THIS FILE VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass

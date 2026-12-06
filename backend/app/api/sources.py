@@ -1,6 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from app.deps import AdminUser, SessionDep, VerifiedUser
@@ -8,8 +9,8 @@ from app.models import CompanyBoard, HarvestRun, Job, SourceState
 from app.ratelimit import limit
 from app.schemas.auth import Message
 from app.schemas.jobs import BoardIn, BoardOut, BoardUpdate, SourceOut, SourceUpdate
+from app.services import discovery
 from app.sources import BOARD_PROVIDERS, SOURCES
-from app.sources.boards import board_company, board_jobs
 from app.sources.fetch import HttpFetcher, SourceError
 from app.workers.queue import enqueue
 
@@ -107,31 +108,40 @@ async def add_board(body: BoardIn, user: AdminUser, session: SessionDep) -> Boar
     )
     if existing:
         raise HTTPException(409, "That board is already added.")
-    source = SOURCES[body.provider]
-    url = source.board_url(body.token)  # type: ignore[attr-defined]
     try:
         async with HttpFetcher(max_retries=1) as fetcher:
-            data = await fetcher.get_json(url)
+            found = await discovery.probe(fetcher, body.provider, body.token)
     except SourceError:
+        hint = (
+            " Use the name in jobs.smartrecruiters.com/<name>, which is case-sensitive."
+            if body.provider == "smartrecruiters"
+            else ""
+        )
         raise HTTPException(
-            422, f"Couldn't find a {body.provider.title()} board called “{body.token}”."
+            422, f"Couldn't find a {body.provider.title()} board called “{body.token}”.{hint}"
         ) from None
-    jobs = board_jobs(data)
-    if body.provider == "smartrecruiters" and not jobs:
-        # SmartRecruiters answers an unknown company with an empty list instead of a 404.
-        raise HTTPException(
-            422, f"SmartRecruiters has no open jobs for “{body.token}”. Use the name in "
-            "jobs.smartrecruiters.com/<name>, which is case-sensitive."
-        )  # fmt: skip
-    company = body.company.strip() or board_company(jobs)
-    board = CompanyBoard(
-        provider=body.provider, token=body.token, company=company or body.token,
-        job_count=len(jobs),
-    )  # fmt: skip
-    session.add(board)
+    company = body.company.strip() or found.company
+    board = await discovery.track(session, body.provider, body.token, company, found.job_count)
     await session.commit()
     await enqueue("harvest_source", body.provider)
     return BoardOut.model_validate(board)
+
+
+class DetectOut(BaseModel):
+    provider: str
+    token: str
+
+
+@router.get("/boards/detect")
+async def detect_board(url: str, user: AdminUser) -> DetectOut:
+    """Which provider and board a careers link points at, to fill in the add-board form."""
+    hit = discovery.detect(url[:1000])
+    if hit is not None and hit[0] in discovery.UNSUPPORTED:
+        raise HTTPException(422, discovery.UNSUPPORTED[hit[0]])
+    if hit is None:
+        raise HTTPException(422, "That link isn't a Greenhouse, Lever, Ashby, SmartRecruiters "
+                                 "or Recruitee board.")  # fmt: skip
+    return DetectOut(provider=hit[0], token=hit[1])
 
 
 @router.patch("/boards/{board_id}")

@@ -12,12 +12,14 @@ from sqlalchemy import select
 from app.api.admin import HEARTBEAT_KEY
 from app.config import get_settings
 from app.db import SessionLocal
-from app.models import HarvestRun, Preferences, SourceState, User, UserSettings
-from app.services import copilot, replies, telegram
+from app.models import CodingProfile, HarvestRun, Preferences, SourceState, User, UserSettings
+from app.services import copilot, discovery, replies, telegram
 from app.services.alerts import send_alerts
 from app.services.applying.auto import auto_apply
 from app.services.applying.digest import send_due_digests
 from app.services.applying.dispatch import dispatch_due
+from app.services.coding import codeforces
+from app.services.coding import sync as coding_sync
 from app.services.contacts import collect as collect_contacts
 from app.services.harvest import is_due, run_source
 from app.services.llm import get_matching_llm
@@ -112,6 +114,36 @@ async def mail_sync(ctx: dict[str, Any]) -> int:
         return await replies.sync_all(session, datetime.now(UTC))
 
 
+async def check_suggestion(ctx: dict[str, Any], suggestion_id: str) -> str:
+    """Look for the public job board of a company a student suggested."""
+    async with SessionLocal() as session:
+        await discovery.check_suggestion(session, uuid.UUID(suggestion_id))
+    return "checked"
+
+
+async def mine_boards(ctx: dict[str, Any]) -> int:
+    """Daily: queue company boards that stored listings link to but nobody tracks yet."""
+    async with SessionLocal() as session:
+        return await discovery.mine_boards(session)
+
+
+async def sync_coding_profile(ctx: dict[str, Any], profile_id: str) -> str:
+    """Read one coding profile now (a student linked it or pressed Sync)."""
+    async with SessionLocal() as session:
+        profile = await session.get(CodingProfile, uuid.UUID(profile_id))
+        if profile is None:
+            return "gone"
+        async with HttpFetcher(min_interval=codeforces.MIN_INTERVAL) as fetcher:
+            await coding_sync.sync_profile(session, profile, fetcher, datetime.now(UTC))
+        return profile.sync_error or "ok"
+
+
+async def coding_due(ctx: dict[str, Any]) -> int:
+    """Hourly: coding profiles not read in the last 20 hours."""
+    async with SessionLocal() as session:
+        return await coding_sync.sync_due(session, datetime.now(UTC))
+
+
 async def daily_picks(ctx: dict[str, Any]) -> int:
     """Hourly: Telegram picks for students whose chosen hour has come."""
     async with SessionLocal() as session:
@@ -188,7 +220,8 @@ class WorkerSettings:
     functions = [
         harvest_source, harvest_due, match_user, match_all, dispatch, digests,
         analyze_application, cleanup, telegram_poll, program_reminders, signals_due,
-        outreach_followups, mail_sync, daily_picks,
+        outreach_followups, mail_sync, daily_picks, check_suggestion, mine_boards,
+        sync_coding_profile, coding_due,
     ]  # fmt: skip
     cron_jobs = [
         cron(harvest_due, minute=7, run_at_startup=True),
@@ -202,6 +235,8 @@ class WorkerSettings:
         cron(mail_sync, minute=set(range(3, 60, 10))),
         cron(daily_picks, minute=5),
         cron(cleanup, hour=3, minute=40),
+        cron(mine_boards, hour=4, minute=17),
+        cron(coding_due, minute=27),
     ]
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     job_timeout = 1800

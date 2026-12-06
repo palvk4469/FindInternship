@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "FindIntern Autofill",
-  "version": "0.1.0",
-  "description": "Fills your FindIntern-prepared answers and resume into job application forms. You review and press Submit.",
+  "version": "0.2.0",
+  "description": "Fills your FindIntern-prepared answers and resume into job application forms (you review and press Submit), and saves your own LeetCode stats to FindIntern.",
   "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": [
     "https://jobs.lever.co/*",

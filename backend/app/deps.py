@@ -80,7 +80,7 @@ async def _verified_user(user: Annotated[User, Depends(_current_user)]) -> User:
 
 async def _admin_user(user: Annotated[User, Depends(_verified_user)]) -> User:
     if not user.is_admin:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only an admin can change this.")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This is only available to admins.")
     return user
 
 

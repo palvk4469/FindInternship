@@ -31,7 +31,7 @@ from app.schemas.matching import (
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
 from app.schemas.tailoring import CoverLetterUpdate, GuardIssue, TailoredContent, TailoredOut
-from app.services.llm import get_llm
+from app.services.llm import for_user, get_llm, shared_ai_status
 from app.services.matching.effort import effort_rank_sql
 from app.services.matching.filters import REASONS
 from app.services.matching.visibility import visible_clause
@@ -69,12 +69,16 @@ async def match_status(user: VerifiedUser, session: SessionDep) -> MatchStatus:
         ).all()
     )
     profile = await session.get(Profile, user.id)
+    settings_row = await session.get(UserSettings, user.id)
+    _, _, exhausted, own_key = await shared_ai_status(settings_row, user.id)
     return MatchStatus(
         last_run=MatchRunOut.model_validate(run) if run else None,
         reasons=REASONS,
         counts=counts,
         facts_confirmed=bool(profile and profile.facts_confirmed_at),
-        llm_available=get_llm(await session.get(UserSettings, user.id)) is not None,
+        llm_available=for_user(get_llm(settings_row), user.id) is not None,
+        shared_ai_exhausted=exhausted,
+        using_own_key=own_key,
     )
 
 
@@ -295,7 +299,7 @@ async def tailor_match(match_id: uuid.UUID, user: VerifiedUser, session: Session
     job = await session.get(Job, match.job_id)
     assert job is not None
     profile, facts = await _facts_profile(session, user.id)
-    llm = get_llm(await session.get(UserSettings, user.id))
+    llm = for_user(get_llm(await session.get(UserSettings, user.id)), user.id)
     result = await tailor(facts, profile, job, llm)
     try:
         pdf = await render_pdf(profile, facts, result.content)

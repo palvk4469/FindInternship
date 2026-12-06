@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import {
+  Code2,
   ArrowLeft,
   BookOpen,
   Check,
@@ -247,6 +248,25 @@ function PrepContent() {
                 ))}
               </ul>
             </Card>
+
+            {pack.coding_topics?.length > 0 && (
+              <Card title="Coding round" description="If there's a coding test, these are your least-practised topics." icon={<Code2 className="size-5 text-teal-500" />}>
+                <ul className="flex flex-col gap-3 text-sm">
+                  {pack.coding_topics.map((t) => (
+                    <li key={t.key}>
+                      <span className="font-medium text-label">{t.label}</span>{" "}
+                      <span className="text-xs text-label-2">({t.solved} solved)</span>
+                      <div className="mt-1 flex flex-wrap gap-x-3 text-xs">
+                        {t.links.map((l) => (
+                          <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="text-tint hover:underline">{l.label}</a>
+                        ))}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <Link href="/practice" className="mt-3 inline-block text-xs font-medium text-tint hover:underline">Open Practice</Link>
+              </Card>
+            )}
           </div>
         </>
       )}

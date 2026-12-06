@@ -118,6 +118,10 @@ export type Settings = {
   llm_key_set: boolean;
   llm_server_default: string;
   llm_available: boolean;
+  shared_ai_limit: number;
+  shared_ai_used: number;
+  shared_ai_exhausted: boolean;
+  using_own_key: boolean;
   smtp_host: string;
   smtp_port: number;
   smtp_username: string;
@@ -192,6 +196,8 @@ export type PrepPack = {
   stories: PrepStory[];
   questions: PrepQuestion[];
   ask_them: string[];
+  /** The student's least-practised core topics, when they linked a coding profile. */
+  coding_topics: { key: string; label: string; solved: number; links: { label: string; url: string }[] }[];
 };
 
 export type Message = { message: string };
@@ -312,6 +318,15 @@ export type Suggestion = {
   status: "new" | "added" | "dismissed";
   votes: number;
   tracked: boolean;
+  /** "discovered": FindIntern found the board itself, in a listing's links. */
+  origin: "student" | "discovered";
+  provider: string;
+  token: string;
+  job_count: number;
+  india_count: number;
+  student_count: number;
+  checked_at: string | null;
+  check_error: string;
   created_at: string;
 };
 
@@ -357,6 +372,8 @@ export type MatchStatus = {
   counts: Record<string, number>;
   facts_confirmed: boolean;
   llm_available: boolean;
+  shared_ai_exhausted: boolean;
+  using_own_key: boolean;
 };
 
 export type TailoredBullet = { source_id: string; text: string };
@@ -461,4 +478,45 @@ export type ReviewSummary = {
   items: PlatformReview[];
   page: number;
   page_size: number;
+};
+
+export type SupportKind = "github_star" | "shared" | "contributed" | "tip";
+export type SupportChannel = "" | "github_sponsors" | "razorpay" | "buymeacoffee" | "stripe";
+export type SupportPurpose = "" | "general" | "hosting" | "ai_credits" | "domain";
+export type SupportMilestone =
+  | ""
+  | "Landed internship"
+  | "Landed full-time job"
+  | "Got interviews"
+  | "Saved hours";
+
+export type SupportAction = {
+  id: string;
+  supporter_name: string;
+  kind: SupportKind;
+  channel: SupportChannel;
+  purpose: SupportPurpose;
+  amount_inr: number | null;
+  milestone: SupportMilestone;
+  note: string;
+  is_mine: boolean;
+  created_at: string;
+};
+
+export type SupportSummary = {
+  channels: {
+    github_sponsors_url: string;
+    razorpay_url: string;
+    buymeacoffee_url: string;
+    stripe_url: string;
+    message: string;
+  };
+  counts: {
+    total_supporters: number;
+    stars_logged: number;
+    shares_logged: number;
+    tips_logged: number;
+  };
+  my_kinds: SupportKind[];
+  wall: SupportAction[];
 };

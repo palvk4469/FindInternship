@@ -7,9 +7,11 @@ import {
   BarChart3,
   Bell,
   Briefcase,
+  Code2,
   Compass,
   Database,
   Flame,
+  Heart,
   LayoutDashboard,
   LogOut,
   MoreHorizontal,
@@ -18,6 +20,7 @@ import {
   Settings,
   SlidersHorizontal,
   Sparkles,
+  Handshake,
   Star,
   UserCheck,
   X,
@@ -27,6 +30,7 @@ import { cx } from "@/components/ui";
 import { api } from "@/lib/api";
 import { APPLICATIONS_CHANGED } from "@/lib/applications";
 import { useAuth } from "@/lib/auth";
+import { REPO_URL } from "@/lib/site";
 import type { ApplicationPage } from "@/lib/types";
 
 type NavItem = {
@@ -45,6 +49,8 @@ const MAIN_NAV: NavItem[] = [
   { href: "/jobs", label: "Jobs", icon: Compass, tile: "bg-[#5ac8fa]" },
   { href: "/hiring-now", label: "Hiring now", icon: Flame, tile: "bg-[#ff9500]" },
   { href: "/outreach", label: "Outreach", icon: Send, tile: "bg-[#5856d6]" },
+  { href: "/referrals", label: "Referrals", icon: Handshake, tile: "bg-[#32ade6]" },
+  { href: "/practice", label: "Practice", icon: Code2, tile: "bg-[#00c7be]" },
   { href: "/outcomes", label: "Outcomes", icon: BarChart3, tile: "bg-[#ff2d55]" },
   { href: "/following", label: "Following", icon: Bell, tile: "bg-[#ff3b30]" },
 ];
@@ -54,6 +60,7 @@ const CANDIDATE_NAV: NavItem[] = [
   { href: "/preferences", label: "Preferences", icon: SlidersHorizontal, tile: "bg-[#8e8e93]" },
   { href: "/settings", label: "Settings", icon: Settings, tile: "bg-[#636366]" },
   { href: "/reviews", label: "Reviews", icon: Star, tile: "bg-[#ff9500]" },
+  { href: "/support", label: "Support", icon: Heart, tile: "bg-[#ff2d55]" },
 ];
 
 const ADMIN_NAV: NavItem[] = [
@@ -91,6 +98,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const [waiting, setWaiting] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [showStarCard, setShowStarCard] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem("fi_sidebar_star_done") !== "1") {
+        queueMicrotask(() => setShowStarCard(true));
+      }
+    } catch {
+      // Ignore storage errors.
+    }
+  }, []);
+
+  function dismissStarCard() {
+    setShowStarCard(false);
+    try {
+      window.localStorage.setItem("fi_sidebar_star_done", "1");
+    } catch {
+      // Ignore storage errors.
+    }
+  }
   // Like an iOS large title: the bar shows the page's name once its big heading scrolls away.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -195,6 +222,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {navGroup("Your setup", CANDIDATE_NAV)}
             {user?.is_admin && navGroup("Administration", ADMIN_NAV)}
           </div>
+          {showStarCard && (
+            <div className="mb-2.5 flex items-center justify-between gap-2 rounded-2xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs">
+              <a
+                href={REPO_URL}
+                target="_blank"
+                rel="noreferrer"
+                onClick={dismissStarCard}
+                className="flex min-w-0 flex-1 items-center gap-2 font-medium text-amber-800 hover:underline dark:text-amber-200"
+              >
+                <Star className="size-3.5 shrink-0 fill-amber-400 text-amber-400" />
+                <span className="truncate">Star us on GitHub</span>
+              </a>
+              <button
+                type="button"
+                onClick={dismissStarCard}
+                aria-label="Dismiss GitHub star prompt"
+                className="rounded-md p-0.5 text-amber-700/70 hover:text-amber-900 dark:text-amber-300/70 dark:hover:text-amber-100"
+              >
+                <X className="size-3" />
+              </button>
+            </div>
+          )}
           {account}
         </div>
       </aside>

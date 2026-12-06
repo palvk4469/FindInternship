@@ -5,10 +5,12 @@ import {
   Ban,
   Bell,
   Check,
+  Code2,
   Copy,
   FileText,
   Flame,
   GraduationCap,
+  Handshake,
   Mail,
   MessageSquareReply,
   MousePointerClick,
@@ -17,6 +19,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Star,
   Terminal,
 } from "lucide-react";
 
@@ -92,6 +95,18 @@ const FEATURES = [
     body: "Drafted from your real projects and the company's news, checked for clichés, sent from your own Gmail.",
   },
   {
+    icon: Handshake,
+    tile: "bg-sky-500",
+    title: "Warm referral asks",
+    body: "Paste a hiring or referral post, generate a concise Truth-Guarded ask, and track follow-ups from To ask to Referred.",
+  },
+  {
+    icon: Code2,
+    tile: "bg-teal-500",
+    title: "Coding prep tracker",
+    body: "Sync Codeforces, AtCoder and LeetCode stats into a yearly heatmap, spot weak DSA topics, and turn verified ratings into resume facts.",
+  },
+  {
     icon: MessageSquareReply,
     tile: "bg-emerald-500",
     title: "Follow-ups and replies",
@@ -102,7 +117,6 @@ const FEATURES = [
     tile: "bg-indigo-500",
     title: "Interview prep on a yes",
     body: "A positive reply opens a prep pack: the company's news, the role against your facts, likely questions and your three best stories.",
-    wide: true,
   },
   {
     icon: Bell,
@@ -115,16 +129,40 @@ const FEATURES = [
     tile: "bg-pink-500",
     title: "Honest outcomes",
     body: "Your real reply rates by channel and draft quality, so you know what works.",
-
-    wide: true,
   },
   {
     icon: ShieldAlert,
     tile: "bg-amber-500",
     title: "Scam and fee checks",
     body: "Listings that ask for money, or offers that look fake, are flagged before you waste a day on them.",
+  },
+];
 
-    wide: true,
+const COMPARE_ROWS = [
+  {
+    aspect: "Where jobs come from",
+    others: "Noisy sponsored boards or delayed reposts",
+    findintern: "Direct ATS boards, funding news & HN hiring",
+  },
+  {
+    aspect: "Resume & email honesty",
+    others: "AI invents metrics or generic buzzwords",
+    findintern: "Truth Guard reverts every unconfirmed claim",
+  },
+  {
+    aspect: "Outreach & referrals",
+    others: "Bulk blasts from unknown addresses",
+    findintern: "1-to-1 cold drafts & referral asks from your Gmail",
+  },
+  {
+    aspect: "Prep to offer",
+    others: "Just a job list—prep lives elsewhere",
+    findintern: "Company interview prep + CP/DSA tracker built in",
+  },
+  {
+    aspect: "Pricing",
+    others: "Upfront paywall before you see real fit",
+    findintern: "Free core + daily shared AI (or your own free Gemini key)",
   },
 ];
 
@@ -231,25 +269,25 @@ export default function Home() {
               </div>
 
               <h1 className="text-4xl leading-[1.06] font-bold tracking-[-0.03em] text-zinc-900 sm:text-5xl lg:text-[3.5rem] dark:text-white">
-                Stop rewriting the same internship application.
+                Land startup internships faster—without spam or made-up resumes.
               </h1>
 
               <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-600 sm:text-lg dark:text-zinc-400">
-                FindIntern tracks career boards and freshly funded startups, scores the internships you actually
-                qualify for, and drafts tailored resumes and cold emails from your confirmed facts. You approve every send.
+                FindIntern tracks direct company boards and freshly funded startups, scores roles you actually qualify
+                for, and drafts Truth-Guarded resumes, cold emails, referral asks, and interview prep. You approve every send.
               </p>
 
               <HeroActions />
 
               <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-zinc-500 dark:text-zinc-400">
                 <span className="inline-flex items-center gap-1.5">
-                  <Check className="size-3.5 text-emerald-500" /> No signup to preview matches
+                  <Check className="size-3.5 text-emerald-500" /> Preview matches with no signup
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="size-3.5 text-emerald-500" /> Sends from your own Gmail
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Check className="size-3.5 text-emerald-500" /> Runs locally with Docker
+                  <Check className="size-3.5 text-emerald-500" /> Free and open source · Bring your own free Gemini key
                 </span>
               </div>
             </div>
@@ -383,6 +421,43 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Comparison */}
+        <section className="mx-auto max-w-6xl px-5 pt-20">
+          <SectionHeading
+            eyebrow="Why students switch"
+            title="Built for replies, not mass-apply spam"
+            body="Most tools either flood bloated job boards or blast AI-invented claims that recruiters spot in seconds."
+          />
+          <div className="mt-8 overflow-hidden rounded-3xl border glass">
+            <div className="grid grid-cols-1 divide-y divide-separator md:grid-cols-3 md:divide-x md:divide-y-0">
+              <div className="hidden bg-fill px-5 py-3.5 text-xs font-semibold text-label-2 md:block">
+                What matters
+              </div>
+              <div className="hidden bg-fill px-5 py-3.5 text-xs font-semibold text-label-2 md:block">
+                Typical boards &amp; auto-apply bots
+              </div>
+              <div className="hidden bg-tint/10 px-5 py-3.5 text-xs font-semibold text-tint md:block">
+                FindIntern
+              </div>
+            </div>
+            <div className="divide-y divide-separator">
+              {COMPARE_ROWS.map((row) => (
+                <div key={row.aspect} className="grid grid-cols-1 gap-2 px-5 py-4 text-sm md:grid-cols-3 md:gap-0 md:p-0">
+                  <div className="font-semibold text-label md:px-5 md:py-4">{row.aspect}</div>
+                  <div className="text-label-2 md:border-l md:border-separator md:px-5 md:py-4">
+                    <span className="mr-1.5 text-xs font-medium text-label-3 md:hidden">Others:</span>
+                    {row.others}
+                  </div>
+                  <div className="flex items-start gap-2 font-medium text-emerald-700 dark:text-emerald-300 md:border-l md:border-separator md:bg-tint/[0.04] md:px-5 md:py-4">
+                    <Check className="mt-0.5 size-4 shrink-0 text-emerald-500" />
+                    <span>{row.findintern}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Truth & Ethics */}
         <section id="honest" className="mx-auto grid max-w-6xl scroll-mt-20 items-start gap-12 px-5 py-20 lg:grid-cols-2">
           <div>
@@ -434,12 +509,23 @@ export default function Home() {
                 Keep every resume, API key, and SMTP credential under your control. Coding clubs can deploy one shared
                 instance restricted to college email domains.
               </p>
-              <a
-                href={`${REPO_URL}/blob/main/docs/self-hosting.md`}
-                className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-tint underline-offset-4 hover:underline"
-              >
-                Self-hosting guide <ArrowRight className="size-4" />
-              </a>
+              <div className="mt-6 flex flex-wrap items-center gap-4">
+                <a
+                  href={`${REPO_URL}/blob/main/docs/self-hosting.md`}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-tint underline-offset-4 hover:underline"
+                >
+                  Self-hosting guide <ArrowRight className="size-4" />
+                </a>
+                <a
+                  href={REPO_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="pressable inline-flex items-center gap-1.5 rounded-full border border-separator bg-fill px-3.5 py-1.5 text-xs font-semibold text-label hover:bg-fill-strong"
+                >
+                  <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                  <span>Star the repo</span>
+                </a>
+              </div>
             </div>
 
             <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111114] shadow-elevated">
@@ -505,7 +591,7 @@ export default function Home() {
               Set it up once. Then just review your short list.
             </h2>
             <p className="relative mx-auto mt-3 max-w-lg text-base text-label-2">
-              Have your resume PDF handy. Setup takes about five minutes, and it&apos;s free forever.
+              Have your resume PDF handy. Setup takes about five minutes, and it&apos;s free.
             </p>
             <div className="relative mt-8 flex flex-wrap items-center justify-center gap-3">
               <FinalCtaButton />

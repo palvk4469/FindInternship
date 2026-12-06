@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, Star, X } from "lucide-react";
 
 import { GlassButton } from "@/components/liquid-glass";
 import { OperatorNote } from "@/components/operator-note";
@@ -57,6 +57,15 @@ export function SiteHeader() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="pressable hidden items-center gap-1.5 rounded-full border border-separator bg-fill px-3 py-1.5 text-[13px] font-medium whitespace-nowrap text-label hover:bg-fill-strong sm:inline-flex"
+          >
+            <Star className="size-3.5 fill-amber-400 text-amber-400" />
+            <span>Star</span>
+          </a>
           <Link
             href="/login"
             className="pressable hidden rounded-full px-4 py-2 text-[14px] font-medium whitespace-nowrap text-label hover:bg-fill sm:inline-flex"
@@ -90,6 +99,16 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setOpen(false)}
+              className="pressable flex items-center gap-2 rounded-2xl px-4 py-3 text-[16px] font-medium text-label hover:bg-fill"
+            >
+              <Star className="size-4 fill-amber-400 text-amber-400" />
+              <span>Star on GitHub</span>
+            </a>
             <Link
               href="/login"
               onClick={() => setOpen(false)}
@@ -139,6 +158,7 @@ export function SiteFooter() {
             <span className="text-[13px] font-semibold text-zinc-400">Trust &amp; Code</span>
             <Link href="/privacy" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Privacy policy</Link>
             <Link href="/contacts/optout" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Remove my email</Link>
+            <Link href="/support" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Support FindIntern</Link>
             <a href={REPO_URL} className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Source code</a>
             <a href={`${REPO_URL}/blob/main/SECURITY.md`} className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Report security issue</a>
           </div>

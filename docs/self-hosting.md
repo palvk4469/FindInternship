@@ -44,6 +44,15 @@ docker compose logs -f api worker
 
 The worker checks every source automatically (APIs every 6 hours, listing sites every 12). The first account you verify is the **admin**: it can turn sources on or off, trigger a check, and add company boards on the **Sources** page. Find a company's board name in its careers URL: `jobs.lever.co/cred` → Lever `cred`, `boards.greenhouse.io/groww` → Greenhouse `groww`, `jobs.ashbyhq.com/sarvam` → Ashby `sarvam`.
 
+You can also paste a careers link into the add-board form and FindIntern fills in the provider and board name. **Boards to review** on the same page collects boards worth adding: companies students suggest (FindIntern looks for each one's public board and shows how many open, student and India roles it lists), and boards that listings from job portals link to (checked daily). Press **Track** to follow one. To check a list of candidates yourself:
+
+```bash
+python -m app.cli discover-boards candidates.txt          # report what each board lists
+python -m app.cli discover-boards candidates.txt --save   # and queue the ones with jobs for review
+```
+
+Each line is a careers link, `provider:token`, or a bare name tried on every provider.
+
 To fetch jobs right away:
 
 ```bash

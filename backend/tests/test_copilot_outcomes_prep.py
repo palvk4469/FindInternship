@@ -10,6 +10,7 @@ from sqlalchemy import update
 from app.db import SessionLocal
 from app.models import (
     Application,
+    CodingProfile,
     CompanyContact,
     CompanySignal,
     Match,
@@ -331,6 +332,14 @@ async def test_prep_pack_and_cross_user_isolation(
     r_outreach = await client.get("/api/prep", params={"outreach": o_id})
     assert r_outreach.status_code == 200
     assert r_outreach.json()["company"] == "Acme Labs"
+    assert r_outreach.json()["coding_topics"] == []  # no coding profile linked
+    async with SessionLocal() as s:
+        me = (await client.get("/api/auth/me")).json()["id"]
+        s.add(CodingProfile(user_id=me, platform="codeforces", handle="a", rating=1200,
+                            tags={"dp": 9, "greedy": 4}, synced_at=datetime.now(UTC)))  # fmt: skip
+        await s.commit()
+    topics = (await client.get("/api/prep", params={"outreach": o_id})).json()["coding_topics"]
+    assert len(topics) == 3 and "dp" not in {t["key"] for t in topics}
     assert (await client.get("/api/prep", params={"application": a_id})).status_code == 200
     assert (await client.get(f"/api/matches/{m_id}")).status_code == 200
 

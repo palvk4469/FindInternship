@@ -43,6 +43,8 @@ class UserSettings(TimestampMixin, Base):
     jobs_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # An email the student wrote, so outreach drafts sound like them (optional).
     voice_sample: Mapped[str] = mapped_column(Text, default="")
+    # Problems a week the student wants to solve across coding platforms (Practice page).
+    weekly_solve_goal: Mapped[int | None] = mapped_column(default=None)
     # Reply tracking: read-only IMAP with the same app password, to notice answers to emails
     # FindIntern sent (see services/mail/imap.py).
     imap_enabled: Mapped[bool] = mapped_column(default=False)

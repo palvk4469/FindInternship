@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 
+import { ByoAiBanner } from "@/components/features/byo-ai-banner";
 import { ResumeDiffViewer } from "@/components/features/resume-diff-viewer";
 import { Alert, Button, useAction } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
@@ -60,9 +61,12 @@ export function TailorPanel({ match, onTailored }: { match: Match; onTailored: (
     );
   }
 
+  const quotaIssue = tailored?.issues.some((i) => i.where === "ai" && /quota|API key|2 minutes/i.test(i.problem));
+
   return (
     <div className="flex flex-col gap-3">
       {gen.error && <Alert tone="error">{gen.error}</Alert>}
+      {quotaIssue && <ByoAiBanner compact />}
       <ResumeDiffViewer
         key={version}
         match={match}

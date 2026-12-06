@@ -44,6 +44,7 @@ export default function SourcesPage() {
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [provider, setProvider] = useState<CompanyBoard["provider"]>("greenhouse");
   const [token, setToken] = useState("");
+  const [link, setLink] = useState("");
   const add = useAction();
 
   const reload = useCallback(async () => {
@@ -178,7 +179,7 @@ export default function SourcesPage() {
       {/* Company Career Boards */}
       <Card
         title="Company career boards"
-        description="Company job boards on Greenhouse, Lever, Ashby, SmartRecruiters and Recruitee, read through their public APIs. The token is the company's name in its job board address."
+        description="Company job boards on Greenhouse, Lever, Ashby, SmartRecruiters and Recruitee, read through their public APIs. Paste a careers link, or pick the provider and type the board name from its address."
         icon={<Building2 className="size-5 text-zinc-500" />}
       >
         <div className="flex flex-col gap-5">
@@ -192,6 +193,7 @@ export default function SourcesPage() {
                 );
                 if (board) {
                   setToken("");
+                  setLink("");
                   setNotice({
                     tone: "success",
                     text: `Added ${board.company} (${board.job_count} open positions). Fetching its listings now.`,
@@ -200,6 +202,25 @@ export default function SourcesPage() {
                 }
               }}
             >
+              <div className="w-full">
+                <Input
+                  label="Paste a careers link (optional)"
+                  value={link}
+                  onChange={(e) => setLink(e.target.value)}
+                  onBlur={async () => {
+                    if (!link.trim()) return;
+                    try {
+                      const hit = await api<{ provider: CompanyBoard["provider"]; token: string }>("/boards/detect", { query: { url: link.trim() } });
+                      setProvider(hit.provider);
+                      setToken(hit.token);
+                      add.setError(null);
+                    } catch (err) {
+                      add.setError(errorMessage(err));
+                    }
+                  }}
+                  placeholder="e.g. https://jobs.lever.co/cred or https://boards.greenhouse.io/groww"
+                />
+              </div>
               <div className="w-40">
                 <Select
                   label="Provider"
@@ -291,8 +312,8 @@ export default function SourcesPage() {
 
       {admin && suggestions.length > 0 && (
         <Card
-          title="Companies students asked for"
-          description="Suggestions from the Following page, most requested first. Find the company's job board, add it above, then mark it added."
+          title="Boards to review"
+          description="Companies students asked for, and boards FindIntern found in listings' links. Each is checked for a public job board; press Track to follow it, or add one by hand above."
           icon={<Lightbulb className="size-5 text-zinc-500" />}
         >
           <ul className="divide-y divide-zinc-100 rounded-xl border glass text-xs dark:divide-zinc-800">
@@ -301,7 +322,7 @@ export default function SourcesPage() {
                 <div className="min-w-0 flex-1">
                   <span className="font-semibold text-zinc-900 dark:text-white">{s.company}</span>
                   <p className="text-[11px] text-zinc-400">
-                    {s.votes} {s.votes === 1 ? "student" : "students"} · {timeAgo(s.created_at)}
+                    {s.origin === "discovered" ? "Found in listings" : `${s.votes} ${s.votes === 1 ? "student" : "students"}`} · {timeAgo(s.created_at)}
                     {s.url && (
                       <>
                         {" · "}
@@ -311,6 +332,15 @@ export default function SourcesPage() {
                       </>
                     )}
                   </p>
+                  {s.provider ? (
+                    <p className="mt-1 text-[11px] text-zinc-500">
+                      {s.provider}: <code>{s.token}</code> · {s.job_count} open · {s.student_count} for students · {s.india_count} in India
+                    </p>
+                  ) : s.check_error ? (
+                    <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">{s.check_error}</p>
+                  ) : !s.checked_at ? (
+                    <p className="mt-1 text-[11px] text-zinc-400">Looking for its job board…</p>
+                  ) : null}
                 </div>
                 {s.tracked && <Badge tone="success">Already tracked</Badge>}
                 {s.status !== "new" ? (
@@ -321,10 +351,20 @@ export default function SourcesPage() {
                       size="sm"
                       variant="ghost"
                       icon={<Check className="size-3.5" />}
-                      onClick={() => act(() => api(`/suggestions/${s.id}`, { method: "PATCH", json: { status: "added" } }), `Marked ${s.company} as added.`)}
+                      onClick={() =>
+                        act(
+                          () => api(`/suggestions/${s.id}`, { method: "PATCH", json: { status: "added" } }),
+                          s.provider ? `Tracking ${s.company}. Fetching its listings now.` : `Marked ${s.company} as added.`,
+                        )
+                      }
                     >
-                      Added
+                      {s.provider && !s.tracked ? "Track" : "Mark added"}
                     </Button>
+                    {!s.provider && (
+                      <Button size="sm" variant="ghost" onClick={() => act(() => api(`/suggestions/${s.id}/check`, { method: "POST" }), `Checking ${s.company} again.`)}>
+                        Check again
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="ghost"

@@ -13,6 +13,10 @@ class SettingsOut(BaseModel):
     llm_key_set: bool
     llm_server_default: str
     llm_available: bool
+    shared_ai_limit: int = 0
+    shared_ai_used: int = 0
+    shared_ai_exhausted: bool = False
+    using_own_key: bool = False
     smtp_host: str
     smtp_port: int
     smtp_username: str

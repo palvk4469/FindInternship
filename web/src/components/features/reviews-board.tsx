@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { HappyAsk } from "@/components/features/happy-ask";
 import { GlassButton, GlassCard, GlassTabs } from "@/components/liquid-glass";
 import { Alert, Badge, Button, Input, Skeleton, Textarea, cx } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
@@ -486,6 +487,11 @@ export function ReviewsBoard({ showDashboardBack = true }: { showDashboardBack?:
 
       {error && <Alert tone="error">{error}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
+      {summary?.mine?.outcome_tag === "Landed offer" ? (
+        <HappyAsk moment="offer" />
+      ) : summary?.mine?.rating === 5 ? (
+        <HappyAsk moment="five_star" />
+      ) : null}
 
       {/* Review Composer */}
       {composerOpen && viewer?.verified && (

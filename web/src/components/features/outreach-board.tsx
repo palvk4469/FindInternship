@@ -7,6 +7,7 @@ import { AtSign, BookOpen, Briefcase, CalendarClock, CheckCircle2, Mail, Message
 
 import { GlassTabs } from "@/components/liquid-glass";
 import { CompanyContacts } from "@/components/features/company-contacts";
+import { HappyAsk } from "@/components/features/happy-ask";
 import { SignalChip } from "@/components/features/signal-chip";
 import { Alert, Badge, Button, Card, EmptyState, Input, ScoreGauge, Skeleton, Textarea, Toggle, useAction } from "@/components/ui";
 import { ApiError, api, errorMessage } from "@/lib/api";
@@ -330,6 +331,7 @@ export function OutreachBoard() {
       )}
       <VoiceSample />
       {error && <Alert tone="error">{error}</Alert>}
+      {rows?.some((r) => r.reply_kind === "positive") && <HappyAsk moment="reply" />}
 
       <div>
         <GlassTabs
