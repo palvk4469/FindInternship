@@ -44,6 +44,7 @@ from app.storage import resolve
 
 log = logging.getLogger(__name__)
 
+FIRST_FOLLOWUP = timedelta(days=4)  # see followup.DELAYS
 PER_DAY = 10  # cold emails a day, however high the application limit is
 MAX_ATTEMPTS = 3
 RETRY_DELAY = timedelta(minutes=15)
@@ -58,7 +59,7 @@ async def emails_sent_today(
     apps = await session.scalar(
         select(func.count()).where(
             Application.user_id == user_id,
-            Application.status.in_(("submitting", "submitted")),
+            Application.status.in_(("submitting", "submitted", "replied")),
             Application.channel.in_(("email", "form")),
             Application.submitted_at > day_ago,
         )
@@ -250,6 +251,8 @@ async def _send_one(session: AsyncSession, o: Outreach, now: datetime) -> str:
         await session.commit()
         return "retry"
     o.status, o.sent_at, o.message_id, o.error = "sent", now, outgoing.message_id, ""
+    o.thread_refs = [outgoing.message_id]
+    o.next_followup_at = now + FIRST_FOLLOWUP
     await session.commit()
     return "sent"
 

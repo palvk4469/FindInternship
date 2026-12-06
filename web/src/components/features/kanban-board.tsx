@@ -20,7 +20,7 @@ type Column = {
 const COLUMNS: Column[] = [
   { id: "needs_action", title: "Needs you", icon: AlertCircle, iconClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400", statuses: ["needs_action", "ready"] },
   { id: "in_progress", title: "In progress", icon: Clock, iconClass: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400", statuses: ["preparing", "queued", "submitting"] },
-  { id: "submitted", title: "Applied", icon: CheckCircle2, iconClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400", statuses: ["submitted"] },
+  { id: "submitted", title: "Applied", icon: CheckCircle2, iconClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400", statuses: ["submitted", "replied"] },
   { id: "closed", title: "Closed", icon: Archive, iconClass: "bg-zinc-200/60 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400", statuses: ["skipped", "failed", "withdrawn"] },
 ];
 

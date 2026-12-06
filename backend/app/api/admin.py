@@ -51,7 +51,10 @@ async def usage_metrics(session: SessionDep) -> dict[str, Any]:
         if uid in created
     )
     submitted = (
-        await session.scalar(select(func.count()).where(Application.status == "submitted")) or 0
+        await session.scalar(
+            select(func.count()).where(Application.status.in_(("submitted", "replied")))
+        )
+        or 0
     )
     feedback = dict(
         (

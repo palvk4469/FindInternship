@@ -1,3 +1,6 @@
+import asyncio
+import imaplib
+
 import aiosmtplib
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
@@ -13,7 +16,10 @@ from app.security import encrypt_secret
 from app.services import telegram
 from app.services.llm import LLMError, get_llm
 from app.services.mail import OutgoingEmail, render, send_email
+from app.services.mail.imap import check_host as imap_check_host
+from app.services.mail.imap import imap_host_for, imap_login
 from app.services.mail.sender import explain_smtp_error, personal_smtp
+from app.services.replies import imap_config
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 
@@ -49,6 +55,11 @@ def settings_out(row: UserSettings) -> SettingsOut:
         alerts_email=row.alerts_email,
         telegram_available=telegram.enabled(),
         telegram_connected=bool(row.telegram_chat_id),
+        imap_enabled=row.imap_enabled,
+        imap_host=row.imap_host or imap_host_for(row.smtp_host),
+        imap_port=row.imap_port,
+        imap_checked_at=row.imap_checked_at,
+        imap_error=row.imap_error,
     )
 
 
@@ -120,6 +131,30 @@ async def test_smtp(user: VerifiedUser, session: SessionDep) -> Message:
 
 class _Ping(BaseModel):
     ok: bool
+
+
+@router.post("/imap/test", dependencies=[Depends(limit("imap_test", per_user=(10, 3600)))])
+async def test_imap(user: VerifiedUser, session: SessionDep) -> Message:
+    """Log in to the inbox read-only, so reply tracking can be turned on with confidence."""
+    row = await get_user_settings(session, user.id)
+    if not (row.smtp_username and row.smtp_password_enc):
+        raise HTTPException(
+            400, "Connect your email for sending first; replies use the same login."
+        )
+    row.imap_enabled = True
+    config = imap_config(row)
+    assert config is not None
+    try:
+        await imap_check_host(config.host)
+        await asyncio.to_thread(imap_login, config)
+    except (imaplib.IMAP4.error, OSError, TargetRefused) as exc:
+        row.imap_enabled = False
+        row.imap_error = f"Couldn't sign in to {config.host}: {exc}"[:500]
+        await session.commit()
+        raise HTTPException(400, row.imap_error) from exc
+    row.imap_error = ""
+    await session.commit()
+    return Message(message=f"Connected to {config.host}. FindIntern will notice replies.")
 
 
 @router.post("/llm/test", dependencies=[Depends(limit("llm_test", per_user=(10, 3600)))])

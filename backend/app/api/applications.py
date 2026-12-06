@@ -38,7 +38,7 @@ router = APIRouter(tags=["applications"])
 GROUPS: dict[str, tuple[str, ...]] = {
     "needs_action": ("needs_action", "ready"),
     "in_progress": ("preparing", "queued", "submitting"),
-    "sent": ("submitted",),
+    "sent": ("submitted", "replied"),
     "closed": ("skipped", "failed", "withdrawn"),
 }
 
@@ -48,7 +48,8 @@ def _out(app: Application, job: Job, warnings: list[str] | None = None) -> Appli
         id=app.id, status=app.status, channel=app.channel, auto=app.auto,
         to_address=app.to_address, subject=app.subject, body=app.body,
         action_reason=app.action_reason, scheduled_at=app.scheduled_at,
-        submitted_at=app.submitted_at, error=app.error, created_at=app.created_at,
+        submitted_at=app.submitted_at, replied_at=app.replied_at, reply_kind=app.reply_kind,
+        error=app.error, created_at=app.created_at,
         updated_at=app.updated_at, match_id=app.match_id, job=JobOut.model_validate(job),
         form_url=app.form_url, form_plan=app.form_plan, student_submits=app.student_submits,
         has_screenshot=bool(app.screenshot_path), warnings=warnings or [],

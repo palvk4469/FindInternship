@@ -125,6 +125,11 @@ export type Settings = {
   smtp_starttls: boolean;
   smtp_from_name: string;
   smtp_verified: boolean;
+  imap_enabled: boolean;
+  imap_host: string;
+  imap_port: number;
+  imap_checked_at: string | null;
+  imap_error: string;
   digest_enabled: boolean;
   alerts_enabled: boolean;
   alerts_email: boolean;
@@ -322,7 +327,7 @@ export type Tailored = {
 
 export type ApplicationStatus =
   | "preparing"
-  | "ready" | "queued" | "submitting" | "submitted" | "needs_action" | "skipped" | "failed" | "withdrawn";
+  | "ready" | "queued" | "submitting" | "submitted" | "replied" | "needs_action" | "skipped" | "failed" | "withdrawn";
 
 export type Application = {
   id: string;
@@ -335,6 +340,8 @@ export type Application = {
   action_reason: string;
   scheduled_at: string | null;
   submitted_at: string | null;
+  replied_at?: string | null;
+  reply_kind?: string;
   error: string;
   created_at: string;
   updated_at: string;

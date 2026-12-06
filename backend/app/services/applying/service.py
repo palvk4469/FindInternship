@@ -188,7 +188,7 @@ async def send_check(
     sent_today = select(func.count()).where(
         Application.user_id == app.user_id,
         Application.id != app.id,
-        Application.status.in_(("submitting", "submitted")),
+        Application.status.in_(("submitting", "submitted", "replied")),
         Application.channel.in_(("email", "form")),
         Application.submitted_at > day_ago,
     )
@@ -210,7 +210,7 @@ async def send_check(
                 Application.user_id == app.user_id,
                 Application.id != app.id,
                 Application.company_norm == app.company_norm,
-                Application.status.in_(("queued", "submitting", "submitted")),
+                Application.status.in_(("queued", "submitting", "submitted", "replied")),
                 Application.updated_at > now - timedelta(days=prefs.company_cooldown_days),
             )
         )

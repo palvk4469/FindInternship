@@ -16,7 +16,8 @@ ALLOWED: dict[str, set[str]] = {
     "needs_action": {"submitted", "skipped", "queued", "ready", "preparing", "needs_action"},
     "failed": {"queued", "needs_action", "skipped", "ready", "preparing"},
     "skipped": {"ready", "needs_action"},
-    "submitted": {"withdrawn"},
+    "submitted": {"withdrawn", "replied"},
+    "replied": {"withdrawn"},
     "withdrawn": set(),
 }
 

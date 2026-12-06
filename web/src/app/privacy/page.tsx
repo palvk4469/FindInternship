@@ -17,6 +17,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
       "Your email settings and AI key, if you add them. These are encrypted, and never shown again.",
       "A log of the emails sent for you, and short-lived verification codes.",
       "Hiring contacts you add yourself. Only you can see them.",
+      "If you turn on reply tracking, only whether a company answered an email FindIntern sent (interested, not now, auto-reply or bounce) and when. Your inbox is opened read-only, other mail is never opened, and reply text is never kept.",
       "The public \"Is this offer real?\" checker only reads what you paste, to look for scam patterns. It doesn't open links and doesn't keep your text.",
       "\"See which internships fit you\" (/try) reads the resume or LinkedIn PDF you drop once, with rules only (no AI), and keeps nothing on the server. Your browser keeps what was read for a day, so you can bring it into your account after signing up; \"No thanks\" deletes it.",
     ],

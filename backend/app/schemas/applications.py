@@ -45,6 +45,8 @@ class ApplicationOut(BaseModel):
     action_reason: str
     scheduled_at: datetime | None
     submitted_at: datetime | None
+    replied_at: datetime | None = None
+    reply_kind: str = ""
     error: str
     created_at: datetime
     updated_at: datetime

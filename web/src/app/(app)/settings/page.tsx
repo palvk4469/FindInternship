@@ -9,6 +9,7 @@ import {
   EmailSettings,
   ExtensionTokens,
   NotificationSettings,
+  ReplyTracking,
   SavedAnswers,
 } from "@/components/features/integrations";
 import { Button } from "@/components/ui";
@@ -32,6 +33,7 @@ export default function SettingsPage() {
         </Link>
       </div>
       <EmailSettings />
+      <ReplyTracking />
       <AISettings />
       <NotificationSettings />
       <SavedAnswers />
