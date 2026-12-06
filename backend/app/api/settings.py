@@ -14,7 +14,7 @@ from app.schemas.auth import Message
 from app.schemas.settings import SettingsOut, SettingsUpdate, TelegramLink
 from app.security import encrypt_secret
 from app.services import telegram
-from app.services.llm import LLMError, for_user, get_llm, shared_ai_status
+from app.services.llm import LLMError, for_user, get_llm, llm_available, shared_ai_status
 from app.services.mail import OutgoingEmail, render, send_email
 from app.services.mail.imap import check_host as imap_check_host
 from app.services.mail.imap import imap_host_for, imap_login
@@ -43,7 +43,7 @@ async def settings_out(row: UserSettings) -> SettingsOut:
         llm_model=row.llm_model,
         llm_key_set=bool(row.llm_api_key_enc),
         llm_server_default=get_settings().llm_provider,
-        llm_available=get_llm(row, user_id=row.user_id) is not None,
+        llm_available=llm_available(row),
         shared_ai_limit=limit_val,
         shared_ai_used=used_val,
         shared_ai_exhausted=exhausted,

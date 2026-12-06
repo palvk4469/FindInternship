@@ -38,7 +38,7 @@ from app.security import (
     verify_password,
 )
 from app.services.auth import OTPError, consume_otp, issue_otp, now
-from app.services.llm import get_llm
+from app.services.llm import llm_available
 from app.services.mail import OutgoingEmail, render, send_email
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -86,7 +86,7 @@ async def user_out(session: SessionDep, user: User) -> UserOut:
             "facts_confirmed": bool(profile and profile.facts_confirmed_at),
             "preferences": bool(prefs and prefs.data.get("roles")),
             "email": bool(settings and settings.smtp_verified),
-            "llm": get_llm(settings) is not None,
+            "llm": llm_available(settings),
         },
     )
 

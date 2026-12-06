@@ -31,7 +31,7 @@ from app.schemas.matching import (
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
 from app.schemas.tailoring import CoverLetterUpdate, GuardIssue, TailoredContent, TailoredOut
-from app.services.llm import for_user, get_llm, shared_ai_status
+from app.services.llm import for_user, get_llm, llm_available, shared_ai_status
 from app.services.matching.effort import effort_rank_sql
 from app.services.matching.filters import REASONS
 from app.services.matching.visibility import visible_clause
@@ -76,7 +76,7 @@ async def match_status(user: VerifiedUser, session: SessionDep) -> MatchStatus:
         reasons=REASONS,
         counts=counts,
         facts_confirmed=bool(profile and profile.facts_confirmed_at),
-        llm_available=for_user(get_llm(settings_row), user.id) is not None,
+        llm_available=llm_available(settings_row),
         shared_ai_exhausted=exhausted,
         using_own_key=own_key,
     )
