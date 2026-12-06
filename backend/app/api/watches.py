@@ -9,8 +9,10 @@ from sqlalchemy import func, select
 from app.api.jobs import filtered_jobs
 from app.deps import SessionDep, VerifiedUser
 from app.models import Job, Watch
+from app.schemas.jobs import SignalBrief
 from app.schemas.watches import WatchIn, WatchOut
 from app.services import openings
+from app.services.signals import latest_by_company
 from app.services.watches import describe
 from app.sources.normalize import normalize_company
 
@@ -38,10 +40,16 @@ async def watch_out(session: SessionDep, watch: Watch, now: datetime) -> WatchOu
         if watch.company_norm
         else []
     )
+    sig = (
+        (await latest_by_company(session, [watch.company_norm], now)).get(watch.company_norm)
+        if watch.company_norm
+        else None
+    )
     return WatchOut(
         id=watch.id, label=describe(watch), company=watch.company, query=watch.query,
         filters=f, created_at=watch.created_at, open_jobs=open_jobs, new_jobs=new_jobs,
         history=[f"{m:%Y-%m}" for m in months[-12:]], usually_opens=openings.usually_opens(months),
+        signal=SignalBrief.model_validate(sig) if sig else None,
     )  # fmt: skip
 
 

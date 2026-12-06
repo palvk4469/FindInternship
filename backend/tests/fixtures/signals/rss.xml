@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Example startup news</title>
+<item><title>Fintech Startup Acme Labs Raises $20 Mn In Series B</title><link>https://news.example/acme-series-b</link><pubDate>Sat, 05 Dec 2026 10:00:00 +0530</pubDate></item>
+<item><title>Bengaluru-based Pixel Co bags ₹40 Cr seed funding</title><link>https://news.example/pixel-seed</link><pubDate>Fri, 04 Dec 2026 09:00:00 +0000</pubDate></item>
+<item><title>Example Capital Closes $300 Mn Fund For Early-Stage Startups</title><link>https://news.example/fund</link><pubDate>Fri, 04 Dec 2026 09:00:00 +0000</pubDate></item>
+<item><title>Acme Labs Logs ₹5 Cr Loss On ₹6 Cr Revenue</title><link>https://news.example/loss</link><pubDate>Fri, 04 Dec 2026 09:00:00 +0000</pubDate></item>
+<item><title>Old Startup Raises $1 Mn</title><link>https://news.example/old</link><pubDate>Mon, 01 Jun 2026 09:00:00 +0000</pubDate></item>
+</channel></rss>

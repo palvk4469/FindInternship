@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, BellRing, ExternalLink, Search } from "lucide-react";
 
 import { EffortBadge } from "@/components/features/effort-badge";
+import { SignalChip } from "@/components/features/signal-chip";
 import { Alert, Badge, Button, Select, Toggle } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { FLAG_LABELS, SOURCE_NAMES, formatPay, safeHref, timeAgo } from "@/lib/format";
@@ -134,6 +135,7 @@ export function PublicJobs() {
                   <EffortBadge effort={job.effort} />
                   {pay && <Badge tone={job.stipend_min === 0 ? "warning" : "success"}>{pay}</Badge>}
                   {job.duration_months && <Badge tone="neutral">{job.duration_months} mo</Badge>}
+                  {job.signal && <SignalChip signal={job.signal} />}
                   {job.flags
                     .filter((f) => f !== "unpaid")
                     .map((f) => (

@@ -31,4 +31,6 @@ FindIntern helps students apply faster. It must never make them look bad in fron
 | Careerlift | Public pages; robots.txt allows all but `/global/` | Lists jobs; reads job pages only for new listings |
 | Internshala | Public category pages; robots.txt disallows detail, search and query URLs, which FindIntern never fetches | Lists jobs; the student applies with their own account |
 | Remotive | Not included: its API terms forbid showing its jobs behind a sign-up | none |
+| Funding news: Inc42, YourStory, TechCrunch startups (checked 2026-12-06) | Public RSS feeds; robots.txt allows them; content signals permit search and reference use and forbid AI training | Every two hours, keeps only the headline, link and date of startup funding stories, as a hiring signal. No article text, no AI |
+| Hacker News "Who is hiring?" (checked 2026-12-06) | Public HN Search API (Algolia): one request for the month's thread | Keeps posts that mention interns or junior roles, India, or remote work open worldwide, linking back to the post. Posters publish these to be contacted about jobs |
 | Workday | Not included: its careers API isn't documented for reuse, and on 2026-12-06 it began answering FindIntern's honest User-Agent with an error page after a few requests. A refusal is a stop, not something to work around | none |

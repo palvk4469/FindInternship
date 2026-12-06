@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
-from app.api.jobs import also_on_map, filtered_jobs
+from app.api.jobs import filtered_jobs, job_outs
 from app.config import get_settings
 from app.deps import SessionDep
 from app.models import Job
@@ -66,12 +66,7 @@ async def public_jobs(
             .limit(PAGE_SIZE)
         )
     )
-    also = await also_on_map(session, [j.id for j in rows])
-    items = []
-    for job in rows:
-        out = JobOut.model_validate(job)
-        out.also_on = also.get(job.id, [])
-        items.append(out)
+    items = await job_outs(session, rows)
     response.headers["Cache-Control"] = CACHE
     return PublicJobPage(items=items, total=total, page=page, page_size=PAGE_SIZE)
 

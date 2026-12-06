@@ -32,6 +32,10 @@
 - After matching, `send_alerts` collects jobs first seen in the last 24 hours that come from a followed company, fit a saved search (`watches`, same rules as the Jobs page filters), or are a match the student would see on Matches. `alert_log` keeps each job to one alert. Messages are grouped, spaced at least 30 minutes apart and capped at 6 a day, and go by email and, if connected, Telegram.
 - Telegram linking uses a one-time code in a `t.me/<bot>?start=` link; the `telegram_poll` cron reads the bot's updates every minute, so no public webhook is needed.
 
+## Hiring signals
+
+`services/signals/` reads startup funding headlines from public RSS feeds and the monthly Hacker News "Who is hiring?" thread every two hours (`signals_due` cron). Rules in `signals/parse.py` keep a headline only when the company name can be read with confidence, and skip investor funds, results and roundups. Signals are stored in `company_signals`, one per link, and are not jobs: they're matched to jobs and followed companies by normalized company name (`latest_by_company`), and listed on Hiring now (`GET /api/signals`).
+
 ## Matching and tailoring
 
 1. **Hard filters** (`services/matching/filters.py`) remove jobs the student can't or doesn't want to take, and record a reason for each, shown as "why were the others left out?".

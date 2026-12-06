@@ -4,6 +4,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.jobs import SignalBrief
+
 
 class WatchFilters(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -37,3 +39,4 @@ class WatchOut(BaseModel):
     # month(s) it does so every year, once seen in two different years ("August").
     history: list[str] = []
     usually_opens: str = ""
+    signal: SignalBrief | None = None

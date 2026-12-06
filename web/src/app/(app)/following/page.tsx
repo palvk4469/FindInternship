@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bell, Building2, Lightbulb, Search, Trash2 } from "lucide-react";
 
+import { SignalChip } from "@/components/features/signal-chip";
 import { Alert, Badge, Button, Card, EmptyState, Input, Skeleton, useAction } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import type { Message, Settings, Watch } from "@/lib/types";
@@ -129,6 +130,7 @@ export default function FollowingPage() {
                       {w.open_jobs.toLocaleString("en-IN")} open {w.open_jobs === 1 ? "job" : "jobs"}
                     </span>
                     {w.new_jobs > 0 && <Badge tone="brand">{w.new_jobs} new this month</Badge>}
+                    {w.signal && <SignalChip signal={w.signal} />}
                     {w.usually_opens ? (
                       <span>Usually posts internships in {w.usually_opens}</span>
                     ) : (
