@@ -9,13 +9,14 @@ from app.models.resume import Resume
 from app.models.settings import UserSettings
 from app.models.token import PersonalToken
 from app.models.user import EmailOTP, User
-from app.models.watch import AlertLog, BoardSuggestion, Watch
+from app.models.watch import AlertLog, BoardSuggestion, CompanyOpening, ProgramReminder, Watch
 
 __all__ = [
     "AlertLog",
     "Application",
     "ApplicationEvent",
     "BoardSuggestion",
+    "CompanyOpening",
     "CompanyBoard",
     "EmailLog",
     "HarvestRun",
@@ -27,6 +28,7 @@ __all__ = [
     "SourceState",
     "EmailOTP",
     "Preferences",
+    "ProgramReminder",
     "Profile",
     "Resume",
     "SavedAnswer",

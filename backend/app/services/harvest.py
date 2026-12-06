@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import CompanyBoard, HarvestRun, Job, SourceState
+from app.services import openings
 from app.services.dedupe import link_duplicates, promote_orphans
 from app.sources import SOURCES, Board, HarvestContext, RawJob, Source
 from app.sources.fetch import BlockedError, HttpFetcher, SourceError
@@ -221,6 +222,7 @@ async def run_source(
     stats, touched, seen = await _store(session, source, raws, now)
     run.found, run.new, run.updated = stats.found, stats.new, stats.updated
     run.duplicates = await link_duplicates(session, touched)
+    await openings.record(session, touched, now)
     if run.status == "running":
         run.closed = await _close_stale(session, source, ctx, seen, now)
         run.status = "partial" if ctx.board_errors else "ok"

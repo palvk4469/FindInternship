@@ -14,6 +14,8 @@ from tests.matching_helpers import FACTS, make_job
 
 # Shared, non-personal resources (anyone signed in may read them).
 PUBLIC = {"/api/jobs/{job_id}", "/api/paths/{path_id}"}
+# Keyed by the caller's own account plus a public program id: nothing of A's to reach.
+OWN_ONLY = {"/api/programs/{program_id}/reminder"}
 ADMIN_ONLY = {
     "/api/boards/{board_id}",
     "/api/sources/{name}",
@@ -61,7 +63,7 @@ async def test_no_cross_user_access(client: AsyncClient, outbox: MemoryTransport
     checked = 0
     # The OpenAPI schema lists every route, including those in included routers.
     for template, operations in app.openapi()["paths"].items():
-        if "{" not in template or template in PUBLIC:
+        if "{" not in template or template in PUBLIC | OWN_ONLY:
             continue
         path = re.sub(r"\{(\w+)\}", lambda m: ids[m.group(1)], template)
         headers = {"Authorization": f"Bearer {b_token}"} if "/extension/" in template else {}

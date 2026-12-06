@@ -1,0 +1,8 @@
+{% extends "_layout.html" %}
+{% block body %}
+<p>Hi {{ name }}, you asked FindIntern to remind you about <strong>{{ program }}</strong>.</p>
+<p>Its applications usually open in <strong>{{ month }}</strong>. What the official site says:</p>
+<blockquote style="margin:12px 0;padding-left:12px;border-left:3px solid #e4e4e7;color:#52525b;">{{ applications }}</blockquote>
+<p>Check the <a href="{{ url }}" style="color:#2563eb;">official page</a> for this year's dates before you plan around them.</p>
+<p style="font-size:12px;color:#71717a;">Turn this reminder off on the Programs page in FindIntern.</p>
+{% endblock %}

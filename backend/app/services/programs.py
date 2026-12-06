@@ -65,3 +65,21 @@ def opening_soon(today: date, days: int = 30) -> list[Program]:
                 soon.append(program)
                 break
     return soon
+
+
+REMIND_BEFORE = 7  # days before the first day of an opening month
+
+
+def next_opening(program: Program, today: date) -> date | None:
+    """The first day of the program's next opening month, if it's within `REMIND_BEFORE`
+    days or already started this month."""
+    months = set(program.open_months)
+    # Only the first month of each run: November to January is one opening, not three.
+    firsts = sorted(m for m in months if (m - 2) % 12 + 1 not in months)
+    for month in firsts:
+        start = date(today.year if month >= today.month else today.year + 1, month, 1)
+        if start.month == today.month and start.year == today.year:
+            return start
+        if 0 <= (start - today).days <= REMIND_BEFORE:
+            return start
+    return None

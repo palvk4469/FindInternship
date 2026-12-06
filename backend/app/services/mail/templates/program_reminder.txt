@@ -1,0 +1,9 @@
+Hi {{ name }}, you asked FindIntern to remind you about {{ program }}.
+
+Its applications usually open in {{ month }}. What the official site says:
+{{ applications }}
+
+Check the official page for this year's dates before you plan around them:
+{{ url }}
+
+(Turn this reminder off on the Programs page in FindIntern.)

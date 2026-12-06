@@ -129,6 +129,19 @@ export default function FollowingPage() {
                       {w.open_jobs.toLocaleString("en-IN")} open {w.open_jobs === 1 ? "job" : "jobs"}
                     </span>
                     {w.new_jobs > 0 && <Badge tone="brand">{w.new_jobs} new this month</Badge>}
+                    {w.usually_opens ? (
+                      <span>Usually posts internships in {w.usually_opens}</span>
+                    ) : (
+                      w.history.length > 0 && (
+                        <span>
+                          Posted internships in{" "}
+                          {w.history
+                            .slice(-4)
+                            .map((m) => new Date(`${m}-01T00:00:00`).toLocaleDateString("en-IN", { month: "short", year: "numeric" }))
+                            .join(", ")}
+                        </span>
+                      )
+                    )}
                   </div>
                 </div>
                 <Link href={jobsLink(w)} className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400">

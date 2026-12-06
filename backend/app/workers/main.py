@@ -21,6 +21,7 @@ from app.services.applying.dispatch import dispatch_due
 from app.services.harvest import is_due, run_source
 from app.services.llm import get_matching_llm
 from app.services.matching.engine import run_matching
+from app.services.reminders import send_program_reminders
 from app.services.retention import purge
 from app.sources import SOURCES
 
@@ -99,6 +100,12 @@ async def telegram_poll(ctx: dict[str, Any]) -> int:
     return new_offset
 
 
+async def program_reminders(ctx: dict[str, Any]) -> int:
+    """Hourly: remind students about programs whose applications are about to open."""
+    async with SessionLocal() as session:
+        return await send_program_reminders(session)
+
+
 async def cleanup(ctx: dict[str, Any]) -> dict[str, int]:
     """Daily: remove old closed jobs, logs and expired codes."""
     async with SessionLocal() as session:
@@ -138,7 +145,7 @@ async def match_all(ctx: dict[str, Any]) -> int:
 class WorkerSettings:
     functions = [
         harvest_source, harvest_due, match_user, match_all, dispatch, digests,
-        analyze_application, cleanup, telegram_poll,
+        analyze_application, cleanup, telegram_poll, program_reminders,
     ]  # fmt: skip
     cron_jobs = [
         cron(harvest_due, minute=7, run_at_startup=True),
@@ -146,6 +153,7 @@ class WorkerSettings:
         cron(dispatch, second=0),  # every minute
         cron(telegram_poll, second=30),  # every minute
         cron(digests, minute=15),
+        cron(program_reminders, minute=25),
         cron(cleanup, hour=3, minute=40),
     ]
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)

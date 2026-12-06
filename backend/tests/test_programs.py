@@ -36,7 +36,8 @@ def test_stale_programs_are_hidden() -> None:
         (date(2026, 7, 25), {"outreachy"}),  # applications open in early August
         (date(2026, 8, 20), set()),  # the August start has passed: we don't claim it's open
         (date(2026, 1, 20), {"outreachy"}),  # early February
-        (date(2026, 11, 5), set()),
+        (date(2026, 11, 5), {"srfp"}),  # its applications run November to January
+        (date(2027, 2, 10), {"gsoc"}),  # contributor applications in March
         (date(2026, 4, 1), set()),
     ],
 )
@@ -46,7 +47,7 @@ def test_reminders_only_for_a_known_month(today: date, expected: set[str]) -> No
 
 def test_a_program_with_unknown_months_never_gets_a_reminder() -> None:
     unknown = {p.id for p in programs.load().programs if not p.open_months}
-    assert {"gsoc", "mlh-fellowship", "lfx-mentorship"} <= unknown
+    assert {"mlh-fellowship", "lfx-mentorship"} <= unknown
     for day in range(1, 366, 7):
         soon = {p.id for p in programs.opening_soon(date(2026, 1, 1) + timedelta(days=day))}
         assert not soon & unknown
