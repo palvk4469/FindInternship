@@ -10,6 +10,7 @@ Every send is recorded in `email_log`. Tests swap the transport for `MemoryTrans
 import logging
 import uuid
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from email.utils import formataddr, make_msgid, parseaddr
 from pathlib import Path
@@ -17,6 +18,7 @@ from typing import Any, Protocol
 
 import aiosmtplib
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
@@ -156,6 +158,27 @@ def build_message(config: SMTPConfig, email: OutgoingEmail) -> EmailMessage:
     return msg
 
 
+# Sent through the student's own mailbox, so they don't use the server's daily allowance.
+PERSONAL_KINDS = frozenset({"application", "outreach", "outreach_followup", "smtp_test"})
+# Can wait, and also show in the app: paused first when the allowance runs low.
+ROUTINE_KINDS = frozenset({"alert", "digest", "funding", "hiring", "program_reminder"})
+CODES_SHARE = 0.2  # of the daily allowance kept for sign-up codes, resets and opt-outs
+
+
+async def _over_routine_budget(session: AsyncSession) -> bool:
+    limit = get_settings().system_email_daily_limit
+    if limit <= 0:
+        return False
+    since = datetime.now(UTC) - timedelta(days=1)
+    sent = await session.scalar(
+        select(func.count()).select_from(EmailLog).where(
+            EmailLog.created_at > since, EmailLog.status == "sent",
+            EmailLog.kind.not_in(PERSONAL_KINDS),
+        )
+    )  # fmt: skip
+    return (sent or 0) >= limit - max(int(limit * CODES_SHARE), 1)
+
+
 async def send_email(
     session: AsyncSession,
     email: OutgoingEmail,
@@ -168,7 +191,15 @@ async def send_email(
     """Send one email and log the outcome. Returns True on success.
 
     The caller owns the transaction; the log row is added to `session` but not committed.
+    Routine mail on the server's mailbox is skipped (logged, returns False) when the daily
+    allowance is nearly used, so codes and resets still go out.
     """
+    if config is None and kind in ROUTINE_KINDS and await _over_routine_budget(session):
+        log.warning("daily email allowance nearly used: skipped kind=%s", kind)
+        session.add(EmailLog(user_id=user_id, kind=kind, to_address=email.to,
+                             subject=email.subject[:300], status="skipped",
+                             error="Daily email allowance nearly used"))  # fmt: skip
+        return False
     config = config or system_smtp_config()
     msg = build_message(config, email)
     email.message_id = str(msg["Message-ID"])

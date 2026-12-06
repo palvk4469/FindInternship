@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_starttls: bool = False
     smtp_from: str = "FindIntern <no-reply@findintern.local>"
+    # Emails a day your SMTP provider allows (Brevo free: 300); 0 = no limit. Alerts, summaries
+    # and reminders stop at 80% of it, so sign-up codes and password resets can still go out.
+    system_email_daily_limit: int = 0
 
     llm_provider: LLMProvider = "gemini"
     gemini_api_key: str = ""
