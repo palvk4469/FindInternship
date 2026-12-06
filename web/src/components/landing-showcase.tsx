@@ -35,12 +35,6 @@ export function HeroActions() {
 export function HeroPreviewCard() {
   return (
     <div className="relative">
-      {/* Rich multi-tone backdrop behind the liquid glass card so refraction & rim highlights visibly pop */}
-      <div aria-hidden className="pointer-events-none absolute -inset-6 overflow-hidden rounded-3xl">
-        <div className="absolute -top-6 -right-6 size-48 rounded-full bg-emerald-500/30 blur-3xl dark:bg-emerald-500/25" />
-        <div className="absolute -bottom-8 -left-6 size-48 rounded-full bg-indigo-500/25 blur-3xl dark:bg-indigo-500/25" />
-      </div>
-
       <GlassCard
         blur={6}
         tint={0.78}
@@ -112,7 +106,6 @@ export function HeroPreviewCard() {
 export function GuardDemoCard() {
   return (
     <div className="relative">
-      <div aria-hidden className="pointer-events-none absolute -inset-4 rounded-3xl bg-emerald-500/10 blur-2xl" />
       <GlassCard blur={5} tint={0.82} className="relative flex flex-col gap-3 rounded-2xl p-5">
         <div className="flex items-center justify-between border-b border-separator pb-3">
           <span className="text-[13px] font-semibold text-label">

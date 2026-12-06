@@ -304,28 +304,19 @@ h3 {
 body::before {
   content: "";
   position: fixed;
-  inset: -10vmax;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
+  /* One soft glow at the top; no coloured corners. */
   background:
-    radial-gradient(42vmax 36vmax at 10% 6%, rgb(0 122 255 / 0.34), transparent 70%),
-    radial-gradient(38vmax 32vmax at 92% 10%, rgb(175 82 222 / 0.28), transparent 70%),
-    radial-gradient(44vmax 36vmax at 80% 94%, rgb(255 149 0 / 0.22), transparent 70%),
-    radial-gradient(40vmax 34vmax at 6% 90%, rgb(52 199 89 / 0.22), transparent 70%),
-    radial-gradient(34vmax 28vmax at 52% 48%, rgb(90 200 250 / 0.16), transparent 70%),
+    radial-gradient(ellipse 70% 45% at 50% -8%, rgb(0 122 255 / 0.1), transparent 70%),
     var(--background);
-  filter: saturate(115%);
-  animation: drift 40s ease-in-out infinite alternate;
 }
 
 @media (prefers-color-scheme: dark) {
   body::before {
     background:
-      radial-gradient(42vmax 36vmax at 10% 6%, rgb(10 132 255 / 0.42), transparent 70%),
-      radial-gradient(38vmax 32vmax at 92% 10%, rgb(191 90 242 / 0.36), transparent 70%),
-      radial-gradient(44vmax 36vmax at 80% 94%, rgb(255 159 10 / 0.2), transparent 70%),
-      radial-gradient(40vmax 34vmax at 6% 90%, rgb(48 209 88 / 0.22), transparent 70%),
-      radial-gradient(34vmax 28vmax at 52% 48%, rgb(100 210 255 / 0.12), transparent 70%),
+      radial-gradient(ellipse 70% 45% at 50% -8%, rgb(10 132 255 / 0.14), transparent 70%),
       var(--background);
   }
 }
@@ -346,6 +337,7 @@ body::before {
     linear-gradient(to right, var(--separator) 1px, transparent 1px),
     linear-gradient(to bottom, var(--separator) 1px, transparent 1px);
   background-size: 44px 44px;
+  opacity: 0.5;
   mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
 }
 .bg-spotlight {
@@ -411,12 +403,6 @@ body::before {
   }
   to {
     background-position: -50% 0;
-  }
-}
-
-@keyframes drift {
-  to {
-    transform: translate3d(-3vmax, 2vmax, 0) scale(1.05);
   }
 }
 

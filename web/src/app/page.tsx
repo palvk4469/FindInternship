@@ -498,7 +498,6 @@ export default function Home() {
         {/* Final CTA */}
         <section className="mx-auto max-w-6xl px-5 pb-24">
           <div className="relative overflow-hidden rounded-[2rem] border glass-thick px-6 py-14 text-center sm:px-12">
-            <div aria-hidden className="pointer-events-none absolute -top-24 left-1/2 size-80 -translate-x-1/2 rounded-full bg-tint/25 blur-3xl" />
             <h2 className="relative mx-auto max-w-2xl text-3xl font-bold tracking-[-0.025em] text-label sm:text-4xl">
               Set it up once. Then just review your short list.
             </h2>
