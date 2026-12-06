@@ -32,7 +32,7 @@ from app.netguard import TargetRefused, check_personal_smtp
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
 from app.services.applying.service import JITTER, ApplyError, Check, ensure_tailored
-from app.services.contacts import _opted_out
+from app.services.contacts import _opted_out, emails_in
 from app.services.contacts import visible as visible_contacts
 from app.services.llm import get_llm
 from app.services.mail import OutgoingEmail, send_email
@@ -145,6 +145,15 @@ async def create(
         )
     if contact is None and not to_address.strip():  # the best published address, if any
         contact = next(iter(await visible_contacts(session, norm, user.id)), None)
+    if contact is None and not to_address.strip() and job is not None:
+        raw_apply = (
+            job.apply_url.removeprefix("mailto:").split("?")[0]
+            if job.apply_url.startswith("mailto:")
+            else ""
+        )
+        candidates = emails_in(f"{raw_apply}\n{job.description}")
+        blocked = await _opted_out(session, candidates)
+        to_address = next((e for e in candidates if e not in blocked), "")
     if signal is None:  # the newest signal for this company makes the "why now"
         signal = await session.scalar(
             select(CompanySignal).where(CompanySignal.company_norm == norm)

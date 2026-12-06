@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { Alert, Badge, Card } from "@/components/ui";
+import { Alert, Badge, Card, Skeleton } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 
@@ -40,13 +40,25 @@ export default function SystemPage() {
   }, []);
 
   if (error) return <Alert tone="error">{error}</Alert>;
-  if (!data) return null;
+  if (!data) {
+    return (
+      <div className="flex flex-col gap-6">
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">System</h1>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-24 rounded-2xl" />
+          ))}
+        </div>
+        <Skeleton className="h-44 rounded-2xl" />
+      </div>
+    );
+  }
   const beatAge = data.worker.heartbeat ? (loadedAt - new Date(data.worker.heartbeat).getTime()) / 1000 : null;
   const workerOk = beatAge !== null && beatAge < 180;
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">System</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">System</h1>
       <div>
         <h2 className="mb-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300">Is it being used?</h2>
         <div className="grid gap-4 sm:grid-cols-3">

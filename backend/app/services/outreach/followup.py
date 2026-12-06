@@ -69,8 +69,11 @@ async def prepare_due(session: AsyncSession, now: datetime) -> int:
         if settings and settings.telegram_chat_id and telegram.enabled():
             await telegram.send_message(
                 settings.telegram_chat_id,
-                f"{o.company} hasn't replied yet. A follow-up is ready in FindIntern: Outreach.",
-            )
+                f"{o.company} hasn't replied yet. Your follow-up, in the same thread:\n\n"
+                f"{o.followup_body[:1500]}",
+                [[telegram.action("✉️ Send follow-up", f"fs:{o.id}"),
+                  telegram.action("No more", f"fx:{o.id}")]],
+            )  # fmt: skip
     await session.commit()
     return len(rows)
 

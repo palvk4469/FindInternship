@@ -60,6 +60,8 @@ def settings_out(row: UserSettings) -> SettingsOut:
         imap_port=row.imap_port,
         imap_checked_at=row.imap_checked_at,
         imap_error=row.imap_error,
+        picks_enabled=row.picks_enabled,
+        picks_hour=row.picks_hour,
     )
 
 

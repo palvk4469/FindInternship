@@ -69,6 +69,12 @@ The worker task `analyze_application` reads the form when an application is crea
 
 Sent outreach keeps its Message-ID in `thread_refs`. `outreach_followups` (hourly) prepares a follow-up when `next_followup_at` passes: `ready` for the student to approve, or `queued` when auto-send is on. `dispatch` sends it with `Re:` and `In-Reply-To`/`References`, then schedules the next one (day 10) or stops after two. `mail_sync` (every 10 minutes) logs in to each opted-in inbox over IMAP (`services/mail/imap.py`, read-only), searches recent mail, and matches `In-Reply-To`/`References` (or a bounce's quoted Message-ID) against outreach and application Message-IDs. `services/replies.py` marks outreach `replied` (or `failed` on a bounce), moves applications `submitted → replied`, stops follow-ups and notifies.
 
+## Telegram co-pilot, outcomes and prep
+
+`daily_picks` (hourly) sends each student with Telegram connected up to 3 new matches (score ≥ 60, open, not applied to, `matches.picked_at` empty) once a day after their `picks_hour`. Messages carry inline keyboards; `telegram_poll` now also reads `callback_query` updates and passes them to `services/copilot.py`, which checks the chat is private, the presser owns it, and the match or outreach belongs to the linked student before acting. Keyboards are removed after one press. `services/outcomes.py` aggregates sent and replied counts from `outreach` and `applications` on request (nothing extra is stored). `services/prep.py` builds the prep pack on request from facts, the job (`build_report`) and `company_signals`.
+
+WhatsApp isn't built in: the WhatsApp Business Cloud API needs a verified business account and pre-approved message templates for anything the student didn't just message about, which a self-hosted copy rarely has. A self-hoster who has one could send the same picks text through it; Telegram stays the supported chat channel.
+
 ## Application state machine
 
 ```

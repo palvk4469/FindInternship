@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { AtSign, Bell, Check, Flame, Plus, Send } from "lucide-react";
+import { AtSign, Bell, Check, Flame, Plus, Search, Send } from "lucide-react";
 
 import { CompanyContacts } from "@/components/features/company-contacts";
 import { SignalChip } from "@/components/features/signal-chip";
-import { Alert, Badge, Button, Card, EmptyState, Select, Skeleton } from "@/components/ui";
+import { Alert, Badge, Button, Card, EmptyState, Select, Skeleton, Toggle } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { startOutreach } from "@/lib/outreach";
 import type { Signal } from "@/lib/types";
@@ -34,6 +34,9 @@ const KINDS = [
 export default function HiringNowPage() {
   const [kind, setKind] = useState("");
   const [days, setDays] = useState("30");
+  const [q, setQ] = useState("");
+  const [onlyOpen, setOnlyOpen] = useState(false);
+  const [onlyContact, setOnlyContact] = useState(false);
   const [rows, setRows] = useState<HiringCompany[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [asked, setAsked] = useState<Set<string>>(new Set());
@@ -92,7 +95,20 @@ export default function HiringNowPage() {
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1.5 min-w-52 flex-1">
+          <label htmlFor="signal-search" className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Search</label>
+          <div className="relative flex items-center">
+            <Search className="absolute left-3.5 size-4 text-zinc-400" />
+            <input
+              id="signal-search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Filter by company or news…"
+              className="w-full rounded-xl border border-zinc-200 bg-white py-2.5 pl-10 pr-3.5 text-sm shadow-xs outline-none focus:border-zinc-900 dark:border-zinc-800 dark:bg-zinc-900/90"
+            />
+          </div>
+        </div>
         <Select label="Signal" value={kind} onChange={(e) => setKind(e.target.value)}>
           {KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
         </Select>
@@ -103,20 +119,42 @@ export default function HiringNowPage() {
         </Select>
       </div>
 
+      <div className="flex flex-wrap items-center gap-5">
+        <Toggle label="Has open roles" checked={onlyOpen} onChange={setOnlyOpen} />
+        <Toggle label="Has published email" checked={onlyContact} onChange={setOnlyContact} />
+      </div>
+
       {error && <Alert tone="error">{error}</Alert>}
 
       {rows === null ? (
         <div className="flex flex-col gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div>
-      ) : rows.length === 0 ? (
-        <EmptyState
-          icon={<Flame className="size-5" />}
-          title="No signals yet"
-          description="FindIntern checks funding news and the Hacker News hiring thread every two hours. Check back soon."
-        />
-      ) : (
-        <Card>
-          <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            {rows.map((c) => (
+      ) : (() => {
+        const needle = q.trim().toLowerCase();
+        const visible = rows.filter((c) => {
+          if (onlyOpen && c.open_jobs === 0) return false;
+          if (onlyContact && c.contacts === 0) return false;
+          if (needle && !c.company.toLowerCase().includes(needle) && !c.signal.title.toLowerCase().includes(needle)) {
+            return false;
+          }
+          return true;
+        });
+        if (visible.length === 0) {
+          return (
+            <EmptyState
+              icon={<Flame className="size-5" />}
+              title={rows.length === 0 ? "No signals yet" : "No signals match your filters"}
+              description={
+                rows.length === 0
+                  ? "FindIntern checks funding news and the Hacker News hiring thread every two hours. Check back soon."
+                  : "Try clearing the search or filter toggles."
+              }
+            />
+          );
+        }
+        return (
+          <Card>
+            <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              {visible.map((c) => (
               <li key={c.company_norm} className="flex flex-wrap items-start gap-4 py-4 first:pt-0 last:pb-0">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -179,7 +217,8 @@ export default function HiringNowPage() {
             ))}
           </ul>
         </Card>
-      )}
+        );
+      })()}
     </div>
   );
 }

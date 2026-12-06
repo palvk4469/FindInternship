@@ -6,9 +6,11 @@ from sqlalchemy import select
 from app.deps import CurrentUser, SessionDep, clear_session_cookie
 from app.models import (
     Application,
+    CompanyContact,
     EmailLog,
     Job,
     Match,
+    Outreach,
     PersonalToken,
     Preferences,
     Profile,
@@ -47,6 +49,12 @@ async def export_data(user: CurrentUser, session: SessionDep) -> dict[str, Any]:
     watches = await session.scalars(select(Watch).where(Watch.user_id == user.id))
     reminders = await session.scalars(
         select(ProgramReminder.program_id).where(ProgramReminder.user_id == user.id)
+    )
+    outreach = await session.scalars(
+        select(Outreach).where(Outreach.user_id == user.id).order_by(Outreach.created_at)
+    )
+    saved_contacts = await session.scalars(
+        select(CompanyContact).where(CompanyContact.owner_id == user.id)
     )
     return {
         "account": {"email": user.email, "created_at": user.created_at.isoformat()},
@@ -97,6 +105,24 @@ async def export_data(user: CurrentUser, session: SessionDep) -> dict[str, Any]:
             for w in watches
         ],  # fmt: skip
         "program_reminders": list(reminders),
+        "outreach": [
+            {
+                "company": o.company,
+                "to": o.to_address,
+                "subject": o.subject,
+                "body": o.body,
+                "status": o.status,
+                "sent_at": o.sent_at.isoformat() if o.sent_at else None,
+                "replied_at": o.replied_at.isoformat() if o.replied_at else None,
+                "reply_kind": o.reply_kind,
+                "created_at": o.created_at.isoformat(),
+            }
+            for o in outreach
+        ],
+        "saved_contacts": [
+            {"company": c.company, "email": c.email, "name": c.name, "title": c.title}
+            for c in saved_contacts
+        ],
         "access_tokens": [
             {
                 "name": t.name,

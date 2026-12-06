@@ -30,6 +30,8 @@ class SettingsOut(BaseModel):
     imap_port: int
     imap_checked_at: datetime | None
     imap_error: str
+    picks_enabled: bool
+    picks_hour: int
 
 
 class SettingsUpdate(BaseModel):
@@ -53,6 +55,8 @@ class SettingsUpdate(BaseModel):
     imap_enabled: bool | None = None
     imap_host: str | None = Field(default=None, max_length=255)
     imap_port: int | None = Field(default=None, ge=1, le=65535)
+    picks_enabled: bool | None = None
+    picks_hour: int | None = Field(default=None, ge=0, le=23)
 
 
 class TelegramLink(BaseModel):

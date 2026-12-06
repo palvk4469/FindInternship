@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bell, Briefcase, Compass, Database, Flame, LayoutDashboard, LogOut, Menu, Send, Server, Settings, SlidersHorizontal, Sparkles, UserCheck, X } from "lucide-react";
+import { BarChart3, Bell, Briefcase, Compass, Database, Flame, LayoutDashboard, LogOut, Menu, Send, Server, Settings, SlidersHorizontal, Sparkles, UserCheck, X } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { APPLICATIONS_CHANGED } from "@/lib/applications";
@@ -24,6 +24,7 @@ const MAIN_NAV: NavItem[] = [
   { href: "/jobs", label: "Jobs", icon: Compass },
   { href: "/hiring-now", label: "Hiring now", icon: Flame },
   { href: "/outreach", label: "Outreach", icon: Send },
+  { href: "/outcomes", label: "Outcomes", icon: BarChart3 },
   { href: "/following", label: "Following", icon: Bell },
 ];
 
@@ -38,7 +39,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/system", label: "System", icon: Server },
 ];
 
-const PARENT: Record<string, string> = { "/resumes": "/profile" };
+const PARENT: Record<string, string> = { "/resumes": "/profile", "/prep": "/applications" };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

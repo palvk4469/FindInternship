@@ -50,3 +50,7 @@ class UserSettings(TimestampMixin, Base):
     imap_port: Mapped[int] = mapped_column(Integer, default=993)
     imap_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     imap_error: Mapped[str] = mapped_column(String(500), default="")
+    # Daily picks on Telegram, at this local hour (the student's timezone).
+    picks_enabled: Mapped[bool] = mapped_column(default=True)
+    picks_hour: Mapped[int] = mapped_column(default=9)
+    last_picks_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

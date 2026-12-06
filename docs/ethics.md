@@ -36,6 +36,11 @@ FindIntern helps students apply faster. It must never make them look bad in fron
 - **Nothing kept but the outcome.** Only the kind (interested, neutral, not now, auto-reply, bounce) and the time are stored. Never the sender's text.
 - **A failed sign-in turns tracking off** and shows why, instead of retrying with the password.
 
+## Chat co-pilot
+
+- **Buttons do what the web does, no more.** "Draft email" only writes a draft. "Send" runs the same checks (daily limits, opt-outs, quality score, verified mailbox) as the web button. Nothing is sent from a picks message without a second, explicit press on the draft itself.
+- **Only the owner.** Buttons and commands work only in the private chat linked to the account, and only on that student's own matches and emails.
+
 ## Contact data
 
 FindIntern helps students reach the people who hire, so it handles some personal data about people who aren't its users. Rules, in line with India's DPDP Act (purpose limitation, data minimisation, the right to erasure):

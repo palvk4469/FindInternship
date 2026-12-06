@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.models import Application, Job, Outreach, UserSettings
 from app.netguard import TargetRefused
 from app.security import decrypt_secret
@@ -40,14 +41,20 @@ def imap_config(settings: UserSettings) -> ImapConfig | None:
 
 
 async def _notify(session: AsyncSession, user_id: uuid.UUID, company: str, kind: str,
-                  path: str) -> None:  # fmt: skip
+                  path: str, prep_path: str) -> None:  # fmt: skip
     if kind not in ("positive", "neutral"):
         return
     message = f"{company} {SAY[kind]}. Open your inbox to read it."
-    await send_attention(session, user_id, f"{company} replied", message, path, "Open FindIntern")
+    label = "Open FindIntern"
+    if kind == "positive":
+        message += (" Your interview prep pack is ready: the company's news, your strongest "
+                    "stories and likely questions.")  # fmt: skip
+        label, path = "Prepare", prep_path
+    await send_attention(session, user_id, f"{company} replied", message, path, label)
     settings = await session.get(UserSettings, user_id)
     if settings and settings.telegram_chat_id and telegram.enabled():
-        await telegram.send_message(settings.telegram_chat_id, f"📬 {message}")
+        await telegram.send_message(settings.telegram_chat_id,
+                                    f"📬 {message}\n{get_settings().app_url}{path}")  # fmt: skip
 
 
 async def sync_user(session: AsyncSession, user_id: uuid.UUID, now: datetime) -> int:
@@ -111,7 +118,8 @@ async def sync_user(session: AsyncSession, user_id: uuid.UUID, now: datetime) ->
                     reply.received_at or now,
                     reply.kind,
                 )
-                await _notify(session, user_id, row.company, reply.kind, f"/outreach?id={row.id}")
+                await _notify(session, user_id, row.company, reply.kind, f"/outreach?id={row.id}",
+                              f"/prep?outreach={row.id}")  # fmt: skip
             changed += 1
         else:
             if row.status != "submitted":
@@ -125,7 +133,7 @@ async def sync_user(session: AsyncSession, user_id: uuid.UUID, now: datetime) ->
                        data={"reply_kind": reply.kind})  # fmt: skip
             job = await session.get(Job, row.job_id)
             await _notify(session, user_id, job.company if job else "A company", reply.kind,
-                          "/applications")  # fmt: skip
+                          "/applications", f"/prep?application={row.id}")  # fmt: skip
             changed += 1
     await session.commit()
     return changed

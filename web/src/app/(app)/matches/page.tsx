@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
   Bookmark,
@@ -236,7 +237,10 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
   );
 }
 
-export default function MatchesPage() {
+function MatchesContent() {
+  const searchParams = useSearchParams();
+  const focusId = searchParams.get("id");
+  const [focused, setFocused] = useState<Match | null>(null);
   const [tab, setTab] = useState<Tab>("new");
   const [showLow, setShowLow] = useState(false);
   const [page, setPage] = useState(1);
@@ -249,16 +253,18 @@ export default function MatchesPage() {
     try {
       const query: Record<string, string> = { decision: tab, page: String(page) };
       if (showLow) query.min_score = "0";
-      const [d, s] = await Promise.all([
+      const [d, s, f] = await Promise.all([
         api<MatchPage>("/matches", { query }),
         api<MatchStatus>("/matches/status"),
+        focusId ? api<Match>(`/matches/${encodeURIComponent(focusId)}`).catch(() => null) : Promise.resolve(null),
       ]);
       setData(d);
       setStatus(s);
+      setFocused(f);
     } catch (err) {
       setNotice({ tone: "error", text: errorMessage(err) });
     }
-  }, [tab, page, showLow]);
+  }, [tab, page, showLow, focusId]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -305,6 +311,20 @@ export default function MatchesPage() {
       </div>
 
       {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
+      {focused && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-4 dark:border-indigo-900/50 dark:bg-indigo-950/20">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <Badge tone="brand">Selected match</Badge>
+            <Link href="/matches" className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+              Clear highlight
+            </Link>
+          </div>
+          <ul className="flex flex-col">
+            <MatchCard match={focused} onChange={load} />
+          </ul>
+        </div>
+      )}
 
       {status && !status.facts_confirmed && (
         <Alert tone="warning">
@@ -465,5 +485,13 @@ export default function MatchesPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function MatchesPage() {
+  return (
+    <Suspense>
+      <MatchesContent />
+    </Suspense>
   );
 }

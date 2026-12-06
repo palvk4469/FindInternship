@@ -417,34 +417,68 @@ export function NotificationSettings() {
               onChange={(alerts_email) => update({ alerts_email })}
             />
             {s.telegram_available && (
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-sm font-medium text-zinc-900 dark:text-white">On Telegram</span>
-                {s.telegram_connected ? (
-                  <>
-                    <Badge tone="success">Connected</Badge>
-                    <Button size="sm" variant="ghost" onClick={disconnectTelegram}>
-                      Disconnect
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button size="sm" variant="secondary" icon={<Send className="size-3.5" />} onClick={connectTelegram}>
-                      Connect Telegram
-                    </Button>
-                    {telegramUrl && (
-                      <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                        Press <strong>Start</strong> in Telegram, then{" "}
-                        <button className="underline" onClick={async () => setS(await api<Settings>("/settings"))}>
-                          refresh
-                        </button>
-                        . Didn&apos;t open?{" "}
-                        <a href={telegramUrl} target="_blank" rel="noreferrer" className="underline">
-                          Open the link
-                        </a>
-                        .
-                      </span>
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-sm font-medium text-zinc-900 dark:text-white">On Telegram</span>
+                  {s.telegram_connected ? (
+                    <>
+                      <Badge tone="success">Connected</Badge>
+                      <Button size="sm" variant="ghost" onClick={disconnectTelegram}>
+                        Disconnect
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button size="sm" variant="secondary" icon={<Send className="size-3.5" />} onClick={connectTelegram}>
+                        Connect Telegram
+                      </Button>
+                      {telegramUrl && (
+                        <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                          Press <strong>Start</strong> in Telegram, then{" "}
+                          <button className="underline" onClick={async () => setS(await api<Settings>("/settings"))}>
+                            refresh
+                          </button>
+                          . Didn&apos;t open?{" "}
+                          <a href={telegramUrl} target="_blank" rel="noreferrer" className="underline">
+                            Open the link
+                          </a>
+                          .
+                        </span>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                {s.telegram_connected && (
+                  <div className="flex flex-col gap-3 rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40">
+                    <Toggle
+                      label="Daily top picks on Telegram"
+                      hint="Sends your 3 strongest new matches each day with one-tap buttons to draft an email, save, or skip."
+                      checked={s.picks_enabled}
+                      onChange={(picks_enabled) => update({ picks_enabled })}
+                    />
+                    {s.picks_enabled && (
+                      <div className="max-w-xs">
+                        <Select
+                          label="Send picks at (local hour)"
+                          value={String(s.picks_hour)}
+                          onChange={(e) => update({ picks_hour: Number(e.target.value) })}
+                        >
+                          {Array.from({ length: 24 }, (_, h) => {
+                            const ampm = h === 0 ? "12 AM" : h < 12 ? `${h} AM` : h === 12 ? "12 PM" : `${h - 12} PM`;
+                            return (
+                              <option key={h} value={String(h)}>
+                                {String(h).padStart(2, "0")}:00 ({ampm})
+                              </option>
+                            );
+                          })}
+                        </Select>
+                      </div>
                     )}
-                  </>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                      Commands in Telegram: <code>/picks</code>, <code>/status</code>, <code>/pause</code>, <code>/resume</code>, <code>/stop</code>.
+                    </p>
+                  </div>
                 )}
               </div>
             )}

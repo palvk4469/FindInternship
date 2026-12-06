@@ -6,7 +6,7 @@ import { AlertTriangle, BellRing, ExternalLink, Search } from "lucide-react";
 
 import { EffortBadge } from "@/components/features/effort-badge";
 import { SignalChip } from "@/components/features/signal-chip";
-import { Alert, Badge, Button, Select, Toggle } from "@/components/ui";
+import { Alert, Badge, Button, EmptyState, Select, Skeleton, Toggle } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { FLAG_LABELS, SOURCE_NAMES, formatPay, safeHref, timeAgo } from "@/lib/format";
 import type { Job } from "@/lib/types";
@@ -114,7 +114,32 @@ export function PublicJobs() {
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      {data && data.total === 0 && <p className="text-sm text-zinc-500">No open listings match that search.</p>}
+      {!data && !error ? (
+        <div className="flex flex-col gap-3">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-28 rounded-2xl" />
+          ))}
+        </div>
+      ) : data && data.total === 0 ? (
+        <EmptyState
+          icon={<Search className="size-5" />}
+          title="No open listings match that search"
+          description="Try widening your search terms or clearing the workplace/paid filters."
+          action={
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setQuery("");
+                setFilters({ q: "", job_type: "internship", workplace: "", paid_only: false });
+                setPage(1);
+              }}
+            >
+              Clear filters
+            </Button>
+          }
+        />
+      ) : null}
       <ul className="flex flex-col gap-3">
         {data?.items.map((job, i) => {
           const pay = formatPay(job);
