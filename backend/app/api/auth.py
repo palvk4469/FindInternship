@@ -22,7 +22,12 @@ from app.schemas.auth import (
     UserOut,
     VerifyRequest,
 )
-from app.security import DUMMY_PASSWORD_HASH, hash_password, verify_password
+from app.security import (
+    DUMMY_PASSWORD_HASH,
+    hash_password,
+    password_needs_rehash,
+    verify_password,
+)
 from app.services.auth import OTPError, consume_otp, issue_otp, now
 from app.services.llm import get_llm
 from app.services.mail import OutgoingEmail, render, send_email
@@ -99,13 +104,13 @@ async def signup(body: Credentials, session: SessionDep) -> Message:
         raise HTTPException(403, "This FindIntern is full for now. You can run your own copy.")
     user = await _user_by_email(session, body.email)
     if user is None:
-        user = User(email=body.email, password_hash=hash_password(body.password))
+        user = User(email=body.email, password_hash=await hash_password(body.password))
         session.add(user)
         await session.flush()
         await issue_otp(session, user, "verify")
     elif user.verified_at is None:
         # Unfinished sign-up: let the latest password win and send a fresh code.
-        user.password_hash = hash_password(body.password)
+        user.password_hash = await hash_password(body.password)
         await issue_otp(session, user, "verify")
     else:
         text, html = render("account_exists")
@@ -170,12 +175,12 @@ async def login(body: Credentials, session: SessionDep, response: Response) -> U
     invalid = HTTPException(401, "Incorrect email or password.")
     user = await _user_by_email(session, body.email)
     if user is None:
-        verify_password(DUMMY_PASSWORD_HASH, body.password)  # equalize timing
+        await verify_password(DUMMY_PASSWORD_HASH, body.password)  # equalize timing
         raise invalid
     if user.locked_until and user.locked_until > now():
         minutes = max(1, int((user.locked_until - now()).total_seconds() // 60) + 1)
         raise HTTPException(429, f"Too many failed attempts. Try again in {minutes} minutes.")
-    if not verify_password(user.password_hash, body.password):
+    if not await verify_password(user.password_hash, body.password):
         user.failed_logins += 1
         if user.failed_logins >= MAX_FAILED_LOGINS:
             user.failed_logins = 0
@@ -184,6 +189,8 @@ async def login(body: Credentials, session: SessionDep, response: Response) -> U
         raise invalid
     if not user.is_active:
         raise invalid
+    if password_needs_rehash(user.password_hash):
+        user.password_hash = await hash_password(body.password)
     user.failed_logins = 0
     user.locked_until = None
     if user.verified_at is None:
@@ -233,7 +240,7 @@ async def reset_password(body: ResetRequest, session: SessionDep, response: Resp
     except OTPError as exc:
         await session.commit()
         raise HTTPException(400, str(exc)) from None
-    user.password_hash = hash_password(body.new_password)
+    user.password_hash = await hash_password(body.new_password)
     user.token_version += 1  # sign out every other session
     user.failed_logins = 0
     user.locked_until = None
@@ -251,10 +258,10 @@ async def reset_password(body: ResetRequest, session: SessionDep, response: Resp
 async def change_password(
     body: ChangePasswordRequest, user: CurrentUser, session: SessionDep, response: Response
 ) -> Message:
-    if not verify_password(user.password_hash, body.current_password):
+    if not await verify_password(user.password_hash, body.current_password):
         raise HTTPException(400, "Your current password is incorrect.")
     _check_password_rules(user.email, body.new_password)
-    user.password_hash = hash_password(body.new_password)
+    user.password_hash = await hash_password(body.new_password)
     user.token_version += 1
     await session.commit()
     set_session_cookie(response, user)

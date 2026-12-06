@@ -1,5 +1,6 @@
 """Password hashing, session tokens, one-time codes and at-rest encryption."""
 
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -15,20 +16,50 @@ from cryptography.fernet import Fernet, InvalidToken
 
 from app.config import get_settings
 
-_hasher = PasswordHasher()
+# OWASP's recommended Argon2id settings (19 MiB, 2 passes, 1 lane). The library default of 64 MiB
+# took up to 2 s on a 1 GB server and pushed it into swap; hashes made with it still verify.
+_hasher = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1)
+# At most two hashes at once: a burst of sign-ins would otherwise need 19 MiB each together and
+# push a small server into swap, slowing everyone. The rest wait their turn (tens of ms each).
+_HASH_SLOTS = 2
+_hash_lock: asyncio.Semaphore | None = None
+
+
+def _slots() -> asyncio.Semaphore:
+    global _hash_lock
+    if _hash_lock is None:
+        _hash_lock = asyncio.Semaphore(_HASH_SLOTS)
+    return _hash_lock
+
+
 SESSION_COOKIE = "fi_session"
 SESSION_TTL = timedelta(days=30)
 _JWT_ALG = "HS256"
 
 
-def hash_password(password: str) -> str:
-    return _hasher.hash(password)
+async def hash_password(password: str) -> str:
+    """In a thread: hashing takes tens of milliseconds and would stall every other request."""
+    async with _slots():
+        return await asyncio.to_thread(_hasher.hash, password)
 
 
-def verify_password(password_hash: str, password: str) -> bool:
+def _verify(password_hash: str, password: str) -> bool:
     try:
         return _hasher.verify(password_hash, password)
     except (VerificationError, InvalidHashError):
+        return False
+
+
+async def verify_password(password_hash: str, password: str) -> bool:
+    async with _slots():
+        return await asyncio.to_thread(_verify, password_hash, password)
+
+
+def password_needs_rehash(password_hash: str) -> bool:
+    """True for hashes made with older settings, so login can quietly upgrade them."""
+    try:
+        return _hasher.check_needs_rehash(password_hash)
+    except InvalidHashError:
         return False
 
 

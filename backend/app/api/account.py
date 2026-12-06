@@ -219,7 +219,7 @@ async def export_data(user: CurrentUser, session: SessionDep) -> dict[str, Any]:
 async def delete_account(
     body: PasswordConfirm, user: CurrentUser, session: SessionDep, response: Response
 ) -> None:
-    if not verify_password(user.password_hash, body.password):
+    if not await verify_password(user.password_hash, body.password):
         raise HTTPException(400, "Incorrect password.")
     await session.delete(user)  # rows cascade via ON DELETE CASCADE
     await session.commit()

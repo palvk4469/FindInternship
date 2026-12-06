@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     system_email_daily_limit: int = 0
 
     llm_provider: LLMProvider = "gemini"
+    # Optional second provider for the server's shared key, used when the first is busy or its
+    # free quota runs out (e.g. LLM_PROVIDER=gemini, LLM_FALLBACK_PROVIDER=groq). Never used for
+    # students' own keys.
+    llm_fallback_provider: LLMProvider | Literal[""] = ""
     gemini_api_key: str = ""
     openai_api_key: str = ""
     anthropic_api_key: str = ""
