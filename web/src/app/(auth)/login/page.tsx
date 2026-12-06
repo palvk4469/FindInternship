@@ -2,18 +2,26 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ArrowRight } from "lucide-react";
 
+import { GoogleAuthButton } from "@/components/features/google-auth-button";
 import { Alert, Button, Input, useAction } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { PENDING_EMAIL_KEY, nextPath } from "@/lib/auth";
 import type { User } from "@/lib/types";
 
+const subscribeNoop = () => () => {};
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const oauthError = useSyncExternalStore(
+    subscribeNoop,
+    () => new URLSearchParams(window.location.search).get("error"),
+    () => null,
+  );
   const { pending, error, run } = useAction();
 
   async function submit(e: React.FormEvent) {
@@ -47,7 +55,9 @@ export default function LoginPage() {
         </p>
       </div>
 
-      {error && <Alert tone="error">{error}</Alert>}
+      {(error || oauthError) && <Alert tone="error">{error ?? oauthError}</Alert>}
+
+      <GoogleAuthButton />
 
       <Input
         label="Email"

@@ -18,7 +18,7 @@ log = logging.getLogger(__name__)
 
 DEFAULT_MODELS = {
     "openai": "gpt-5-mini",
-    "groq": "llama-3.3-70b-versatile",
+    "groq": "openai/gpt-oss-120b",  # Llama 3.3 70B was retired from Groq
     "ollama": "llama3.2",
     "openrouter": "openrouter/free",
 }

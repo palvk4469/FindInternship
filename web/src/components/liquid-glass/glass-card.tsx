@@ -15,7 +15,8 @@
 
 import { useMemo, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
 
-import { GlassLayer, type GlassMaterial, type GlassOptics } from './glass-layer'
+import type { GlassMaterial, GlassOptics } from './glass-layer'
+import { GlassLayer } from './lazy'
 
 export type GlassCardProps = {
   children?: ReactNode

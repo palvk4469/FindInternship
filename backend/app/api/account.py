@@ -219,6 +219,12 @@ async def export_data(user: CurrentUser, session: SessionDep) -> dict[str, Any]:
 async def delete_account(
     body: PasswordConfirm, user: CurrentUser, session: SessionDep, response: Response
 ) -> None:
+    if user.password_hash.startswith("!"):
+        raise HTTPException(
+            400,
+            "You sign in with Google, so there's no password yet. Use “Forgot your password?” "
+            "to set one, then delete your account.",
+        )
     if not await verify_password(user.password_hash, body.password):
         raise HTTPException(400, "Incorrect password.")
     await session.delete(user)  # rows cascade via ON DELETE CASCADE

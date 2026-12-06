@@ -61,6 +61,14 @@ class Settings(BaseSettings):
     telegram_bot_token: str = ""
     telegram_bot_username: str = ""  # without the @
 
+    # Optional Google OAuth 2.0 ("Continue with Google" on /login and /signup). Leave blank for
+    # standalone email + OTP auth with zero external accounts.
+    google_client_id: str = ""
+    google_client_secret: str = ""
+
+    # Optional Bearer token protecting internal /metrics scraping (Prometheus / Grafana Cloud).
+    metrics_token: str = ""
+
     # Optional voluntary support / gateway links (personal UPI handles are never exposed).
     support_github_sponsors_url: str = ""
     support_razorpay_url: str = ""
