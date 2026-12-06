@@ -68,6 +68,7 @@ browser extension            └──▶ Redis ──▶ worker (arq): harvest 
 
 - Job **sources** and **appliers** are plugins: adding a job board is one file ([docs/adding-a-source.md](docs/adding-a-source.md)).
 - Pipeline, state machine, guard and form reader: [docs/architecture.md](docs/architecture.md).
+- Maintainers: repository rules, going public and releasing in [docs/maintaining.md](docs/maintaining.md).
 
 ## Roadmap
 

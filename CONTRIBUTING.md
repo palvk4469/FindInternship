@@ -15,6 +15,17 @@ See [Development](README.md#development) in the README. In short: `docker compos
    - backend: `ruff check . && ruff format --check . && mypy app && pytest`
    - web: `pnpm lint && pnpm typecheck && pnpm build`
 5. Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages, e.g. `feat(sources): add lever board api`.
+6. Open the pull request against `main` and fill in the template.
+
+### How `main` is protected
+
+Nobody pushes to `main` directly, maintainers included. Every change lands through a pull request that:
+
+- passes the `backend`, `web` and `docker` checks, on a branch that is up to date with `main` (use **Update branch** on the pull request);
+- has every review conversation resolved;
+- is squash-merged, so `main` keeps one commit per pull request with the pull request's title.
+
+`main` can't be force-pushed or deleted, and release tags (`v*`) can't be moved or deleted. Branches are deleted after they're merged. CI runs with read-only access, and only GitHub's own actions plus `pnpm/action-setup` may run. A maintainer approves workflow runs for first-time contributors.
 
 Install the git hooks once with `pip install pre-commit && pre-commit install`.
 
