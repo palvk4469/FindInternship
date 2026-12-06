@@ -6,7 +6,7 @@ services:
     memswap_limit: 768m
   worker:
     environment:
-      WORKER_MAX_JOBS: "1" # one browser at a time
+      WORKER_MAX_JOBS: "3" # heavy jobs (harvests, browsers) still run one at a time
     deploy: { resources: { limits: { memory: 512m } } }
     memswap_limit: 1536m
   web:

@@ -28,6 +28,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - "Forgot your password?" in Settings, next to both password fields: it emails a reset code to your address, and resetting keeps you signed in on this device.
 
 ### Fixed
+- On small servers, a student's own jobs (their first matches, a Codeforces sync, emails) no longer wait behind an hourly harvest, which could take several minutes. Heavy jobs (harvests, matching everyone, reading forms in a browser) run one at a time, and `docker-compose.small.yml` now allows three jobs at once.
 - Pages load faster: the WebGL glass (about 200 KB) now loads after the page appears, with the CSS look shown until then, and the mono font is no longer preloaded everywhere.
 - Groq's default model is now `openai/gpt-oss-120b`; Llama 3.3 70B was retired.
 - Signing up, signing in and changing a password are much faster on small servers, and no longer freeze everyone else's requests while a password is checked. Passwords use OWASP's recommended Argon2id settings; older ones are upgraded the next time their owner signs in.

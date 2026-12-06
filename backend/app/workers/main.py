@@ -1,11 +1,13 @@
 """arq worker entrypoint: `arq app.workers.main.WorkerSettings`."""
 
+import functools
 import logging
 import uuid
+from collections.abc import Callable, Coroutine
 from datetime import UTC, datetime
 from typing import Any
 
-from arq import cron
+from arq import Retry, cron
 from arq.connections import RedisSettings
 from sqlalchemy import select
 
@@ -38,6 +40,31 @@ log = logging.getLogger(__name__)
 TELEGRAM_OFFSET_KEY = "findintern:telegram:offset"
 
 
+# Heavy jobs (harvests, matching everyone, reading forms in a browser) run one at a time, so a
+# small server keeps its memory and the other worker slots stay free for students' own quick jobs
+# (their matches, a Codeforces sync, emails). A heavy job that finds another running doesn't
+# wait in a slot: it comes back later.
+HEAVY_RETRY_SECONDS = 30
+_heavy_running = False
+
+
+def heavy[**P, R](
+    fn: Callable[P, Coroutine[Any, Any, R]],
+) -> Callable[P, Coroutine[Any, Any, R]]:
+    @functools.wraps(fn)
+    async def run(*args: P.args, **kwargs: P.kwargs) -> R:
+        global _heavy_running
+        if _heavy_running:
+            raise Retry(defer=HEAVY_RETRY_SECONDS)
+        _heavy_running = True
+        try:
+            return await fn(*args, **kwargs)
+        finally:
+            _heavy_running = False
+
+    return run
+
+
 async def _harvest(name: str) -> HarvestRun:
     async with SessionLocal() as session:
         run = await run_source(session, name)
@@ -49,14 +76,16 @@ def _summary(run: HarvestRun) -> str:
     return f"{run.source}: {run.status} found={run.found} new={run.new} dup={run.duplicates}"
 
 
+@heavy
 async def harvest_source(ctx: dict[str, Any], name: str) -> str:
     """One source on request (admin "check now"). New jobs are matched and alerted at once."""
     run = await _harvest(name)
     if run.new:
-        await match_all(ctx)
+        await _match_everyone(ctx)  # already inside this heavy job
     return _summary(run)
 
 
+@heavy
 async def harvest_due(ctx: dict[str, Any]) -> list[str]:
     """Hourly: run every source whose interval has passed and that isn't paused. When anything
     new turns up, score it for everyone and send alerts straight away instead of waiting for
@@ -69,7 +98,7 @@ async def harvest_due(ctx: dict[str, Any]) -> list[str]:
         if is_due(source, state, now):
             runs.append(await _harvest(name))
     if any(r.new for r in runs):
-        await match_all(ctx)
+        await _match_everyone(ctx)  # already inside this heavy job
     return [_summary(r) for r in runs]
 
 
@@ -121,6 +150,7 @@ async def check_suggestion(ctx: dict[str, Any], suggestion_id: str) -> str:
     return "checked"
 
 
+@heavy
 async def mine_boards(ctx: dict[str, Any]) -> int:
     """Daily: queue company boards that stored listings link to but nobody tracks yet."""
     async with SessionLocal() as session:
@@ -168,6 +198,7 @@ async def program_reminders(ctx: dict[str, Any]) -> int:
         return await send_program_reminders(session)
 
 
+@heavy
 async def signals_due(ctx: dict[str, Any]) -> int:
     """Every two hours: read funding news and the HN hiring thread for hiring signals."""
     if not get_settings().signals:
@@ -186,6 +217,7 @@ async def cleanup(ctx: dict[str, Any]) -> dict[str, int]:
         return await purge(session)
 
 
+@heavy
 async def analyze_application(ctx: dict[str, Any], application_id: str) -> str:
     """Read an application form and prepare the answers."""
     from app.services.applying.forms import analyze
@@ -201,8 +233,13 @@ async def digests(ctx: dict[str, Any]) -> int:
         return await send_due_digests(session)
 
 
+@heavy
 async def match_all(ctx: dict[str, Any]) -> int:
     """Hourly, after harvesting: rescore everyone who has set preferences."""
+    return await _match_everyone(ctx)
+
+
+async def _match_everyone(ctx: dict[str, Any]) -> int:
     async with SessionLocal() as session:
         ids = list(
             await session.scalars(
@@ -243,3 +280,4 @@ class WorkerSettings:
     # Job ids stop duplicates while one is queued; a kept result would also block re-running it.
     keep_result = 0
     max_jobs = get_settings().worker_max_jobs
+    max_tries = 60  # a heavy job may come back many times while another runs (30 min at most)
