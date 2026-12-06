@@ -198,6 +198,9 @@ export type Watch = {
   created_at: string;
   open_jobs: number;
   new_jobs: number;
+  /** Months the company posted internships ("2026-08"), and the month(s) it usually does. */
+  history: string[];
+  usually_opens: string;
 };
 
 export type Source = {

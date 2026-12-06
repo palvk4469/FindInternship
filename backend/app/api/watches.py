@@ -10,6 +10,7 @@ from app.api.jobs import filtered_jobs
 from app.deps import SessionDep, VerifiedUser
 from app.models import Job, Watch
 from app.schemas.watches import WatchIn, WatchOut
+from app.services import openings
 from app.services.watches import describe
 from app.sources.normalize import normalize_company
 
@@ -32,9 +33,15 @@ async def watch_out(session: SessionDep, watch: Watch, now: datetime) -> WatchOu
         .select_from(stmt)
         )
     ).one()  # fmt: skip
+    months = (
+        (await openings.history(session, [watch.company_norm])).get(watch.company_norm, [])
+        if watch.company_norm
+        else []
+    )
     return WatchOut(
         id=watch.id, label=describe(watch), company=watch.company, query=watch.query,
         filters=f, created_at=watch.created_at, open_jobs=open_jobs, new_jobs=new_jobs,
+        history=[f"{m:%Y-%m}" for m in months[-12:]], usually_opens=openings.usually_opens(months),
     )  # fmt: skip
 
 

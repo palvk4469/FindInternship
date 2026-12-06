@@ -12,6 +12,7 @@ from app.models import (
     PersonalToken,
     Preferences,
     Profile,
+    ProgramReminder,
     Resume,
     SavedAnswer,
     Watch,
@@ -44,6 +45,9 @@ async def export_data(user: CurrentUser, session: SessionDep) -> dict[str, Any]:
     answers = await session.scalars(select(SavedAnswer).where(SavedAnswer.user_id == user.id))
     tokens = await session.scalars(select(PersonalToken).where(PersonalToken.user_id == user.id))
     watches = await session.scalars(select(Watch).where(Watch.user_id == user.id))
+    reminders = await session.scalars(
+        select(ProgramReminder.program_id).where(ProgramReminder.user_id == user.id)
+    )
     return {
         "account": {"email": user.email, "created_at": user.created_at.isoformat()},
         "profile": {
@@ -92,6 +96,7 @@ async def export_data(user: CurrentUser, session: SessionDep) -> dict[str, Any]:
             }
             for w in watches
         ],  # fmt: skip
+        "program_reminders": list(reminders),
         "access_tokens": [
             {
                 "name": t.name,

@@ -33,3 +33,7 @@ class WatchOut(BaseModel):
     created_at: datetime
     open_jobs: int
     new_jobs: int  # first seen in the last 30 days
+    # For a followed company: months it posted internships ("2026-08"), and the calendar
+    # month(s) it does so every year, once seen in two different years ("August").
+    history: list[str] = []
+    usually_opens: str = ""

@@ -6,7 +6,7 @@ import { SiteFooter, SiteLogo } from "@/components/site-chrome";
 export const metadata: Metadata = {
   title: "Programs that pay students to learn",
   description:
-    "Open source programs that pay students, with what each official site says about who can apply, pay and dates.",
+    "Open source and research programs that pay students, when their applications usually open, and what each official site says about who can apply and pay.",
 };
 
 export default function ProgramsPage() {
@@ -18,8 +18,9 @@ export default function ProgramsPage() {
           Programs that pay students to learn
         </h1>
         <p className="mt-3 leading-relaxed text-zinc-600 dark:text-zinc-400">
-          Some open source programs pay you a stipend to work on real projects, and they are open to students in India.
-          Each card says only what the program&apos;s own site states, and when we checked.
+          Some programs pay you a stipend to work on open source or research projects, and they are open to students
+          in India. Each card says only what the program&apos;s own site states, and when we checked. Sign in to get a
+          reminder a week before applications usually open.
         </p>
         <div className="mt-8"><ProgramList /></div>
       </main>

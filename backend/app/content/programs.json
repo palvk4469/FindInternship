@@ -1,57 +1,94 @@
 {
-  "note": "Only what each program's own site states, checked on the date shown. Anything not stated there says so, so check the official page before you plan around a date or an amount. Add or fix a program with a pull request.",
-  "programs": [
-    {
-      "id": "gsoc",
-      "name": "Google Summer of Code",
-      "url": "https://summerofcode.withgoogle.com/",
-      "kind": "open source",
-      "what": "A 12+ week programming project with an open source organization, for people new to open source.",
-      "eligibility": "Not stated on the homepage. Read the official eligibility page before applying.",
-      "stipend": "Not stated on the homepage. See the official page.",
-      "length": "12+ weeks",
-      "applications": "Not stated on the homepage. Organizations register first, and contributors apply later. Start reading the organizations' projects early.",
-      "open_months": [],
-      "last_verified": "2026-11-05"
-    },
-    {
-      "id": "outreachy",
-      "name": "Outreachy",
-      "url": "https://www.outreachy.org/",
-      "kind": "open source",
-      "what": "Paid remote internships in open source.",
-      "eligibility": "Anyone who faces under-representation, systemic bias or discrimination. The site says there is no list of groups that are eligible or ineligible.",
-      "stipend": "$7,000 USD total internship stipend",
-      "length": "3 months",
-      "applications": "Two cohorts: internships run May to August, or December to March. Applications for the May 2026 cohort were accepted from February 6 to 13, 2026. For the December cohort they are accepted from early to mid August.",
-      "open_months": [2, 8],
-      "last_verified": "2026-11-05"
-    },
-    {
-      "id": "mlh-fellowship",
-      "name": "MLH Fellowship",
-      "url": "https://fellowship.mlh.com/",
-      "kind": "open source and engineering",
-      "what": "A fully remote, 12-week internship alternative, with tracks such as software engineering.",
-      "eligibility": "Not explicitly stated. Tracks name their audience, for example \"For aspiring Software Engineers\".",
-      "stipend": "An educational stipend to help offset expenses. The amount isn't stated.",
-      "length": "12 weeks",
-      "applications": "No dates listed. The site says to apply to be considered for upcoming start dates.",
-      "open_months": [],
-      "last_verified": "2026-11-05"
-    },
-    {
-      "id": "lfx-mentorship",
-      "name": "LFX Mentorship (Linux Foundation)",
-      "url": "https://mentorship.linuxfoundation.org/",
-      "kind": "open source",
-      "what": "Twelve-week mentorships on Linux Foundation projects, with weekly reviews from a mentor.",
-      "eligibility": "You must be 18 or older, commit consistent hours for the full term, and not have previously completed an LFX mentorship. You can have up to three applications at a time.",
-      "stipend": "Many programs offer a stipend, but not every program is funded. The amount varies by program and by country, and each program page lists its own.",
-      "length": "12 weeks",
-      "applications": "Each program page lists its own term dates and when it accepts applications.",
-      "open_months": [],
-      "last_verified": "2026-11-05"
-    }
-  ]
+ "note": "Only what each program's own site states, checked on the date shown. Anything not stated there says so, so check the official page before you plan around a date or an amount. Add or fix a program with a pull request.",
+ "programs": [
+  {
+   "id": "gsoc",
+   "name": "Google Summer of Code",
+   "url": "https://summerofcode.withgoogle.com/",
+   "kind": "open source",
+   "what": "A 12+ week programming project with an open source organization, for people new to open source.",
+   "eligibility": "Not stated on the homepage. Read the official eligibility page before applying.",
+   "stipend": "Not stated on the homepage. See the official page.",
+   "length": "Most projects (about 75%) are 12 weeks; a project can be 8 to 22 weeks.",
+   "applications": "Contributor applications are in March. For 2026 they ran from March 16 to March 31 (18:00 UTC). Organizations register first, so read their project ideas early.",
+   "open_months": [
+    3
+   ],
+   "last_verified": "2026-12-06"
+  },
+  {
+   "id": "outreachy",
+   "name": "Outreachy",
+   "url": "https://www.outreachy.org/",
+   "kind": "open source",
+   "what": "Paid remote internships in open source.",
+   "eligibility": "Anyone who faces under-representation, systemic bias or discrimination. The site says there is no list of groups that are eligible or ineligible.",
+   "stipend": "$7,000 USD total internship stipend",
+   "length": "3 months",
+   "applications": "Two cohorts: internships run May to August, or December to March. Applications for the May 2026 cohort were accepted from February 6 to 13, 2026. For the December cohort they are accepted from early to mid August.",
+   "open_months": [
+    2,
+    8
+   ],
+   "last_verified": "2026-11-05"
+  },
+  {
+   "id": "mlh-fellowship",
+   "name": "MLH Fellowship",
+   "url": "https://fellowship.mlh.com/",
+   "kind": "open source and engineering",
+   "what": "A fully remote, 12-week internship alternative, with tracks such as software engineering.",
+   "eligibility": "Not explicitly stated. Tracks name their audience, for example \"For aspiring Software Engineers\".",
+   "stipend": "An educational stipend to help offset expenses. The amount isn't stated.",
+   "length": "12 weeks",
+   "applications": "No dates listed. The site says to apply to be considered for upcoming start dates.",
+   "open_months": [],
+   "last_verified": "2026-11-05"
+  },
+  {
+   "id": "lfx-mentorship",
+   "name": "LFX Mentorship (Linux Foundation)",
+   "url": "https://mentorship.linuxfoundation.org/",
+   "kind": "open source",
+   "what": "Twelve-week mentorships on Linux Foundation projects, with weekly reviews from a mentor.",
+   "eligibility": "You must be 18 or older, commit consistent hours for the full term, and not have previously completed an LFX mentorship. You can have up to three applications at a time.",
+   "stipend": "Many programs offer a stipend, but not every program is funded. The amount varies by program and by country, and each program page lists its own.",
+   "length": "12 weeks",
+   "applications": "Each program page lists its own term dates and when it accepts applications.",
+   "open_months": [],
+   "last_verified": "2026-11-05"
+  },
+  {
+   "id": "srfp",
+   "name": "Science Academies Summer Research Fellowship Programme",
+   "url": "https://webjapps.ias.ac.in/fellowship2026/",
+   "kind": "research",
+   "what": "Two-month summer fellowships, offered by India's three national science academies, to work with scientists associated with the academies.",
+   "eligibility": "Students and teachers studying or teaching in India, at universities and colleges affiliated to UGC, AICTE or MCI, accredited institutions or private universities. Full criteria are in the online application.",
+   "stipend": "A monthly fellowship to meet living expenses, and round-trip train fare. The amount isn't stated on the page.",
+   "length": "Two months, any time in the calendar year, preferably in summer.",
+   "applications": "For the 2026 fellowships, the call was posted on 20 November 2025 and the last date for applications was 31 January 2026, with results around March to April.",
+   "open_months": [
+    11,
+    12,
+    1
+   ],
+   "last_verified": "2026-12-06"
+  },
+  {
+   "id": "mitacs-globalink",
+   "name": "Mitacs Globalink Research Internship",
+   "url": "https://www.mitacs.ca/our-programs/globalink-research-internship-students/",
+   "kind": "research abroad",
+   "what": "12-week research internships in Canada, hosted by faculty at Canadian universities, for undergraduates from partner countries including India.",
+   "eligibility": "Indian nationals in full-time B.E. or B.Tech programs at institutions on Mitacs' eligibility list for India (partner: AICTE), with at least 70%. Students from IITs are not eligible for the 2027 program.",
+   "stipend": "Stipends for housing, and for food and incidentals. The amounts vary by country of origin and aren't stated on the page.",
+   "length": "12 consecutive weeks, starting between May 1 and July 31.",
+   "applications": "Students apply in June for internships the following summer. The call for Summer 2027 has closed.",
+   "open_months": [
+    6
+   ],
+   "last_verified": "2026-12-06"
+  }
+ ]
 }
