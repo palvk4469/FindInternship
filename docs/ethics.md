@@ -19,6 +19,7 @@ FindIntern helps students apply faster. It must never make them look bad in fron
 - **Application forms:** FindIntern reads Greenhouse, Lever and Ashby forms and prepares every answer. When a form has bot protection (most do; checked on live forms 2026-11-03), the student submits it, because clicking past a CAPTCHA, even an invisible one, would be evading it. Forms without protection may be submitted for the student, only after they review the answers (or in auto mode, only when every answer came from their own profile or earlier answers).
 - Demographic questions are never guessed ("Prefer not to say" if offered, otherwise left blank or asked). Consent, sponsorship, referral and background questions are answered only by the student.
 - Logged-in portals (Internshala, Naukri, LinkedIn) are never automated.
+- **LinkedIn profiles** come only from the student: the PDF they save with LinkedIn's own "Save to PDF", or text they paste. A LinkedIn URL is kept as a link and never fetched.
 
 ## Sources and their terms (checked 2026-11-03)
 

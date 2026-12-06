@@ -9,6 +9,7 @@ import { AISettings, EmailSettings } from "@/components/features/integrations";
 import { PreferencesForm } from "@/components/features/preferences-form";
 import { ProfileForm } from "@/components/features/profile-form";
 import { ResumeManager } from "@/components/features/resume-manager";
+import { TryImport } from "@/components/features/try-it";
 import { Button } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 
@@ -22,7 +23,7 @@ const STEPS = [
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
   const [step, setStep] = useState(0);
   const [factsVersion, setFactsVersion] = useState(0);
 
@@ -86,6 +87,12 @@ export default function OnboardingPage() {
       <div className="min-h-[400px]">
         {step === 0 && (
           <div className="flex flex-col gap-6">
+            <TryImport
+              onImported={() => {
+                setFactsVersion((v) => v + 1);
+                void refresh().then(() => setStep(1));
+              }}
+            />
             <ResumeManager onChange={() => setFactsVersion((v) => v + 1)} />
             {!o.llm && <AISettings />}
           </div>

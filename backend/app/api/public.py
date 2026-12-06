@@ -39,14 +39,14 @@ class PublicStats(BaseModel):
     sources: int
 
 
-def _enabled() -> None:
+def public_enabled() -> None:
     if not get_settings().public_jobs:
         raise HTTPException(404, "Sign in to see jobs on this FindIntern.")
 
 
 @router.get(
     "/jobs",
-    dependencies=[Depends(_enabled), Depends(limit("public_jobs", per_ip=(300, 3600)))],
+    dependencies=[Depends(public_enabled), Depends(limit("public_jobs", per_ip=(300, 3600)))],
 )
 async def public_jobs(
     response: Response,
@@ -78,7 +78,7 @@ async def public_jobs(
 
 @router.get(
     "/stats",
-    dependencies=[Depends(_enabled), Depends(limit("public_stats", per_ip=(300, 3600)))],
+    dependencies=[Depends(public_enabled), Depends(limit("public_stats", per_ip=(300, 3600)))],
 )
 async def public_stats(response: Response, session: SessionDep) -> PublicStats:
     open_roots = filtered_jobs().subquery()

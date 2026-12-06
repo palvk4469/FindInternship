@@ -206,17 +206,14 @@ export default function Home() {
               or two. You decide what gets sent.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/signup" className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-3 font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200">
-                Get started <ArrowRight className="size-4" />
+              <Link href="/try" className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-3 font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200">
+                Drop your resume, see what fits <ArrowRight className="size-4" />
               </Link>
               <Link href="/internships" className="rounded-xl border border-zinc-200 px-5 py-3 font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-900">
                 Browse internships
               </Link>
-              <a href="#how" className="rounded-xl border border-zinc-200 px-5 py-3 font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-900">
-                See how it works
-              </a>
             </div>
-            <p className="mt-5 text-sm text-zinc-500 dark:text-zinc-400">Free and open source. No AI key needed to start.</p>
+            <p className="mt-5 text-sm text-zinc-500 dark:text-zinc-400">Free and open source. Works with your LinkedIn PDF. No signup to try.</p>
           </div>
           <ProductPreview />
         </section>

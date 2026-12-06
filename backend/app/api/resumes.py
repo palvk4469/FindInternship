@@ -199,7 +199,17 @@ async def merge_into_profile(
     extraction = ExtractionResult.model_validate(
         {k: v for k, v in resume.extracted.items() if k != "method"}
     )
-    profile: Profile = await get_profile(session, user.id)
+    profile = await apply_extraction(session, user.id, extraction)
+    await session.commit()
+    return profile_out(profile)
+
+
+async def apply_extraction(
+    session: SessionDep, user_id: uuid.UUID, extraction: ExtractionResult
+) -> Profile:
+    """Merge extracted facts into the profile and fill blank details and preferences.
+    The student must re-confirm the facts after. The caller commits."""
+    profile: Profile = await get_profile(session, user_id)
     merged = merge_facts(ProfileFacts.model_validate(profile.facts or {}), extraction.facts)
     profile.facts = merged.model_dump()
     profile.facts_confirmed_at = None
@@ -212,10 +222,20 @@ async def merge_into_profile(
         if value and not links.get(key):
             links[key] = with_scheme(value) if isinstance(value, str) else value
     profile.links = links
-    prefs = await session.get(Preferences, user.id)
+    prefs = await session.get(Preferences, user_id)
     if prefs is None:
-        prefs = Preferences(user_id=user.id)
+        prefs = Preferences(user_id=user_id)
         session.add(prefs)
     prefs.data = fill_preferences(prefs.data, extraction)
+    return profile
+
+
+@router.post("/import", dependencies=[Depends(limit("resume_import", per_user=(10, 3600)))])
+async def import_profile(
+    body: ExtractionResult, user: VerifiedUser, session: SessionDep
+) -> ProfileOut:
+    """Bring in the profile read on the "Try it" page before signing up. Like any upload, the
+    facts stay unconfirmed until the student checks them."""
+    profile = await apply_extraction(session, user.id, body)
     await session.commit()
     return profile_out(profile)
