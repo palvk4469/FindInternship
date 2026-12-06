@@ -1,0 +1,35 @@
+import uuid
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class WatchFilters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    job_type: Literal["", "internship", "full_time", "part_time", "contract"] = ""
+    workplace: Literal["", "remote", "hybrid", "onsite"] = ""
+    paid_only: bool = False
+    min_stipend: int | None = Field(default=None, ge=0, le=10_000_000)
+
+
+class WatchIn(BaseModel):
+    """Follow a company (`company`), save a search (`query` and/or `filters`), or both."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    company: str = Field(default="", max_length=200)
+    query: str = Field(default="", max_length=200)
+    filters: WatchFilters = WatchFilters()
+
+
+class WatchOut(BaseModel):
+    id: uuid.UUID
+    label: str
+    company: str
+    query: str
+    filters: dict[str, Any]
+    created_at: datetime
+    open_jobs: int
+    new_jobs: int  # first seen in the last 30 days

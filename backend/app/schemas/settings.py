@@ -20,6 +20,10 @@ class SettingsOut(BaseModel):
     smtp_from_name: str
     smtp_verified: bool
     digest_enabled: bool
+    alerts_enabled: bool
+    alerts_email: bool
+    telegram_available: bool  # this server has a Telegram bot configured
+    telegram_connected: bool
 
 
 class SettingsUpdate(BaseModel):
@@ -38,3 +42,9 @@ class SettingsUpdate(BaseModel):
     smtp_starttls: bool | None = None
     smtp_from_name: str | None = Field(default=None, max_length=200)
     digest_enabled: bool | None = None
+    alerts_enabled: bool | None = None
+    alerts_email: bool | None = None
+
+
+class TelegramLink(BaseModel):
+    url: str

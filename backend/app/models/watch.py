@@ -1,0 +1,39 @@
+import uuid
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import DateTime, ForeignKey, String, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db import Base, UUIDPk
+
+
+class Watch(UUIDPk, Base):
+    """A company the student follows, or a saved search. New jobs that fit one are sent to the
+    student right away (see `services/alerts.py`)."""
+
+    __tablename__ = "watches"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    company: Mapped[str] = mapped_column(String(300), default="")  # as shown
+    company_norm: Mapped[str] = mapped_column(String(300), default="")
+    query: Mapped[str] = mapped_column(String(200), default="")
+    # job_type, workplace, paid_only, min_stipend: the same filters as the Jobs page.
+    filters: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AlertLog(Base):
+    """Which jobs a student has already been alerted about, so each is sent at most once."""
+
+    __tablename__ = "alert_log"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), primary_key=True
+    )
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

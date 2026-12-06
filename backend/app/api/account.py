@@ -14,6 +14,7 @@ from app.models import (
     Profile,
     Resume,
     SavedAnswer,
+    Watch,
 )
 from app.ratelimit import limit
 from app.schemas.auth import PasswordConfirm
@@ -42,6 +43,7 @@ async def export_data(user: CurrentUser, session: SessionDep) -> dict[str, Any]:
     )
     answers = await session.scalars(select(SavedAnswer).where(SavedAnswer.user_id == user.id))
     tokens = await session.scalars(select(PersonalToken).where(PersonalToken.user_id == user.id))
+    watches = await session.scalars(select(Watch).where(Watch.user_id == user.id))
     return {
         "account": {"email": user.email, "created_at": user.created_at.isoformat()},
         "profile": {
@@ -81,6 +83,15 @@ async def export_data(user: CurrentUser, session: SessionDep) -> dict[str, Any]:
             for m, j in matches
         ],
         "saved_answers": [{"question": a.question, "answer": a.answer} for a in answers],
+        "following": [
+            {
+                "company": w.company,
+                "query": w.query,
+                "filters": w.filters,
+                "created_at": w.created_at.isoformat(),
+            }
+            for w in watches
+        ],  # fmt: skip
         "access_tokens": [
             {
                 "name": t.name,

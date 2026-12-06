@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from app.db import SessionLocal
 from app.main import app
-from app.models import Application, Job, Match, Resume, SavedAnswer
+from app.models import Application, Job, Match, Resume, SavedAnswer, Watch
 from app.services.mail import MemoryTransport
 from tests.conftest import RESUME_LINES, make_pdf, signup_verified
 from tests.matching_helpers import FACTS, make_job
@@ -27,6 +27,7 @@ async def test_no_cross_user_access(client: AsyncClient, outbox: MemoryTransport
         await client.post("/api/resumes", files={"file": ("r.pdf", make_pdf(RESUME_LINES))})
     ).json()
     token = (await client.post("/api/tokens", json={"name": "a"})).json()
+    watch = (await client.post("/api/watches", json={"company": "Acme"})).json()
     async with SessionLocal() as s:
         job = make_job(apply_kind="external", apply_url="https://acme.example/jobs/1")
         s.add(job)
@@ -45,7 +46,8 @@ async def test_no_cross_user_access(client: AsyncClient, outbox: MemoryTransport
         assert app_a and answer
     ids = {"resume_id": resume["id"], "match_id": str(match.id), "app_id": str(app_a.id),
            "answer_id": str(answer.id), "token_id": token["id"], "job_id": str(job.id),
-           "board_id": "00000000-0000-0000-0000-000000000000", "name": "lever"}  # fmt: skip
+           "board_id": "00000000-0000-0000-0000-000000000000", "name": "lever",
+           "watch_id": watch["id"]}  # fmt: skip
 
     # Student B (not an admin) tries every route with A's ids.
     await client.post("/api/auth/logout")
@@ -70,3 +72,4 @@ async def test_no_cross_user_access(client: AsyncClient, outbox: MemoryTransport
         assert await s.get(Resume, resume["id"]) is not None
         assert (await s.get(Application, app_a.id)).status == "needs_action"  # type: ignore[union-attr]
         assert await s.get(Job, job.id) is not None
+        assert await s.get(Watch, watch["id"]) is not None

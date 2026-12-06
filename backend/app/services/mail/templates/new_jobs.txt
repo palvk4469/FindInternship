@@ -1,0 +1,15 @@
+Hi {{ name }}, FindIntern just found {{ items|length + more }} new job{{ "s" if items|length + more > 1 else "" }} for you.
+{% for i in items %}
+
+{{ i.role }} at {{ i.company }}
+{% if i.details %}  {{ i.details }}
+{% endif %}  {{ i.reason }}
+  {{ i.url }}
+{% endfor %}
+{% if more %}
+
+...and {{ more }} more.
+{% endif %}
+
+See them all: {{ link }}
+(Change these alerts, follow companies or save searches in FindIntern. Turn them off in Settings.)
