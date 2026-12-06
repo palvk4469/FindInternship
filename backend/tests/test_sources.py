@@ -22,6 +22,15 @@ def test_greenhouse_parser() -> None:
     assert intern.posted_at is not None
 
 
+def test_greenhouse_metadata_of_any_shape() -> None:
+    job = {"id": 1, "absolute_url": "https://example.com/1", "title": "SWE Intern",
+           "content": "", "location": {"name": "Bengaluru"},
+           "metadata": [{"value": True}, {"value": None}, {"value": "Remote"},
+                        {"value": ["Engineering", "Internship"]}]}  # fmt: skip
+    [parsed] = Greenhouse.parse(Board("examplecorp", "Example"), {"jobs": [job]})
+    assert parsed.role == "SWE Intern"
+
+
 def test_lever_parser() -> None:
     jobs = Lever.parse(Board("cred", "CRED"), json.loads(fixture("lever/postings.json")))
     intern = next(j for j in jobs if j.role == "Data Science Intern")

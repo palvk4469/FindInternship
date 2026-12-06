@@ -27,8 +27,8 @@ class Greenhouse(Source):
         jobs = []
         for j in data.get("jobs", []):
             meta = " ".join(
-                str(v) for m in j.get("metadata") or [] for v in (m.get("value") or [])
-                if isinstance(m.get("value"), list)
+                str(v) for m in j.get("metadata") or []
+                for v in (m.get("value") if isinstance(m.get("value"), list) else [])
             )  # fmt: skip
             jobs.append(
                 RawJob(
