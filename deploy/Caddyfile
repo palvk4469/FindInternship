@@ -1,6 +1,7 @@
 # Automatic HTTPS (Let's Encrypt) for your domain; everything goes to the web app, which
-# proxies /api to the API.
-{$DOMAIN} {
+# proxies /api to the API. Set WWW_DOMAIN=www.<your domain> in .env (with a DNS record for it)
+# to also serve www and redirect it to the plain domain.
+{$DOMAIN} {$WWW_DOMAIN} {
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
@@ -9,5 +10,7 @@
 	request_body {
 		max_size 12MB
 	}
+	@www host www.{$DOMAIN}
+	redir @www https://{$DOMAIN}{uri} permanent
 	reverse_proxy web:3000
 }
