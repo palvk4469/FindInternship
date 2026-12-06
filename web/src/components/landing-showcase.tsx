@@ -8,28 +8,41 @@ import { ReviewCard, StarRow } from "@/components/features/reviews-board";
 import { GlassButton, GlassCard } from "@/components/liquid-glass";
 import { Badge, ScoreGauge } from "@/components/ui";
 import { api } from "@/lib/api";
+import { REPO_URL } from "@/lib/site";
 import type { ReviewSummary } from "@/lib/types";
 
 export function HeroActions() {
   return (
-    <div className="mt-8 flex flex-wrap items-center gap-3.5">
-      <GlassButton
-        asChild
-        material="tinted"
-        size="lg"
-        icon={<ArrowRight />}
-        className="rounded-full bg-tint font-semibold text-white"
+    <div className="mt-8 flex flex-col items-start gap-3">
+      <div className="flex flex-wrap items-center gap-3.5">
+        <GlassButton
+          asChild
+          material="tinted"
+          size="lg"
+          icon={<ArrowRight />}
+          className="rounded-full bg-tint font-semibold text-white"
+        >
+          <a href="#try">See my matches, free</a>
+        </GlassButton>
+        <GlassButton
+          asChild
+          material="clear"
+          size="lg"
+          className="rounded-full"
+        >
+          <Link href="/internships">Browse internships</Link>
+        </GlassButton>
+      </div>
+      <a
+        href={REPO_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-1.5 pl-1 text-xs font-medium text-label-2 hover:text-label"
       >
-        <a href="#try">See my matches, free</a>
-      </GlassButton>
-      <GlassButton
-        asChild
-        material="clear"
-        size="lg"
-        className="rounded-full"
-      >
-        <Link href="/internships">Browse internships</Link>
-      </GlassButton>
+        <Star className="size-3.5 fill-amber-400 text-amber-400" />
+        <span>100% open source — if you find it useful, drop a star on GitHub</span>
+        <ArrowRight className="size-3" />
+      </a>
     </div>
   );
 }

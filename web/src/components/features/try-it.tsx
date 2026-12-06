@@ -101,16 +101,34 @@ function MatchCard({ m }: { m: TryMatch }) {
   );
 }
 
+const SAMPLE_PROFILE = `Asha Verma
+Education: B.Tech Computer Science, 2022 - 2026 (CGPA 8.6)
+Experience: Backend Intern, Acme Labs (May 2025 - Jul 2025)
+- Built REST APIs with Python, FastAPI, and PostgreSQL serving 2k daily active users
+- Added Redis caching and automated pytest checks in CI
+Projects: Campus Connect - React, TypeScript, Node.js, PostgreSQL
+Skills: Python, FastAPI, TypeScript, React, SQL, PostgreSQL, Redis, Docker, Git`;
+
 export function TryIt() {
   const [mode, setMode] = useState<"pdf" | "text">("pdf");
   const [dragging, setDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [text, setText] = useState("");
+  const [usingSample, setUsingSample] = useState(false);
   const [linkedin, setLinkedin] = useState("");
   const [roles, setRoles] = useState("");
   const [city, setCity] = useState("");
   const [result, setResult] = useState<TryResult | null>(null);
   const run = useAction();
+
+  function loadSample() {
+    setMode("text");
+    setText(SAMPLE_PROFILE);
+    setRoles("Backend Intern, Software Engineer Intern");
+    setCity("Bengaluru");
+    setUsingSample(true);
+    setResult(null);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -141,9 +159,18 @@ export function TryIt() {
             { value: "text", label: "Paste profile text" },
           ]}
         />
-        <span className="text-xs text-zinc-500 dark:text-zinc-400">
-          Rules-only · No signup · Nothing saved on server
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={loadSample}
+            className="text-xs font-semibold text-tint hover:underline underline-offset-4"
+          >
+            Try with sample student profile
+          </button>
+          <span className="text-xs text-zinc-500 dark:text-zinc-400">
+            Rules-only · No signup · Nothing saved on server
+          </span>
+        </div>
       </div>
 
       <form onSubmit={submit} className="flex flex-col gap-4">
@@ -214,9 +241,17 @@ export function TryIt() {
             rows={5}
             maxLength={30000}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              setUsingSample(false);
+            }}
             placeholder="Paste your resume or LinkedIn About / Experience / Skills text…"
           />
+        )}
+        {usingSample && (
+          <Alert tone="info">
+            Sample CS student profile loaded—click <strong>Find matching internships</strong> to see live scoring, or replace it with your own resume before signing up.
+          </Alert>
         )}
 
         <div className="grid gap-3.5 sm:grid-cols-3">

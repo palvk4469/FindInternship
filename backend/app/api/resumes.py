@@ -14,7 +14,7 @@ from app.models import Preferences, Profile, Resume, UserSettings
 from app.ratelimit import limit
 from app.schemas.profile import ExtractionResult, ProfileFacts, ProfileOut
 from app.schemas.resume import ResumeOut, ResumeUpdate
-from app.services.llm import LLMError, LLMQuotaError, get_llm
+from app.services.llm import LLMError, LLMQuotaError, for_user, get_llm
 from app.services.resume.autofill import fill_preferences, same_facts, with_scheme
 from app.services.resume.extract import extract_facts
 from app.services.resume.merge import merge_facts
@@ -171,7 +171,11 @@ async def extract_resume(
             resume.text = (await asyncio.to_thread(read_pdf, path.read_bytes())).text
     if len(resume.text) < 50:
         raise HTTPException(422, "There's no readable text in this resume to extract.")
-    llm = get_llm(await session.get(UserSettings, user.id)) if method == "auto" else None
+    llm = (
+        for_user(get_llm(await session.get(UserSettings, user.id)), user.id)
+        if method == "auto"
+        else None
+    )
     try:
         result, used = await extract_facts(resume.text, llm)
     except LLMQuotaError as exc:

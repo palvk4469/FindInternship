@@ -19,7 +19,7 @@ from app.schemas.profile import ProfileFacts
 from app.services.applying.notify import send_handoff
 from app.services.applying.service import schedule, send_check
 from app.services.applying.state import transition
-from app.services.llm import get_llm
+from app.services.llm import for_user, get_llm
 from app.storage import resolve, save_bytes
 
 log = logging.getLogger(__name__)
@@ -113,7 +113,7 @@ async def analyze(session: AsyncSession, app_id: uuid.UUID) -> Application:
 
     ctx = await _context(session, app, job)
     plan = build_plan(scan.fields, ctx)
-    llm = get_llm(await session.get(UserSettings, app.user_id))
+    llm = for_user(get_llm(await session.get(UserSettings, app.user_id)), app.user_id)
     if llm is not None:
         apply_ai(plan, await ai_answers(llm, plan, ctx))
     app.form_plan = [i.to_dict() for i in plan]

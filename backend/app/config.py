@@ -44,12 +44,22 @@ class Settings(BaseSettings):
     # Scoring makes many AI calls per student. Turn this off when a shared key has a small quota:
     # matches then use keyword scoring unless the student has added their own key.
     shared_ai_matching: bool = True
+    # Daily calls a student without their own key may make using the server's shared AI key.
+    # 0 = unlimited. Non-AI features (job browsing, tracker, Practice, Referrals) never count.
+    shared_ai_daily_limit: int = 25
     ollama_base_url: str = "http://localhost:11434"
 
     # Optional Telegram bot for instant job alerts. Create one with @BotFather; leave empty to
     # send alerts by email only.
     telegram_bot_token: str = ""
     telegram_bot_username: str = ""  # without the @
+
+    # Optional voluntary support / gateway links (personal UPI handles are never exposed).
+    support_github_sponsors_url: str = ""
+    support_razorpay_url: str = ""
+    support_buymeacoffee_url: str = ""
+    support_stripe_url: str = ""
+    support_message: str = ""
 
     # Extra hosts the form browser may open, beyond the built-in ATS list (tests use 127.0.0.1).
     form_hosts_extra: list[str] = Field(default_factory=list)

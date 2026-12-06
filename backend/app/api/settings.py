@@ -14,7 +14,7 @@ from app.schemas.auth import Message
 from app.schemas.settings import SettingsOut, SettingsUpdate, TelegramLink
 from app.security import encrypt_secret
 from app.services import telegram
-from app.services.llm import LLMError, get_llm
+from app.services.llm import LLMError, for_user, get_llm, shared_ai_status
 from app.services.mail import OutgoingEmail, render, send_email
 from app.services.mail.imap import check_host as imap_check_host
 from app.services.mail.imap import imap_host_for, imap_login
@@ -35,14 +35,19 @@ async def get_user_settings(session: SessionDep, user_id: object) -> UserSetting
     return row
 
 
-def settings_out(row: UserSettings) -> SettingsOut:
+async def settings_out(row: UserSettings) -> SettingsOut:
+    limit_val, used_val, exhausted, own_key = await shared_ai_status(row, row.user_id)
     return SettingsOut(
         timezone=row.timezone,
         llm_provider=row.llm_provider,
         llm_model=row.llm_model,
         llm_key_set=bool(row.llm_api_key_enc),
         llm_server_default=get_settings().llm_provider,
-        llm_available=get_llm(row) is not None,
+        llm_available=get_llm(row, user_id=row.user_id) is not None,
+        shared_ai_limit=limit_val,
+        shared_ai_used=used_val,
+        shared_ai_exhausted=exhausted,
+        using_own_key=own_key,
         smtp_host=row.smtp_host,
         smtp_port=row.smtp_port,
         smtp_username=row.smtp_username,
@@ -69,7 +74,7 @@ def settings_out(row: UserSettings) -> SettingsOut:
 async def read_settings(user: VerifiedUser, session: SessionDep) -> SettingsOut:
     row = await get_user_settings(session, user.id)
     await session.commit()
-    return settings_out(row)
+    return await settings_out(row)
 
 
 @router.put("")
@@ -92,7 +97,7 @@ async def update_settings(
     for key, value in changes.items():
         setattr(row, key, value.strip() if isinstance(value, str) else value)
     await session.commit()
-    return settings_out(row)
+    return await settings_out(row)
 
 
 @router.post("/smtp/test", dependencies=[Depends(limit("smtp_test", per_user=(10, 3600)))])
@@ -161,7 +166,7 @@ async def test_imap(user: VerifiedUser, session: SessionDep) -> Message:
 
 @router.post("/llm/test", dependencies=[Depends(limit("llm_test", per_user=(10, 3600)))])
 async def test_llm(user: VerifiedUser, session: SessionDep) -> Message:
-    llm = get_llm(await get_user_settings(session, user.id))
+    llm = for_user(get_llm(await get_user_settings(session, user.id)), user.id)
     if llm is None:
         raise HTTPException(400, "No AI provider is configured. Add an API key first.")
     try:

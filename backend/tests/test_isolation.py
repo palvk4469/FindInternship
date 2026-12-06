@@ -55,6 +55,7 @@ async def test_no_cross_user_access(client: AsyncClient, outbox: MemoryTransport
             "/api/outreach", json={"company": "Acme", "to_address": "cto@acme.example"}
         )
     ).json()
+    support = (await client.post("/api/support", json={"kind": "github_star"})).json()
     async with SessionLocal() as s:
         job = make_job(apply_kind="external", apply_url="https://acme.example/jobs/1")
         s.add(job)
@@ -78,7 +79,7 @@ async def test_no_cross_user_access(client: AsyncClient, outbox: MemoryTransport
         )
     ).json()
     lead = (await client.post("/api/referrals", json={"company": "Acme"})).json()
-    ids = {"platform": "codeforces", "lead_id": lead["id"], "review_id": review["id"], "resume_id": resume["id"], "match_id": str(match.id), "app_id": str(app_a.id),
+    ids = {"platform": "codeforces", "lead_id": lead["id"], "review_id": review["id"], "action_id": support["id"], "resume_id": resume["id"], "match_id": str(match.id), "app_id": str(app_a.id),
            "answer_id": str(answer.id), "token_id": token["id"], "job_id": str(job.id),
            "board_id": "00000000-0000-0000-0000-000000000000", "name": "lever",
            "watch_id": watch["id"], "contact_id": contact["id"], "outreach_id": outreach["id"], "suggestion_id": "00000000-0000-0000-0000-000000000000"}  # fmt: skip

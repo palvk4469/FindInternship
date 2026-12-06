@@ -10,6 +10,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 
+import { ByoAiBanner } from "@/components/features/byo-ai-banner";
 import { Alert, Badge, Button, Card } from "@/components/ui";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -142,6 +143,7 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
     >
       <div className="flex flex-col gap-4">
         {message && <Alert tone={message.tone}>{message.text}</Alert>}
+        {message && /quota|API key|2 minutes/i.test(message.text) && <ByoAiBanner compact />}
 
         {/* Drag and Drop Zone */}
         <div

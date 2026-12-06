@@ -1,11 +1,22 @@
+import uuid
+
 import pytest
 from pydantic import BaseModel
 
+from app.config import get_settings
 from app.models import UserSettings
 from app.schemas.profile import ExtractionResult
 from app.security import encrypt_secret
-from app.services.llm import LLMError, get_llm, strict_json_schema
+from app.services.llm import (
+    LLMError,
+    LLMQuotaError,
+    get_llm,
+    get_matching_llm,
+    shared_ai_status,
+    strict_json_schema,
+)
 from app.services.llm.base import parse_json_output
+from app.services.llm.quota import reset_for_tests
 from app.services.resume.extract import extract_facts
 
 
@@ -62,3 +73,45 @@ async def test_extract_uses_llm_when_available() -> None:
     result, method = await extract_facts("Asha\nPython developer", fake)
     assert method == "llm:fake" and result.facts.skills == ["Python"]
     assert "<resume>" in fake.prompts[0]
+
+
+async def test_shared_ai_daily_quota_and_own_key_bypass(monkeypatch: pytest.MonkeyPatch) -> None:
+    reset_for_tests()
+    uid = uuid.uuid4()
+    monkeypatch.setenv("GEMINI_API_KEY", "shared-server-key")
+    monkeypatch.setenv("SHARED_AI_DAILY_LIMIT", "2")
+    get_settings.cache_clear()
+    try:
+        shared = get_llm(None, user_id=uid)
+        assert shared is not None
+        monkeypatch.setattr(shared, "_inner", FakeLLM())
+
+        await shared.generate_json(system="s", prompt="p1", schema=ExtractionResult)
+        await shared.generate_json(system="s", prompt="p2", schema=ExtractionResult)
+
+        limit_val, used_val, exhausted, own = await shared_ai_status(None, uid)
+        assert (limit_val, used_val, exhausted, own) == (2, 2, True, False)
+
+        with pytest.raises(LLMQuotaError, match="2 minutes"):
+            await shared.generate_json(system="s", prompt="p3", schema=ExtractionResult)
+
+        # Background matching has its own budget and never uses up the student's daily calls.
+        row = UserSettings(user_id=uid, llm_provider="", llm_model="", llm_api_key_enc="")
+        matching = get_matching_llm(row)
+        assert matching is not None
+        monkeypatch.setattr(matching, "_inner", FakeLLM())
+        await matching.generate_json(system="s", prompt="p4", schema=ExtractionResult)
+
+        # Adding your own key bypasses the shared daily cap completely.
+        own_row = UserSettings(
+            user_id=uid,
+            llm_provider="gemini",
+            llm_model="",
+            llm_api_key_enc=encrypt_secret("user-own-key"),
+        )
+        own_llm = get_llm(own_row, user_id=uid)
+        assert own_llm is not None and not hasattr(own_llm, "_inner")
+        _, _, exhausted_own, is_own = await shared_ai_status(own_row, uid)
+        assert exhausted_own is False and is_own is True
+    finally:
+        get_settings.cache_clear()

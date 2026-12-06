@@ -13,6 +13,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 
+import { HappyAsk } from "@/components/features/happy-ask";
 import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import type { OutcomeBucket, OutcomesData } from "@/lib/types";
@@ -257,6 +258,8 @@ export default function OutcomesPage() {
                   </div>
                 </Card>
               </div>
+
+              {data.total.positive > 0 && <HappyAsk moment="reply" />}
             </>
           )}
         </>

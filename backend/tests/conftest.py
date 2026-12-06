@@ -47,8 +47,10 @@ async def _clean_tables() -> AsyncIterator[None]:
 @pytest.fixture(autouse=True)
 def _fresh_rate_limits() -> None:
     from app import ratelimit
+    from app.services.llm import quota
 
     ratelimit.reset_for_tests()
+    quota.reset_for_tests()
 
 
 @pytest.fixture(autouse=True)

@@ -295,19 +295,54 @@ export function AISettings({ onSaved }: { onSaved?: () => void }) {
   }
 
   return (
-    <Card
-      title="AI provider (optional, Gemini is free)"
-      description="Reads your resume more accurately, scores matches, tailors resumes and drafts form answers. Without it, FindIntern reads what it can and uses keyword matching. Adding a key re-reads your resume automatically."
-      icon={<Bot className="size-5 text-emerald-500" />}
-      actions={
-        s.llm_available ? (
-          <Badge tone="success">Connected</Badge>
-        ) : (
-          <Badge tone="warning">No Key</Badge>
-        )
-      }
-    >
-      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+    <div id="ai" className="scroll-mt-20">
+      <Card
+        title="AI provider (optional, Gemini is free)"
+        description="Reads your resume more accurately, scores matches, tailors resumes and drafts form answers. Without it, FindIntern reads what it can and uses keyword matching. Adding a key re-reads your resume automatically."
+        icon={<Bot className="size-5 text-emerald-500" />}
+        actions={
+          s.using_own_key ? (
+            <Badge tone="success">Own key · Unlimited</Badge>
+          ) : s.llm_available ? (
+            <Badge tone={s.shared_ai_exhausted ? "warning" : "brand"}>
+              {s.shared_ai_exhausted ? "Shared quota used" : "Shared AI"}
+            </Badge>
+          ) : (
+            <Badge tone="warning">No Key</Badge>
+          )
+        }
+      >
+        {!s.using_own_key && s.shared_ai_limit > 0 && (
+          <div className="mb-4 flex flex-col gap-2 rounded-2xl border glass p-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-label">
+                Free shared AI today: {s.shared_ai_used} / {s.shared_ai_limit} calls
+              </span>
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-tint hover:underline underline-offset-4"
+              >
+                Get free Gemini key (2 min) →
+              </a>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-fill-strong">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  s.shared_ai_exhausted ? "bg-amber-500" : "bg-emerald-500"
+                }`}
+                style={{ width: `${Math.min(100, Math.round((s.shared_ai_used / s.shared_ai_limit) * 100))}%` }}
+              />
+            </div>
+            {s.shared_ai_exhausted && (
+              <p className="text-amber-700 dark:text-amber-300">
+                Daily shared quota reached. Paste your own free Gemini key below for unlimited matching, tailoring, and outreach drafts.
+              </p>
+            )}
+          </div>
+        )}
+        <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <Select
           label="AI Provider"
           className="sm:col-span-2"
@@ -362,7 +397,8 @@ export function AISettings({ onSaved }: { onSaved?: () => void }) {
           </Button>
         </div>
       </form>
-    </Card>
+      </Card>
+    </div>
   );
 }
 

@@ -1,18 +1,23 @@
 """Pick an LLM provider for a user: their own settings first, then the server defaults."""
 
+import uuid
+
 from pydantic import BaseModel
 
 from app.config import get_settings
 from app.models import UserSettings
 from app.security import decrypt_secret
 from app.services.llm.base import LLMError, LLMProvider, LLMQuotaError, strict_json_schema
+from app.services.llm.quota import consume_shared_quota, used_today
 
 __all__ = [
     "LLMError",
     "LLMProvider",
     "LLMQuotaError",
+    "for_user",
     "get_llm",
     "get_matching_llm",
+    "shared_ai_status",
     "strict_json_schema",
 ]
 
@@ -25,12 +30,19 @@ SHARED_QUOTA_MESSAGE = (
 class _SharedKey:
     """A provider running on the server's key, shared by everyone without their own."""
 
-    def __init__(self, inner: LLMProvider) -> None:
+    def __init__(
+        self, inner: LLMProvider, *, user_id: uuid.UUID | None = None, metered: bool = True
+    ) -> None:
         self._inner = inner
+        self._user_id = user_id
+        # Background matching has its own per-run and per-day budget, so it isn't metered here.
+        self.metered = metered
         self.name = inner.name
         self.model = inner.model
 
     async def generate_json[T: BaseModel](self, *, system: str, prompt: str, schema: type[T]) -> T:
+        if self.metered and self._user_id is not None:
+            await consume_shared_quota(self._user_id)
         try:
             return await self._inner.generate_json(system=system, prompt=prompt, schema=schema)
         except LLMQuotaError as exc:
@@ -49,20 +61,55 @@ def _server_key(provider: str) -> str:
     }.get(provider, "")
 
 
-def get_llm(user_settings: UserSettings | None = None) -> LLMProvider | None:
+def _using_own_key(user_settings: UserSettings | None) -> bool:
+    """The student added their own key or picked their own Ollama: never metered."""
+    if user_settings is None:
+        return False
+    return user_settings.llm_provider == "ollama" or bool(
+        decrypt_secret(user_settings.llm_api_key_enc)
+    )
+
+
+async def shared_ai_status(
+    user_settings: UserSettings | None, user_id: uuid.UUID
+) -> tuple[int, int, bool, bool]:
+    """Return `(limit, used, exhausted, using_own_key)`; limit 0 means not metered."""
+    own = _using_own_key(user_settings)
+    limit = get_settings().shared_ai_daily_limit
+    if limit <= 0 or not isinstance(get_llm(user_settings), _SharedKey):
+        return 0, 0, False, own
+    used = await used_today(user_id)
+    return limit, min(used, limit), used >= limit, False
+
+
+def get_llm(
+    user_settings: UserSettings | None = None, *, user_id: uuid.UUID | None = None
+) -> LLMProvider | None:
     """Return a configured provider, or None if no usable credentials exist."""
     provider = _build_provider(user_settings)
     has_own_key = bool(user_settings and decrypt_secret(user_settings.llm_api_key_enc))
     if provider is None or has_own_key or provider.name == "ollama":
         return provider
-    return _SharedKey(provider)
+    uid = user_id if user_id is not None else (user_settings.user_id if user_settings else None)
+    return _SharedKey(provider, user_id=uid)
 
 
-def get_matching_llm(user_settings: UserSettings | None = None) -> LLMProvider | None:
+def get_matching_llm(
+    user_settings: UserSettings | None = None, *, user_id: uuid.UUID | None = None
+) -> LLMProvider | None:
     """The provider for scoring matches, which may be limited to students' own keys."""
-    llm = get_llm(user_settings)
-    if isinstance(llm, _SharedKey) and not get_settings().shared_ai_matching:
-        return None
+    llm = get_llm(user_settings, user_id=user_id)
+    if isinstance(llm, _SharedKey):
+        if not get_settings().shared_ai_matching:
+            return None
+        llm.metered = False
+    return llm
+
+
+def for_user(llm: LLMProvider | None, user_id: uuid.UUID) -> LLMProvider | None:
+    """Attach the caller's user id to a shared key wrapper without altering `get_llm(settings)`."""
+    if isinstance(llm, _SharedKey) and llm._user_id is None:
+        llm._user_id = user_id
     return llm
 
 

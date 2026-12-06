@@ -18,6 +18,7 @@ import {
 
 import { GlassTabs } from "@/components/liquid-glass";
 import { ApplicationPanel } from "@/components/features/application-panel";
+import { ByoAiBanner } from "@/components/features/byo-ai-banner";
 import { TailorPanel } from "@/components/features/tailor-panel";
 import { MatchFilterBar, NO_FILTERS, activeCount, filterQuery, type MatchFilters } from "@/components/features/match-filters";
 import { EffortBadge } from "@/components/features/effort-badge";
@@ -344,7 +345,12 @@ function MatchesContent() {
         </Alert>
       )}
 
-      {status?.last_run?.error && <Alert tone="warning">{status.last_run.error}</Alert>}
+      {status?.shared_ai_exhausted ||
+      (!status?.using_own_key && status?.last_run?.error && /quota/i.test(status.last_run.error)) ? (
+        <ByoAiBanner />
+      ) : (
+        status?.last_run?.error && <Alert tone="warning">{status.last_run.error}</Alert>
+      )}
 
       {status && !status.llm_available && (
         <Alert tone="info">

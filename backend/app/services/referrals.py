@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Job, ReferralLead, User, UserSettings
 from app.services.contacts import emails_in
-from app.services.llm import get_llm
+from app.services.llm import for_user, get_llm
 from app.services.outreach import _facts
 from app.services.outreach import draft as drafting
 from app.sources.normalize import normalize_company, normalize_role
@@ -245,7 +245,7 @@ async def draft_request(session: AsyncSession, user: User, lead: ReferralLead) -
     facts, profile = await _facts(session, user.id)
     job = await session.get(Job, lead.job_id) if lead.job_id else None
     settings = await session.get(UserSettings, user.id)
-    llm = get_llm(settings) if settings else None
+    llm = for_user(get_llm(settings), user.id)
     d = await drafting.write_referral(
         facts, lead.company, lead.role, job, llm, poster_name=lead.poster_name,
         voice_sample=settings.voice_sample if settings else "",

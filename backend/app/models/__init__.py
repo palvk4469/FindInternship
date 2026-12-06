@@ -13,6 +13,7 @@ from app.models.resume import Resume
 from app.models.review import PlatformReview, ReviewHelpfulVote
 from app.models.settings import UserSettings
 from app.models.signal import CompanySignal
+from app.models.support import SupportAction
 from app.models.token import PersonalToken
 from app.models.user import EmailOTP, User
 from app.models.watch import AlertLog, BoardSuggestion, CompanyOpening, ProgramReminder, Watch
@@ -47,6 +48,7 @@ __all__ = [
     "Resume",
     "ReviewHelpfulVote",
     "SavedAnswer",
+    "SupportAction",
     "User",
     "UserSettings",
     "Watch",

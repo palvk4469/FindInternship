@@ -34,7 +34,7 @@ from app.schemas.profile import ProfileFacts
 from app.services.applying.service import JITTER, ApplyError, Check, ensure_tailored
 from app.services.contacts import _opted_out, emails_in
 from app.services.contacts import visible as visible_contacts
-from app.services.llm import get_llm
+from app.services.llm import for_user, get_llm
 from app.services.mail import OutgoingEmail, send_email
 from app.services.mail.sender import Attachment, explain_smtp_error, personal_smtp
 from app.services.outreach import draft as drafting
@@ -105,7 +105,7 @@ async def write_draft(session: AsyncSession, user: User, o: Outreach) -> None:
     job = await session.get(Job, o.job_id) if o.job_id else None
     signal = await session.get(CompanySignal, o.signal_id) if o.signal_id else None
     settings = await session.get(UserSettings, user.id)
-    llm = get_llm(settings) if settings else None
+    llm = for_user(get_llm(settings), user.id)
     d = await drafting.write(facts, o.company, job, signal, llm, to_name=o.to_name,
                              voice_sample=settings.voice_sample if settings else "")  # fmt: skip
     o.subject = d.subject
