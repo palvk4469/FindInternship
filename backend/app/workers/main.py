@@ -22,6 +22,7 @@ from app.services.contacts import collect as collect_contacts
 from app.services.harvest import is_due, run_source
 from app.services.llm import get_matching_llm
 from app.services.matching.engine import run_matching
+from app.services.outreach import dispatch_due as dispatch_outreach
 from app.services.reminders import send_program_reminders
 from app.services.retention import purge
 from app.services.signals import collect as collect_signals
@@ -88,7 +89,11 @@ async def dispatch(ctx: dict[str, Any]) -> dict[str, int]:
     """Every minute: send applications that are due, and record that the worker is alive."""
     await ctx["redis"].set(HEARTBEAT_KEY, datetime.now(UTC).isoformat(), ex=600)
     async with SessionLocal() as session:
-        return await dispatch_due(session)
+        results = await dispatch_due(session)
+    async with SessionLocal() as session:
+        for outcome, n in (await dispatch_outreach(session)).items():
+            results[f"outreach_{outcome}"] = n
+    return results
 
 
 async def telegram_poll(ctx: dict[str, Any]) -> int:

@@ -41,3 +41,5 @@ class UserSettings(TimestampMixin, Base):
     telegram_link_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # When the student last opened the Jobs page, to mark what's new since.
     jobs_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # An email the student wrote, so outreach drafts sound like them (optional).
+    voice_sample: Mapped[str] = mapped_column(Text, default="")

@@ -38,6 +38,11 @@ async def test_no_cross_user_access(client: AsyncClient, outbox: MemoryTransport
     contact = (
         await client.post("/api/contacts", json={"company": "Acme", "email": "cto@acme.example"})
     ).json()
+    outreach = (
+        await client.post(
+            "/api/outreach", json={"company": "Acme", "to_address": "cto@acme.example"}
+        )
+    ).json()
     async with SessionLocal() as s:
         job = make_job(apply_kind="external", apply_url="https://acme.example/jobs/1")
         s.add(job)
@@ -57,7 +62,7 @@ async def test_no_cross_user_access(client: AsyncClient, outbox: MemoryTransport
     ids = {"resume_id": resume["id"], "match_id": str(match.id), "app_id": str(app_a.id),
            "answer_id": str(answer.id), "token_id": token["id"], "job_id": str(job.id),
            "board_id": "00000000-0000-0000-0000-000000000000", "name": "lever",
-           "watch_id": watch["id"], "contact_id": contact["id"], "suggestion_id": "00000000-0000-0000-0000-000000000000"}  # fmt: skip
+           "watch_id": watch["id"], "contact_id": contact["id"], "outreach_id": outreach["id"], "suggestion_id": "00000000-0000-0000-0000-000000000000"}  # fmt: skip
 
     # Student B (not an admin) tries every route with A's ids.
     await client.post("/api/auth/logout")

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bell, Briefcase, Compass, Database, Flame, LayoutDashboard, LogOut, Menu, Server, Settings, SlidersHorizontal, Sparkles, UserCheck, X } from "lucide-react";
+import { Bell, Briefcase, Compass, Database, Flame, LayoutDashboard, LogOut, Menu, Send, Server, Settings, SlidersHorizontal, Sparkles, UserCheck, X } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { APPLICATIONS_CHANGED } from "@/lib/applications";
@@ -23,6 +23,7 @@ const MAIN_NAV: NavItem[] = [
   { href: "/applications", label: "Applications", icon: Briefcase, badgeKey: "applications" },
   { href: "/jobs", label: "Jobs", icon: Compass },
   { href: "/hiring-now", label: "Hiring now", icon: Flame },
+  { href: "/outreach", label: "Outreach", icon: Send },
   { href: "/following", label: "Following", icon: Bell },
 ];
 
