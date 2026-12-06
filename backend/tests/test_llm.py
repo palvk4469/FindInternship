@@ -115,3 +115,59 @@ async def test_shared_ai_daily_quota_and_own_key_bypass(monkeypatch: pytest.Monk
         assert exhausted_own is False and is_own is True
     finally:
         get_settings.cache_clear()
+
+
+class _Failing:
+    name = "gemini"
+    model = "m"
+
+    def __init__(self, exc: Exception) -> None:
+        self.exc = exc
+
+    async def generate_json(self, **_: object) -> BaseModel:
+        raise self.exc
+
+
+async def test_shared_key_falls_back_to_second_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    reset_for_tests()
+    monkeypatch.setenv("GEMINI_API_KEY", "shared-server-key")
+    monkeypatch.setenv("GROQ_API_KEY", "shared-groq-key")
+    monkeypatch.setenv("LLM_FALLBACK_PROVIDER", "groq")
+    get_settings.cache_clear()
+    try:
+        shared = get_llm(None, user_id=uuid.uuid4())
+        assert shared is not None and shared._fallback.name == "groq"  # type: ignore[union-attr]
+        monkeypatch.setattr(shared, "_inner", _Failing(LLMQuotaError("gemini quota")))
+        monkeypatch.setattr(shared, "_fallback", FakeLLM())
+        result = await shared.generate_json(system="s", prompt="p", schema=ExtractionResult)
+        assert isinstance(result, ExtractionResult)
+
+        # Both out of quota: the student sees the shared-quota message.
+        monkeypatch.setattr(shared, "_fallback", _Failing(LLMQuotaError("groq quota")))
+        with pytest.raises(LLMQuotaError, match="shared AI quota"):
+            await shared.generate_json(system="s", prompt="p", schema=ExtractionResult)
+
+        # Students' own keys never fall back to the server's.
+        own_row = UserSettings(
+            user_id=uuid.uuid4(),
+            llm_provider="gemini",
+            llm_model="",
+            llm_api_key_enc=encrypt_secret("user-own-key"),
+        )
+        assert not hasattr(get_llm(own_row), "_fallback")
+    finally:
+        get_settings.cache_clear()
+
+
+async def test_no_fallback_keeps_errors_as_they_were(monkeypatch: pytest.MonkeyPatch) -> None:
+    reset_for_tests()
+    monkeypatch.setenv("GEMINI_API_KEY", "shared-server-key")
+    get_settings.cache_clear()
+    try:
+        shared = get_llm(None, user_id=uuid.uuid4())
+        assert shared is not None
+        monkeypatch.setattr(shared, "_inner", _Failing(LLMError("busy")))
+        with pytest.raises(LLMError, match="busy"):
+            await shared.generate_json(system="s", prompt="p", schema=ExtractionResult)
+    finally:
+        get_settings.cache_clear()

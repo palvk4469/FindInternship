@@ -1,5 +1,6 @@
 """Pick an LLM provider for a user: their own settings first, then the server defaults."""
 
+import logging
 import uuid
 
 from pydantic import BaseModel
@@ -9,6 +10,8 @@ from app.models import UserSettings
 from app.security import decrypt_secret
 from app.services.llm.base import LLMError, LLMProvider, LLMQuotaError, strict_json_schema
 from app.services.llm.quota import consume_shared_quota, used_today
+
+log = logging.getLogger(__name__)
 
 __all__ = [
     "LLMError",
@@ -31,9 +34,15 @@ class _SharedKey:
     """A provider running on the server's key, shared by everyone without their own."""
 
     def __init__(
-        self, inner: LLMProvider, *, user_id: uuid.UUID | None = None, metered: bool = True
+        self,
+        inner: LLMProvider,
+        *,
+        user_id: uuid.UUID | None = None,
+        metered: bool = True,
+        fallback: LLMProvider | None = None,
     ) -> None:
         self._inner = inner
+        self._fallback = fallback
         self._user_id = user_id
         # Background matching has its own per-run and per-day budget, so it isn't metered here.
         self.metered = metered
@@ -45,6 +54,14 @@ class _SharedKey:
             await consume_shared_quota(self._user_id)
         try:
             return await self._inner.generate_json(system=system, prompt=prompt, schema=schema)
+        except LLMError as exc:
+            if self._fallback is None:
+                if isinstance(exc, LLMQuotaError):
+                    raise LLMQuotaError(SHARED_QUOTA_MESSAGE) from exc
+                raise
+            log.warning("shared %s failed (%s), trying %s", self.name, exc, self._fallback.name)
+        try:
+            return await self._fallback.generate_json(system=system, prompt=prompt, schema=schema)
         except LLMQuotaError as exc:
             raise LLMQuotaError(SHARED_QUOTA_MESSAGE) from exc
 
@@ -91,7 +108,14 @@ def get_llm(
     if provider is None or has_own_key or provider.name == "ollama":
         return provider
     uid = user_id if user_id is not None else (user_settings.user_id if user_settings else None)
-    return _SharedKey(provider, user_id=uid)
+    return _SharedKey(provider, user_id=uid, fallback=_shared_fallback(provider.name))
+
+
+def _shared_fallback(primary: str) -> LLMProvider | None:
+    name = get_settings().llm_fallback_provider
+    if not name or name == primary or name == "ollama":
+        return None
+    return _build_provider(None, provider_name=name)
 
 
 def get_matching_llm(
@@ -113,9 +137,12 @@ def for_user(llm: LLMProvider | None, user_id: uuid.UUID) -> LLMProvider | None:
     return llm
 
 
-def _build_provider(user_settings: UserSettings | None) -> LLMProvider | None:
+def _build_provider(
+    user_settings: UserSettings | None, *, provider_name: str = ""
+) -> LLMProvider | None:
     s = get_settings()
-    provider = (user_settings.llm_provider if user_settings else "") or s.llm_provider
+    chosen = user_settings.llm_provider if user_settings else ""
+    provider = provider_name or chosen or s.llm_provider
     model = user_settings.llm_model if user_settings and user_settings.llm_provider else ""
     user_key = decrypt_secret(user_settings.llm_api_key_enc) if user_settings else ""
     key = user_key or _server_key(provider)
