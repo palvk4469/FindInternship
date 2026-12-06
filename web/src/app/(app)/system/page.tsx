@@ -16,6 +16,25 @@ type System = {
     median_hours_to_first_application: number | null;
     match_feedback: { useful: number; not_useful: number };
   };
+  http: {
+    uptime_seconds: number;
+    in_flight: number;
+    requests_total: number;
+    errors_4xx: number;
+    errors_5xx: number;
+    rate_limited_429: number;
+    p95_ms: number | null;
+    rss_mb: number;
+    peak_rss_mb: number;
+    top_routes: {
+      method: string;
+      path: string;
+      requests: number;
+      avg_ms: number;
+      errors_5xx: number;
+      rate_limited_429: number;
+    }[];
+  };
   services: Record<string, string>;
   worker: { heartbeat: string | null; queued: number | null };
   users: number;
@@ -60,6 +79,7 @@ export default function SystemPage() {
   }
   const beatAge = data.worker.heartbeat ? (loadedAt - new Date(data.worker.heartbeat).getTime()) / 1000 : null;
   const workerOk = beatAge !== null && beatAge < 180;
+  const uptimeHours = (data.http.uptime_seconds / 3600).toFixed(1);
 
   return (
     <div className="flex flex-col gap-6">
@@ -105,6 +125,57 @@ export default function SystemPage() {
           <p><span className="text-2xl font-semibold">{data.open_jobs.toLocaleString("en-IN")}</span><br />open jobs</p>
           <p><span className="text-2xl font-semibold">{data.applications.submitted ?? 0}</span><br />applications sent</p>
         </div>
+      </Card>
+      <Card title="Live server &amp; spike telemetry">
+        <div className="grid gap-4 text-sm sm:grid-cols-5">
+          <p>
+            <span className="text-2xl font-semibold tabular-nums">{data.http.requests_total.toLocaleString("en-IN")}</span>
+            <br />
+            <span className="text-xs text-zinc-500">requests ({uptimeHours}h up)</span>
+          </p>
+          <p>
+            <span className="text-2xl font-semibold tabular-nums">{data.http.p95_ms === null ? "–" : `${data.http.p95_ms} ms`}</span>
+            <br />
+            <span className="text-xs text-zinc-500">recent p95 ({data.http.in_flight} live)</span>
+          </p>
+          <p>
+            <span className={`text-2xl font-semibold tabular-nums ${data.http.errors_5xx > 0 ? "text-red-600 dark:text-red-400" : ""}`}>
+              {data.http.errors_5xx}
+            </span>
+            <br />
+            <span className="text-xs text-zinc-500">5xx errors ({data.http.errors_4xx} 4xx)</span>
+          </p>
+          <p>
+            <span className="text-2xl font-semibold tabular-nums">{data.http.rate_limited_429}</span>
+            <br />
+            <span className="text-xs text-zinc-500">rate limits (429)</span>
+          </p>
+          <p>
+            <span className="text-2xl font-semibold tabular-nums">{data.http.rss_mb} MB</span>
+            <br />
+            <span className="text-xs text-zinc-500">API RSS (peak {data.http.peak_rss_mb} MB)</span>
+          </p>
+        </div>
+        {data.http.top_routes.length > 0 && (
+          <div className="mt-4 border-t border-separator pt-3">
+            <p className="mb-2 text-xs font-medium text-zinc-500">Busiest endpoints since boot</p>
+            <ul className="space-y-1 text-xs">
+              {data.http.top_routes.map((r) => (
+                <li key={`${r.method}:${r.path}`} className="flex flex-wrap items-center justify-between gap-2 font-mono">
+                  <span className="text-zinc-700 dark:text-zinc-300">{r.method} {r.path}</span>
+                  <span className="text-zinc-500 tabular-nums">
+                    {r.requests} req · {r.avg_ms} ms avg
+                    {r.rate_limited_429 > 0 ? ` · ${r.rate_limited_429} 429s` : ""}
+                    {r.errors_5xx > 0 ? ` · ${r.errors_5xx} 5xx` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <p className="mt-3 text-xs text-zinc-500">
+          Zero-overhead in-process metrics. Point an external uptime ping at <code>/api/health/ready</code> or scrape internal <code>:8000/metrics</code> via SSH tunnel / Grafana Cloud without running heavy containers on this VM.
+        </p>
       </Card>
       <Card title="Recent job checks">
         <ul className="divide-y divide-separator text-sm">

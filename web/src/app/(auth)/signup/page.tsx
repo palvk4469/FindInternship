@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 
+import { GoogleAuthButton } from "@/components/features/google-auth-button";
 import { Alert, Button, Input, useAction } from "@/components/ui";
 import { api } from "@/lib/api";
 import { PENDING_EMAIL_KEY } from "@/lib/auth";
@@ -36,6 +37,8 @@ export default function SignupPage() {
       </div>
 
       {error && <Alert tone="error">{error}</Alert>}
+
+      <GoogleAuthButton />
 
       <Input
         label="Email"

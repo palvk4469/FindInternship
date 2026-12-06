@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from app.api.health import dependency_status
 from app.config import get_settings
 from app.deps import AdminUser, SessionDep
+from app.metrics import metrics
 from app.models import Application, EmailLog, HarvestRun, Job, Match, User
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -94,6 +95,7 @@ async def system(user: AdminUser, session: SessionDep) -> dict[str, Any]:
     )
     return {
         "metrics": await usage_metrics(session),
+        "http": metrics.snapshot(),
         "services": await dependency_status(),
         "worker": await worker_status(),
         "users": await session.scalar(select(func.count()).select_from(User)),

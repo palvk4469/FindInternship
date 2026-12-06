@@ -4,9 +4,16 @@ Responses to sign-up, resend and forgot-password are identical whether or not th
 registered, so the API can't be used to discover who has an account.
 """
 
+import hmac
+import re
+import secrets
 from datetime import timedelta
+from typing import Any
+from urllib.parse import quote, urlencode
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select
 
 from app.config import get_settings
@@ -24,6 +31,8 @@ from app.schemas.auth import (
 )
 from app.security import (
     DUMMY_PASSWORD_HASH,
+    create_signed_token,
+    decode_signed_token,
     hash_password,
     password_needs_rehash,
     verify_password,
@@ -37,6 +46,14 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 MAX_FAILED_LOGINS = 5
 LOCKOUT = timedelta(minutes=15)
 CHECK_EMAIL = "If that address can be used, we've sent it a 6-digit code."
+OAUTH_PASSWORD_SENTINEL = "!oauth"  # noqa: S105
+GOOGLE_STATE_COOKIE = "fi_oauth_state"
+GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105
+GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
+# Same-site paths only: no "//host", no backslashes, and no whitespace or control characters
+# (browsers drop tabs and newlines, so "/\t/evil.com" would become "//evil.com").
+_SAFE_NEXT = re.compile(r"^/(?![/\\])[^\\\s\x00-\x1f\x7f]*\Z")
 
 
 async def _user_by_email(session: SessionDep, email: str) -> User | None:
@@ -174,7 +191,7 @@ async def resend(body: EmailOnly, session: SessionDep) -> Message:
 async def login(body: Credentials, session: SessionDep, response: Response) -> UserOut:
     invalid = HTTPException(401, "Incorrect email or password.")
     user = await _user_by_email(session, body.email)
-    if user is None:
+    if user is None or user.password_hash.startswith("!"):
         await verify_password(DUMMY_PASSWORD_HASH, body.password)  # equalize timing
         raise invalid
     if user.locked_until and user.locked_until > now():
@@ -271,3 +288,200 @@ async def change_password(
 @router.get("/me")
 async def me(user: CurrentUser, session: SessionDep) -> UserOut:
     return await user_out(session, user)
+
+
+def _google_enabled() -> bool:
+    config = get_settings()
+    return bool(config.google_client_id and config.google_client_secret)
+
+
+def _google_redirect_uri() -> str:
+    return f"{get_settings().app_url.rstrip('/')}/api/auth/google/callback"
+
+
+def _safe_next(raw: str | None) -> str:
+    return raw if raw and _SAFE_NEXT.match(raw) else "/dashboard"
+
+
+def _oauth_error_redirect(message: str) -> RedirectResponse:
+    response = RedirectResponse(f"/login?error={quote(message, safe='')}", status_code=302)
+    response.delete_cookie(GOOGLE_STATE_COOKIE, path="/api/auth/google")
+    return response
+
+
+async def _exchange_google_code(code: str, redirect_uri: str) -> dict[str, Any]:
+    config = get_settings()
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        res = await client.post(
+            GOOGLE_TOKEN_URL,
+            data={
+                "code": code,
+                "client_id": config.google_client_id,
+                "client_secret": config.google_client_secret,
+                "redirect_uri": redirect_uri,
+                "grant_type": "authorization_code",
+            },
+        )
+    res.raise_for_status()
+    payload = res.json()
+    if not isinstance(payload, dict) or not payload.get("access_token"):
+        raise ValueError("Missing access_token in Google token response")
+    return payload
+
+
+async def _fetch_google_userinfo(access_token: str) -> dict[str, Any]:
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        res = await client.get(
+            GOOGLE_USERINFO_URL,
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+    res.raise_for_status()
+    payload = res.json()
+    if not isinstance(payload, dict):
+        raise ValueError("Invalid Google userinfo payload")
+    return payload
+
+
+@router.get("/providers")
+async def auth_providers(response: Response) -> dict[str, bool]:
+    response.headers["Cache-Control"] = "public, max-age=60"
+    return {"google": _google_enabled()}
+
+
+@router.get(
+    "/google/start",
+    dependencies=[Depends(limit("google_start", per_ip=(30, 900)))],
+)
+async def google_start(next: str = "/dashboard") -> RedirectResponse:
+    if not _google_enabled():
+        raise HTTPException(404, "Google sign-in is not configured on this server.")
+    config = get_settings()
+    nonce = secrets.token_urlsafe(24)
+    safe_next = _safe_next(next)
+    state = create_signed_token(
+        "google_oauth",
+        {"nonce": nonce, "next": safe_next},
+        timedelta(minutes=10),
+    )
+    params = urlencode(
+        {
+            "client_id": config.google_client_id,
+            "redirect_uri": _google_redirect_uri(),
+            "response_type": "code",
+            "scope": "openid email profile",
+            "state": state,
+            "prompt": "select_account",
+        }
+    )
+    response = RedirectResponse(f"{GOOGLE_AUTH_URL}?{params}", status_code=302)
+    response.set_cookie(
+        GOOGLE_STATE_COOKIE,
+        nonce,
+        httponly=True,
+        samesite="lax",
+        secure=config.env == "prod",
+        max_age=600,
+        path="/api/auth/google",
+    )
+    return response
+
+
+@router.get(
+    "/google/callback",
+    dependencies=[Depends(limit("google_callback", per_ip=(30, 900)))],
+)
+async def google_callback(
+    request: Request,
+    session: SessionDep,
+    code: str = "",
+    state: str = "",
+    error: str = "",
+) -> RedirectResponse:
+    if not _google_enabled():
+        raise HTTPException(404, "Google sign-in is not configured on this server.")
+    if error:
+        return _oauth_error_redirect("Google sign-in was cancelled.")
+
+    cookie_nonce = request.cookies.get(GOOGLE_STATE_COOKIE, "")
+    payload = decode_signed_token(state, "google_oauth") if state else None
+    if (
+        not cookie_nonce
+        or not payload
+        or not hmac.compare_digest(cookie_nonce, str(payload.get("nonce", "")))
+    ):
+        return _oauth_error_redirect("Sign-in session expired. Please try again.")
+    if not code:
+        return _oauth_error_redirect("Missing authorization code from Google.")
+
+    try:
+        tokens = await _exchange_google_code(code, _google_redirect_uri())
+        info = await _fetch_google_userinfo(str(tokens["access_token"]))
+    except (httpx.HTTPError, ValueError):
+        return _oauth_error_redirect("Could not verify your Google account right now.")
+
+    email = str(info.get("email") or "").strip().lower()
+    if not email or info.get("email_verified") is not True:
+        return _oauth_error_redirect("Google did not provide a verified email address.")
+
+    config = get_settings()
+    domain = email.rpartition("@")[2]
+    if config.allowed_email_domains and domain not in config.allowed_email_domains:
+        allowed = ", ".join(f"@{d}" for d in config.allowed_email_domains)
+        return _oauth_error_redirect(
+            f"Sign-in on this FindIntern is limited to {allowed} addresses."
+        )
+
+    full_name = str(info.get("name") or "").strip()[:120]
+    user = await _user_by_email(session, email)
+    if user is not None:
+        if not user.is_active:
+            return _oauth_error_redirect("This account has been deactivated.")
+        user.failed_logins = 0
+        user.locked_until = None
+        if user.verified_at is None:
+            # Someone else may have started this sign-up with the address and a password of their
+            # choosing. Google proved who owns the address, so drop that password and sessions.
+            user.password_hash = OAUTH_PASSWORD_SENTINEL
+            user.token_version += 1
+            user.verified_at = now()
+            await _maybe_make_admin(session, user)
+        profile = await session.get(Profile, user.id)
+        if profile is None:
+            session.add(Profile(user_id=user.id, full_name=full_name))
+        elif full_name and not profile.full_name:
+            profile.full_name = full_name
+        if await session.get(UserSettings, user.id) is None:
+            session.add(UserSettings(user_id=user.id))
+    else:
+        if not config.signups_open and await session.scalar(select(func.count()).select_from(User)):
+            return _oauth_error_redirect("Sign-ups are closed on this FindIntern.")
+        if (
+            config.max_users
+            and (
+                await session.scalar(
+                    select(func.count()).select_from(User).where(User.verified_at.is_not(None))
+                )
+                or 0
+            )
+            >= config.max_users
+        ):
+            return _oauth_error_redirect("This FindIntern is full for now.")
+        user = User(email=email, password_hash=OAUTH_PASSWORD_SENTINEL, verified_at=now())
+        session.add(user)
+        await session.flush()
+        await _maybe_make_admin(session, user)
+        session.add_all(
+            [
+                Profile(user_id=user.id, full_name=full_name),
+                UserSettings(user_id=user.id),
+            ]
+        )
+
+    await session.commit()
+    out = await user_out(session, user)
+    done = all(out.onboarding.values())
+    dest = _safe_next(str(payload.get("next") or "")) if done else "/onboarding"
+    response = RedirectResponse(dest, status_code=302)
+    set_session_cookie(response, user)
+    response.delete_cookie(GOOGLE_STATE_COOKIE, path="/api/auth/google")
+    return response
