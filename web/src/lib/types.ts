@@ -428,3 +428,37 @@ export type SavedAnswer = { id: string; question: string; answer: string; update
 export type ApplicationEvent = { at: string; from_status: string; to_status: string; actor: string; note: string };
 export type ApplicationDetail = Application & { events: ApplicationEvent[] };
 export type ApplicationPage = { items: Application[]; total: number; counts: Record<string, number> };
+
+export type ReviewFeatureArea = "overall" | "matching" | "tailoring" | "outreach" | "applying" | "prep";
+export type ReviewOutcomeTag = "" | "Got replies" | "Landed interview" | "Landed offer" | "Saved hours" | "Still looking";
+
+export type PlatformReview = {
+  id: string;
+  author_name: string;
+  author_role: string;
+  rating: number;
+  helpful: boolean;
+  feature_area: ReviewFeatureArea;
+  outcome_tag: ReviewOutcomeTag;
+  title: string;
+  comment: string;
+  helpful_votes: number;
+  viewer_voted: boolean;
+  is_mine: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ReviewSummary = {
+  /** Every review. */
+  total: number;
+  /** Reviews that pass the filters, for paging. */
+  matching: number;
+  average_rating: number;
+  helpful_percent: number;
+  counts_by_rating: Record<string, number>;
+  mine: PlatformReview | null;
+  items: PlatformReview[];
+  page: number;
+  page_size: number;
+};

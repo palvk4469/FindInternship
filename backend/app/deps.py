@@ -89,6 +89,26 @@ VerifiedUser = Annotated[User, Depends(_verified_user)]
 AdminUser = Annotated[User, Depends(_admin_user)]
 
 
+async def _optional_user(
+    session: SessionDep,
+    token: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
+) -> User | None:
+    payload = decode_session_token(token) if token else None
+    if not payload or "sub" not in payload:
+        return None
+    try:
+        user_id = uuid.UUID(payload["sub"])
+    except ValueError:
+        return None
+    user = await session.get(User, user_id)
+    if user is None or not user.is_active or payload.get("ver") != user.token_version:
+        return None
+    return user
+
+
+OptionalUser = Annotated[User | None, Depends(_optional_user)]
+
+
 TOKEN_PREFIX = "fi_"  # noqa: S105  (a public marker, not a secret)
 
 

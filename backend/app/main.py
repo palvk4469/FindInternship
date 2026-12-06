@@ -27,6 +27,7 @@ from app.api import (
     programs,
     public,
     resumes,
+    reviews,
     settings,
     signals,
     sources,
@@ -112,9 +113,9 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     for module in (
-        health, auth, profile, resumes, settings, account, jobs, sources, matches, applications,
-        admin, extension, check, programs, watches, suggestions, public, try_it, signals,
-        contacts, outreach, outcomes, prep,
+        health, auth, profile, resumes, reviews, settings, account, jobs, sources, matches,
+        applications, admin, extension, check, programs, watches, suggestions, public, try_it,
+        signals, contacts, outreach, outcomes, prep,
     ):  # fmt: skip
         app.include_router(module.router, prefix="/api")
     app.include_router(tools.router, prefix="/api")

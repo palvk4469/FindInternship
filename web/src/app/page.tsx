@@ -25,6 +25,7 @@ import {
   GuardDemoCard,
   HeroActions,
   HeroPreviewCard,
+  LandingReviewsSection,
   LiveStats,
 } from "@/components/landing-showcase";
 import { TryIt } from "@/components/features/try-it";
@@ -471,6 +472,8 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        <LandingReviewsSection />
 
         {/* FAQ */}
         <section id="faq" className="mx-auto max-w-3xl scroll-mt-20 px-5 py-20">
