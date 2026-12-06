@@ -159,6 +159,18 @@ export type Job = {
   flags: string[];
   also_on: AlsoOn[];
   effort: Effort;
+  /** Why the company is probably hiring now, if there's a recent public sign. */
+  signal?: Signal | null;
+};
+
+/** A funding round in the news, or a post in Hacker News' "Who is hiring?" thread. */
+export type Signal = {
+  kind: "funding" | "hiring";
+  title: string;
+  url: string;
+  source: string;
+  amount: string;
+  published_at: string;
 };
 
 export type Effort =
@@ -201,6 +213,7 @@ export type Watch = {
   /** Months the company posted internships ("2026-08"), and the month(s) it usually does. */
   history: string[];
   usually_opens: string;
+  signal?: Signal | null;
 };
 
 export type Source = {

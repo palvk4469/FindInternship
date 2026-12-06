@@ -1,0 +1,7 @@
+{"id": 901, "children": [
+ {"id": 1001, "created_at": "2026-12-01T17:00:00Z", "text": "Robotics Co (YC W25, hiring) | Software Engineering Intern | Pune, India | ONSITE | INTERNS<p>We build robots. Email jobs@robotics.example"},
+ {"id": 1002, "created_at": "2026-12-01T17:05:00Z", "text": "BigCo | Staff Engineer | NYC | ONSITE | Full-time<p>Senior only."},
+ {"id": 1003, "created_at": "2026-12-01T17:10:00Z", "text": "Worldly (<a href=\"https://worldly.example\">https://worldly.example</a>) | Backend Engineer | REMOTE (Worldwide) | Full-time"},
+ {"id": 1004, "created_at": "2026-12-01T17:15:00Z", "text": "No pipes here, just a story about our company."},
+ {"id": 1005, "deleted": true}
+]}

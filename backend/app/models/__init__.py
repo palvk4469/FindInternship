@@ -7,6 +7,7 @@ from app.models.match import Match, MatchRun, TailoredResume
 from app.models.profile import Preferences, Profile
 from app.models.resume import Resume
 from app.models.settings import UserSettings
+from app.models.signal import CompanySignal
 from app.models.token import PersonalToken
 from app.models.user import EmailOTP, User
 from app.models.watch import AlertLog, BoardSuggestion, CompanyOpening, ProgramReminder, Watch
@@ -17,6 +18,7 @@ __all__ = [
     "ApplicationEvent",
     "BoardSuggestion",
     "CompanyOpening",
+    "CompanySignal",
     "CompanyBoard",
     "EmailLog",
     "HarvestRun",

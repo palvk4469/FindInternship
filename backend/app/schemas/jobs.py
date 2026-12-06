@@ -12,6 +12,19 @@ class AlsoOn(BaseModel):
     url: str
 
 
+class SignalBrief(BaseModel):
+    """Why this company is probably hiring now: a funding round or a "Who is hiring?" post."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    kind: str
+    title: str
+    url: str
+    source: str
+    amount: str
+    published_at: datetime
+
+
 class JobOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -36,6 +49,7 @@ class JobOut(BaseModel):
     status: str
     flags: list[str]
     also_on: list[AlsoOn] = []
+    signal: SignalBrief | None = None
 
     @computed_field  # type: ignore[prop-decorator]
     @property

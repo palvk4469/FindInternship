@@ -1,0 +1,154 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { Bell, Check, Flame, Plus } from "lucide-react";
+
+import { SignalChip } from "@/components/features/signal-chip";
+import { Alert, Badge, Button, Card, EmptyState, Select, Skeleton } from "@/components/ui";
+import { api, errorMessage } from "@/lib/api";
+import type { Signal } from "@/lib/types";
+
+type HiringCompany = {
+  company: string;
+  company_norm: string;
+  signal: Signal;
+  signals: number;
+  student_friendly: boolean;
+  open_jobs: number;
+  internships: number;
+  tracked: boolean;
+  followed: boolean;
+};
+
+const KINDS = [
+  { value: "", label: "All signals" },
+  { value: "funding", label: "Just raised money" },
+  { value: "hiring", label: "Posted on Hacker News" },
+];
+
+export default function HiringNowPage() {
+  const [kind, setKind] = useState("");
+  const [days, setDays] = useState("30");
+  const [rows, setRows] = useState<HiringCompany[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [asked, setAsked] = useState<Set<string>>(new Set());
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      setRows(await api<HiringCompany[]>("/signals", { query: { kind, days } }));
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }, [kind, days]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load();
+  }, [load]);
+
+  async function follow(c: HiringCompany) {
+    try {
+      await api("/watches", { json: { company: c.company } });
+      setRows((rs) => rs?.map((r) => (r.company_norm === c.company_norm ? { ...r, followed: true } : r)) ?? null);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+
+  async function askToTrack(c: HiringCompany) {
+    try {
+      await api("/suggestions", { json: { company: c.company } });
+      setAsked((s) => new Set(s).add(c.company_norm));
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Hiring now</h1>
+        <p className="mt-1 max-w-2xl text-sm text-zinc-500">
+          Companies that just raised money or posted in Hacker News&apos; monthly &quot;Who is hiring?&quot; thread. Freshly
+          funded startups hire before they advertise, so this is the best time to reach out. Companies with internships
+          open come first.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <Select label="Signal" value={kind} onChange={(e) => setKind(e.target.value)}>
+          {KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+        </Select>
+        <Select label="Period" value={days} onChange={(e) => setDays(e.target.value)}>
+          <option value="7">Last 7 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="90">Last 90 days</option>
+        </Select>
+      </div>
+
+      {error && <Alert tone="error">{error}</Alert>}
+
+      {rows === null ? (
+        <div className="flex flex-col gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div>
+      ) : rows.length === 0 ? (
+        <EmptyState
+          icon={<Flame className="size-5" />}
+          title="No signals yet"
+          description="FindIntern checks funding news and the Hacker News hiring thread every two hours. Check back soon."
+        />
+      ) : (
+        <Card>
+          <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+            {rows.map((c) => (
+              <li key={c.company_norm} className="flex flex-wrap items-start gap-4 py-4 first:pt-0 last:pb-0">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-zinc-900 dark:text-white">{c.company}</span>
+                    {c.student_friendly && <Badge tone="success">Mentions interns or junior roles</Badge>}
+                    {c.signals > 1 && <Badge tone="neutral">{c.signals} signals</Badge>}
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">{c.signal.title}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                    <SignalChip signal={c.signal} />
+                    {c.open_jobs > 0 ? (
+                      <Link href={`/jobs?company=${encodeURIComponent(c.company)}`} className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                        {c.internships > 0
+                          ? `${c.internships} internship${c.internships === 1 ? "" : "s"} open`
+                          : `${c.open_jobs} open job${c.open_jobs === 1 ? "" : "s"}`}
+                      </Link>
+                    ) : (
+                      <span className="text-zinc-500">
+                        {c.tracked ? "No open roles listed right now" : "FindIntern doesn't check their jobs yet"}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  {!c.tracked &&
+                    (asked.has(c.company_norm) ? (
+                      <Badge tone="neutral"><Check className="size-3" /> Asked</Badge>
+                    ) : (
+                      <Button size="sm" variant="ghost" icon={<Plus className="size-3.5" />} onClick={() => askToTrack(c)}>
+                        Ask to track
+                      </Button>
+                    ))}
+                  <Button
+                    size="sm"
+                    variant={c.followed ? "secondary" : "primary"}
+                    disabled={c.followed}
+                    icon={c.followed ? <Check className="size-3.5" /> : <Bell className="size-3.5" />}
+                    onClick={() => follow(c)}
+                  >
+                    {c.followed ? "Following" : "Follow"}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </div>
+  );
+}

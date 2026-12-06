@@ -8,7 +8,8 @@ from sqlalchemy import Select, func, or_, select
 from app.api.settings import get_user_settings
 from app.deps import SessionDep, VerifiedUser
 from app.models import Job
-from app.schemas.jobs import AlsoOn, JobDetail, JobOut, JobPage
+from app.schemas.jobs import AlsoOn, JobDetail, JobOut, JobPage, SignalBrief
+from app.services.signals import latest_by_company
 from app.sources.normalize import normalize_company
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -44,6 +45,20 @@ def filtered_jobs(
                 Job.description.ilike(like))
         )  # fmt: skip
     return stmt
+
+
+async def job_outs(session: SessionDep, rows: list[Job]) -> list[JobOut]:
+    """Jobs as listed: with the other sites each is on and the company's latest hiring signal."""
+    also = await also_on_map(session, [j.id for j in rows])
+    signals = await latest_by_company(session, [j.company_norm for j in rows], datetime.now(UTC))
+    items = []
+    for job in rows:
+        out = JobOut.model_validate(job)
+        out.also_on = also.get(job.id, [])
+        sig = signals.get(job.company_norm)
+        out.signal = SignalBrief.model_validate(sig) if sig else None
+        items.append(out)
+    return items
 
 
 async def also_on_map(session: SessionDep, ids: list[uuid.UUID]) -> dict[uuid.UUID, list[AlsoOn]]:
@@ -99,12 +114,7 @@ async def list_jobs(
             .limit(page_size)
         )
     )
-    also = await also_on_map(session, [j.id for j in rows])
-    items = []
-    for job in rows:
-        out = JobOut.model_validate(job)
-        out.also_on = also.get(job.id, [])
-        items.append(out)
+    items = await job_outs(session, rows)
     await session.commit()
     return JobPage(items=items, total=total, page=page, page_size=page_size, seen_at=seen_at,
                    new_count=new_count)  # fmt: skip
@@ -126,4 +136,8 @@ async def get_job(job_id: uuid.UUID, user: VerifiedUser, session: SessionDep) ->
         raise HTTPException(404, "Job not found")
     out = JobDetail.model_validate(job)
     out.also_on = (await also_on_map(session, [job.id])).get(job.id, [])
+    sig = (await latest_by_company(session, [job.company_norm], datetime.now(UTC))).get(
+        job.company_norm
+    )
+    out.signal = SignalBrief.model_validate(sig) if sig else None
     return out

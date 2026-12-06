@@ -23,7 +23,9 @@ from app.services.llm import get_matching_llm
 from app.services.matching.engine import run_matching
 from app.services.reminders import send_program_reminders
 from app.services.retention import purge
+from app.services.signals import collect as collect_signals
 from app.sources import SOURCES
+from app.sources.fetch import HttpFetcher
 
 log = logging.getLogger(__name__)
 
@@ -106,6 +108,15 @@ async def program_reminders(ctx: dict[str, Any]) -> int:
         return await send_program_reminders(session)
 
 
+async def signals_due(ctx: dict[str, Any]) -> int:
+    """Every two hours: read funding news and the HN hiring thread for hiring signals."""
+    if not get_settings().signals:
+        return 0
+    async with SessionLocal() as session, HttpFetcher() as fetcher:
+        run = await collect_signals(session, fetcher, datetime.now(UTC))
+    return run.new
+
+
 async def cleanup(ctx: dict[str, Any]) -> dict[str, int]:
     """Daily: remove old closed jobs, logs and expired codes."""
     async with SessionLocal() as session:
@@ -145,7 +156,7 @@ async def match_all(ctx: dict[str, Any]) -> int:
 class WorkerSettings:
     functions = [
         harvest_source, harvest_due, match_user, match_all, dispatch, digests,
-        analyze_application, cleanup, telegram_poll, program_reminders,
+        analyze_application, cleanup, telegram_poll, program_reminders, signals_due,
     ]  # fmt: skip
     cron_jobs = [
         cron(harvest_due, minute=7, run_at_startup=True),
@@ -154,6 +165,7 @@ class WorkerSettings:
         cron(telegram_poll, second=30),  # every minute
         cron(digests, minute=15),
         cron(program_reminders, minute=25),
+        cron(signals_due, hour=set(range(0, 24, 2)), minute=50),
         cron(cleanup, hour=3, minute=40),
     ]
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
