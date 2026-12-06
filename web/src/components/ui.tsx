@@ -212,7 +212,7 @@ export function Badge({ tone = "neutral", pulse, children }: { tone?: "neutral" 
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold whitespace-nowrap",
+        "inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold whitespace-nowrap",
         tone === "neutral" && "bg-fill-strong text-label-2",
         tone === "success" && "bg-emerald-500/14 text-emerald-700 dark:text-emerald-300",
         tone === "warning" && "bg-amber-500/16 text-amber-700 dark:text-amber-300",
@@ -226,7 +226,7 @@ export function Badge({ tone = "neutral", pulse, children }: { tone?: "neutral" 
           <span className="relative inline-flex size-1.5 rounded-full bg-current" />
         </span>
       )}
-      {children}
+      <span className="flex min-w-0 items-center gap-1.5 truncate">{children}</span>
     </span>
   );
 }
