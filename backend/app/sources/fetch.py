@@ -63,7 +63,6 @@ class HttpFetcher:
         self._last_request: dict[str, float] = {}
         self._locks: dict[str, asyncio.Lock] = {}
         self._robots: dict[str, RobotsPolicy] = {}
-        self.requests = 0
 
     async def __aenter__(self) -> "HttpFetcher":
         return self
@@ -103,7 +102,6 @@ class HttpFetcher:
         host = urlsplit(url).netloc
         for attempt in range(self.max_retries + 1):
             await self._wait_turn(host)
-            self.requests += 1
             try:
                 resp = await self._client.request(method, url, json=json)
             except httpx.TransportError as exc:

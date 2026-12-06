@@ -25,10 +25,6 @@ DELAYS = (timedelta(days=4), timedelta(days=6))  # after the email, then after t
 MAX_FOLLOWUPS = len(DELAYS)
 
 
-def first_followup_at(sent_at: datetime) -> datetime:
-    return sent_at + DELAYS[0]
-
-
 def text(o: Outreach, profile: Profile | None, n: int) -> str:
     first = o.to_name.split()[0] if o.to_name.strip() else ""
     hello = f"Hi {first}," if first else "Hi,"

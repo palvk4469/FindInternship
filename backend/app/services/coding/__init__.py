@@ -19,7 +19,7 @@ NAMES = {"codeforces": "Codeforces", "atcoder": "AtCoder", "leetcode": "LeetCode
 
 @dataclass
 class Stats:
-    """What one sync read. `activity` replaces the stored days unless `merge_activity`."""
+    """What one sync read. `activity` replaces the stored days."""
 
     handle: str = ""
     rating: int | None = None
@@ -31,7 +31,6 @@ class Stats:
     contests: int = 0
     last_contest_at: datetime | None = None
     activity: dict[str, int] = field(default_factory=dict)
-    merge_activity: bool = False
     solved_ids: list[str] | None = None
     cursor: int | None = None
     affiliation: str = ""

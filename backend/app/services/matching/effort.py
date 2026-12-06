@@ -52,12 +52,8 @@ def effort_for(source: str, apply_kind: str, apply_url: str) -> Effort:
     return "company_account"
 
 
-def effort_rank(effort: str) -> int:
-    return RANK.get(effort, RANK["unknown"])
-
-
 def effort_rank_sql() -> ColumnElement[int]:
-    """The same ranking as `effort_rank(effort_for(...))`, computed by the database."""
+    """The same ranking as `RANK[effort_for(...)]`, computed by the database."""
     url = Job.apply_url
     return case(
         (or_(Job.apply_kind == "email", url.ilike("mailto:%")), RANK["email"]),
