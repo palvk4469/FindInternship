@@ -18,6 +18,7 @@ import {
   Settings,
   SlidersHorizontal,
   Sparkles,
+  Handshake,
   Star,
   UserCheck,
   X,
@@ -45,6 +46,7 @@ const MAIN_NAV: NavItem[] = [
   { href: "/jobs", label: "Jobs", icon: Compass, tile: "bg-[#5ac8fa]" },
   { href: "/hiring-now", label: "Hiring now", icon: Flame, tile: "bg-[#ff9500]" },
   { href: "/outreach", label: "Outreach", icon: Send, tile: "bg-[#5856d6]" },
+  { href: "/referrals", label: "Referrals", icon: Handshake, tile: "bg-[#32ade6]" },
   { href: "/outcomes", label: "Outcomes", icon: BarChart3, tile: "bg-[#ff2d55]" },
   { href: "/following", label: "Following", icon: Bell, tile: "bg-[#ff3b30]" },
 ];

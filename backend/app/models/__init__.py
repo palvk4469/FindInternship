@@ -7,6 +7,7 @@ from app.models.job import CompanyBoard, HarvestRun, Job, SourceState
 from app.models.match import Match, MatchRun, TailoredResume
 from app.models.outreach import Outreach
 from app.models.profile import Preferences, Profile
+from app.models.referral import ReferralLead
 from app.models.resume import Resume
 from app.models.review import PlatformReview, ReviewHelpfulVote
 from app.models.settings import UserSettings
@@ -33,6 +34,7 @@ __all__ = [
     "MatchRun",
     "Outreach",
     "PlatformReview",
+    "ReferralLead",
     "TailoredResume",
     "SourceState",
     "EmailOTP",

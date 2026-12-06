@@ -13,6 +13,7 @@ import {
   Send,
   Sparkles,
   ThumbsDown,
+  Handshake,
 } from "lucide-react";
 
 import { GlassTabs } from "@/components/liquid-glass";
@@ -188,6 +189,12 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
                 Restore
               </Button>
             )}
+            <Link
+              href={`/referrals/new?job=${job.id}`}
+              className="inline-flex items-center gap-1 px-2 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
+            >
+              <Handshake className="size-3.5" /> Ask for a referral
+            </Link>
             <a
               href={safeHref(job.url)}
               target="_blank"

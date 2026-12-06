@@ -47,5 +47,7 @@ export const config = {
     "/outcomes/:path*",
     "/following/:path*",
     "/prep/:path*",
+    "/referrals/:path*",
+    "/practice/:path*",
   ],
 };
