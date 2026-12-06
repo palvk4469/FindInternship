@@ -1,0 +1,198 @@
+"use client";
+
+import { useState } from "react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
+
+import { Select } from "@/components/ui";
+import { SOURCE_NAMES } from "@/lib/format";
+
+export type MatchFilters = {
+  q: string;
+  minScore: string;
+  minStipend: string;
+  workplace: string[];
+  source: string;
+  location: string;
+  sort: "best" | "newest" | "stipend";
+};
+
+export const NO_FILTERS: MatchFilters = {
+  q: "",
+  minScore: "",
+  minStipend: "",
+  workplace: [],
+  source: "",
+  location: "",
+  sort: "best",
+};
+
+const WORKPLACES = [
+  { value: "remote", label: "Remote" },
+  { value: "hybrid", label: "Hybrid" },
+  { value: "onsite", label: "On-site" },
+];
+
+/** How many filters narrow the list (sorting doesn't count). */
+export function activeCount(f: MatchFilters): number {
+  return [f.q.trim(), f.minScore, f.minStipend, f.workplace.length ? "x" : "", f.source, f.location.trim()].filter(
+    Boolean,
+  ).length;
+}
+
+/** The filters as `/api/matches` query parameters. */
+export function filterQuery(f: MatchFilters): Record<string, string | string[]> {
+  const q: Record<string, string | string[]> = {};
+  if (f.q.trim()) q.q = f.q.trim();
+  if (f.minScore) q.min_score = f.minScore;
+  if (f.minStipend) q.min_stipend = f.minStipend;
+  if (f.workplace.length) q.workplace = f.workplace;
+  if (f.source) q.source = f.source;
+  if (f.location.trim()) q.location = f.location.trim();
+  if (f.sort !== "best") q.sort = f.sort;
+  return q;
+}
+
+export function MatchFilterBar({ value, onChange }: { value: MatchFilters; onChange: (f: MatchFilters) => void }) {
+  const [open, setOpen] = useState(false);
+  // Text fields apply on Enter or when you leave them, not on every keystroke.
+  const [q, setQ] = useState(value.q);
+  const [location, setLocation] = useState(value.location);
+  const set = (patch: Partial<MatchFilters>) => onChange({ ...value, ...patch });
+  const count = activeCount(value);
+
+  function toggleWorkplace(w: string) {
+    set({ workplace: value.workplace.includes(w) ? value.workplace.filter((x) => x !== w) : [...value.workplace, w] });
+  }
+
+  return (
+    <div className="flex flex-col gap-3 rounded-3xl border glass p-3 sm:p-4">
+      <div className="flex items-center gap-2">
+        <form
+          className="relative flex-1"
+          onSubmit={(e) => {
+            e.preventDefault();
+            set({ q });
+          }}
+        >
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-label-3" />
+          <input
+            aria-label="Search matches"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onBlur={() => q !== value.q && set({ q })}
+            placeholder="Search role, company or skill"
+            className="field h-10 w-full rounded-full border pr-4 pl-10 text-sm outline-none"
+          />
+        </form>
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="pressable inline-flex h-10 items-center gap-1.5 rounded-full border border-separator px-4 text-sm font-medium text-label sm:hidden"
+        >
+          <SlidersHorizontal className="size-4" />
+          Filters
+          {count > 0 && (
+            <span className="flex size-5 items-center justify-center rounded-full bg-tint text-[11px] font-semibold text-white">
+              {count}
+            </span>
+          )}
+        </button>
+      </div>
+
+      <div className={`${open ? "flex" : "hidden"} flex-col gap-3 sm:flex`}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-[13px] font-medium text-label-2">Work mode</span>
+          {WORKPLACES.map((w) => {
+            const on = value.workplace.includes(w.value);
+            return (
+              <button
+                key={w.value}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggleWorkplace(w.value)}
+                className={`pressable rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-200 ${
+                  on ? "border-tint bg-tint text-white" : "border-separator text-label hover:bg-fill"
+                }`}
+              >
+                {w.label}
+              </button>
+            );
+          })}
+          {count > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setQ("");
+                setLocation("");
+                onChange({ ...NO_FILTERS, sort: value.sort });
+              }}
+              className="pressable ml-auto inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[13px] font-medium text-tint hover:bg-fill"
+            >
+              <X className="size-3.5" /> Clear {count === 1 ? "filter" : `${count} filters`}
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <Select label="Score" value={value.minScore} onChange={(e) => set({ minScore: e.target.value })}>
+            <option value="">Above my bar</option>
+            <option value="0">Any score</option>
+            <option value="50">50 and up</option>
+            <option value="65">65 and up</option>
+            <option value="80">80 and up</option>
+            <option value="90">90 and up</option>
+          </Select>
+          <Select label="Stipend" value={value.minStipend} onChange={(e) => set({ minStipend: e.target.value })}>
+            <option value="">Any stipend</option>
+            <option value="5000">₹5,000+ / month</option>
+            <option value="10000">₹10,000+ / month</option>
+            <option value="20000">₹20,000+ / month</option>
+            <option value="40000">₹40,000+ / month</option>
+          </Select>
+          <Select label="Platform" value={value.source} onChange={(e) => set({ source: e.target.value })}>
+            <option value="">All platforms</option>
+            {Object.entries(SOURCE_NAMES).map(([k, name]) => (
+              <option key={k} value={k}>
+                {name}
+              </option>
+            ))}
+          </Select>
+          <form
+            className="flex flex-col gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              set({ location });
+            }}
+          >
+            <label htmlFor="match-location" className="pl-1 text-[13px] font-medium text-label-2">
+              Location
+            </label>
+            <input
+              id="match-location"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              onBlur={() => location !== value.location && set({ location })}
+              placeholder="City or country"
+              className="field w-full rounded-xl border px-4 py-2.5 text-[15px] outline-none"
+            />
+          </form>
+          <Select
+            label="Sort by"
+            value={value.sort}
+            onChange={(e) => set({ sort: e.target.value as MatchFilters["sort"] })}
+          >
+            <option value="best">Best match</option>
+            <option value="newest">Newest</option>
+            <option value="stipend">Highest stipend</option>
+          </Select>
+        </div>
+        {value.minStipend && (
+          <p className="pl-1 text-xs text-label-3">
+            Listings that don&apos;t state a stipend in rupees are hidden while a minimum stipend is set.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

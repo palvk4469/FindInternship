@@ -15,6 +15,7 @@ const NAV_LINKS = [
   { href: "/programs", label: "Programs" },
   { href: "/paths", label: "Paths" },
   { href: "/check", label: "Offer check" },
+  { href: "/reviews", label: "Reviews" },
 ];
 
 export function SiteLogo() {
@@ -123,6 +124,7 @@ export function SiteFooter() {
             <Link href="/internships" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Open internships</Link>
             <Link href="/programs" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Paid programs</Link>
             <Link href="/paths" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Career paths</Link>
+            <Link href="/reviews" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Student reviews</Link>
           </div>
 
           <div className="flex flex-col gap-2 text-sm">

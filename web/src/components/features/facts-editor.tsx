@@ -13,6 +13,7 @@ import {
   Trophy,
 } from "lucide-react";
 
+import { MonthYearField, YearField, rangeError } from "@/components/features/date-fields";
 import { Alert, Badge, Button, Card, Input, TagInput, Textarea, useAction } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -41,19 +42,20 @@ function BulletList({ items, onChange, label }: { items: Bullet[]; onChange: (b:
         <p className="text-xs text-zinc-400 italic">No bullet points yet.</p>
       ) : (
         items.map((b, i) => (
-          <div key={b.id || i} className="flex items-center gap-2">
-            <span className="text-xs text-zinc-400">•</span>
-            <input
+          <div key={b.id || i} className="flex items-start gap-2">
+            <span className="mt-2 text-xs text-zinc-400">•</span>
+            <textarea
               aria-label={label || "Line"}
-              className="flex-1 rounded-xl border field px-3 py-1.5 text-xs outline-none"
+              rows={1}
+              className="field flex-1 resize-none rounded-xl border px-3 py-2 text-[13px] leading-relaxed outline-none [field-sizing:content]"
               value={b.text}
               placeholder="Describe your impact, tools, or outcome…"
-              onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
+              onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, text: e.target.value.replace(/\n+/g, " ") } : x)))}
             />
             <button
               type="button"
               aria-label="Remove line"
-              className="rounded-lg p-1 text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"
+              className="mt-1 rounded-lg p-1 text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"
               onClick={() => onChange(items.filter((_, j) => j !== i))}
             >
               <Trash2 className="size-3.5" />
@@ -219,8 +221,9 @@ export function FactsEditor({ onConfirmed, reloadKey }: { onConfirmed?: () => vo
             <div className="grid gap-3 sm:grid-cols-2">
               <Input label="Company" value={x.company} onChange={(e) => set({ company: e.target.value })} placeholder="Acme Labs" />
               <Input label="Title" value={x.title} onChange={(e) => set({ title: e.target.value })} placeholder="Backend Intern" />
-              <Input label="Start Date" value={x.start} onChange={(e) => set({ start: e.target.value })} placeholder="May 2025" />
-              <Input label="End Date" value={x.end} onChange={(e) => set({ end: e.target.value })} placeholder="Aug 2025 or Present" />
+              <MonthYearField label="Start date" value={x.start} onChange={(start) => set({ start })} />
+              <MonthYearField label="End date" value={x.end} onChange={(end) => set({ end })} allowPresent error={rangeError(x.start, x.end)} />
+              <Input label="Location" value={x.location} onChange={(e) => set({ location: e.target.value })} placeholder="Bengaluru, India · Remote" className="sm:col-span-2" />
               <div className="sm:col-span-2">
                 <BulletList label="Key Contributions & Impact" items={x.bullets} onChange={(bullets) => set({ bullets })} />
               </div>
@@ -260,8 +263,8 @@ export function FactsEditor({ onConfirmed, reloadKey }: { onConfirmed?: () => vo
               <Input label="Degree" value={x.degree} onChange={(e) => set({ degree: e.target.value })} placeholder="B.Tech" />
               <Input label="Field of Study" value={x.field} onChange={(e) => set({ field: e.target.value })} placeholder="Computer Science" />
               <Input label="Grade / GPA" value={x.grade} onChange={(e) => set({ grade: e.target.value })} placeholder="CGPA 8.8 / 10" />
-              <Input label="Start Year" value={x.start} onChange={(e) => set({ start: e.target.value })} placeholder="2022" />
-              <Input label="Graduation Year" value={x.end} onChange={(e) => set({ end: e.target.value })} placeholder="2026 (expected)" />
+              <YearField label="Start year" value={x.start} onChange={(start) => set({ start })} />
+              <YearField label="Graduation year" value={x.end} onChange={(end) => set({ end })} future />
             </div>
           )}
         />

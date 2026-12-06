@@ -8,6 +8,7 @@ from app.models.match import Match, MatchRun, TailoredResume
 from app.models.outreach import Outreach
 from app.models.profile import Preferences, Profile
 from app.models.resume import Resume
+from app.models.review import PlatformReview, ReviewHelpfulVote
 from app.models.settings import UserSettings
 from app.models.signal import CompanySignal
 from app.models.token import PersonalToken
@@ -31,6 +32,7 @@ __all__ = [
     "PersonalToken",
     "MatchRun",
     "Outreach",
+    "PlatformReview",
     "TailoredResume",
     "SourceState",
     "EmailOTP",
@@ -38,6 +40,7 @@ __all__ = [
     "ProgramReminder",
     "Profile",
     "Resume",
+    "ReviewHelpfulVote",
     "SavedAnswer",
     "User",
     "UserSettings",

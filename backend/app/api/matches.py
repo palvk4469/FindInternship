@@ -1,9 +1,9 @@
 import uuid
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import FileResponse
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, String, cast, func, or_, select
 
 from app.deps import SessionDep, VerifiedUser
 from app.models import (
@@ -88,12 +88,22 @@ async def refresh(user: VerifiedUser) -> Message:
     return Message(message="Finding matches… this takes a minute.")
 
 
+def _escape_like(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 @router.get("")
 async def list_matches(
     user: VerifiedUser,
     session: SessionDep,
     decision: Literal["new", "shortlisted", "dismissed", "all"] = "new",
     min_score: Annotated[int | None, Query(ge=0, le=100)] = None,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    workplace: Annotated[list[Literal["remote", "hybrid", "onsite"]] | None, Query()] = None,
+    source: Annotated[list[str] | None, Query(max_length=20)] = None,
+    location: Annotated[str | None, Query(max_length=100)] = None,
+    min_stipend: Annotated[int | None, Query(ge=0, le=10_000_000)] = None,
+    sort: Literal["best", "newest", "stipend"] = "best",
     page: Annotated[int, Query(ge=1, le=500)] = 1,
     page_size: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> MatchPage:
@@ -112,19 +122,40 @@ async def list_matches(
         stmt = stmt.where(
             Match.score >= min_score if min_score is not None else visible_clause(threshold)
         )
-    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-    rows = (
-        await session.execute(
-            # Scores within 5 points count as equal, and then the easiest to apply to comes first.
-            stmt.order_by(
-                (Match.score / 5).desc(),
-                effort_rank_sql(),
-                Match.score.desc(),
-                Job.posted_at.desc().nulls_last(),
+    if q and q.strip():
+        like = f"%{_escape_like(q.strip())}%"
+        stmt = stmt.where(
+            or_(
+                Job.role.ilike(like, escape="\\"),
+                Job.company.ilike(like, escape="\\"),
+                cast(Job.skills, String).ilike(like, escape="\\"),
             )
-            .offset((page - 1) * page_size)
-            .limit(page_size)
         )
+    if workplace:
+        stmt = stmt.where(Job.workplace.in_(workplace))
+    if source:
+        stmt = stmt.where(Job.source.in_(source))
+    if location and location.strip():
+        stmt = stmt.where(Job.location.ilike(f"%{_escape_like(location.strip())}%", escape="\\"))
+    if min_stipend:
+        # Only listings that state a stipend can be shown to meet a minimum.
+        stmt = stmt.where(Job.stipend_max >= min_stipend)
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    order: tuple[ColumnElement[Any], ...]
+    if sort == "newest":
+        order = (func.coalesce(Job.posted_at, Job.first_seen).desc(), Match.score.desc())
+    elif sort == "stipend":
+        order = (Job.stipend_max.desc().nulls_last(), Match.score.desc())
+    else:
+        # Scores within 5 points count as equal, and then the easiest to apply to comes first.
+        order = (
+            (Match.score / 5).desc(),
+            effort_rank_sql(),
+            Match.score.desc(),
+            Job.posted_at.desc().nulls_last(),
+        )
+    rows = (
+        await session.execute(stmt.order_by(*order).offset((page - 1) * page_size).limit(page_size))
     ).all()
     resume_labels = dict(
         (

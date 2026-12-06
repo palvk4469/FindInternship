@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles, Undo2, X } from "lucide-react";
+import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles, Star, ThumbsUp, Undo2, X } from "lucide-react";
 
+import { ReviewCard, StarRow } from "@/components/features/reviews-board";
 import { GlassButton, GlassCard } from "@/components/liquid-glass";
-import { ScoreGauge } from "@/components/ui";
+import { Badge, ScoreGauge } from "@/components/ui";
 import { api } from "@/lib/api";
+import type { ReviewSummary } from "@/lib/types";
 
 export function HeroActions() {
   return (
@@ -183,5 +185,82 @@ export function LiveStats() {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Live community reviews preview shown on the landing page. */
+export function LandingReviewsSection() {
+  const [summary, setSummary] = useState<ReviewSummary | null>(null);
+
+  useEffect(() => {
+    api<ReviewSummary>("/reviews", { query: { page_size: "3", sort: "helpful" } })
+      .then(setSummary)
+      .catch(() => undefined);
+  }, []);
+
+  const total = summary?.total ?? 0;
+
+  return (
+    <section id="reviews" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <p className="mb-2.5 text-[15px] font-semibold text-tint">Community reviews</p>
+          <h2 className="text-3xl font-bold tracking-[-0.025em] text-label sm:text-4xl">
+            Rated by students actually using it
+          </h2>
+          <p className="mt-3 text-base leading-relaxed text-label-2">
+            Every review comes from a verified account—stars, whether FindIntern actually helped, and what worked.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {total > 0 && summary && (
+            <div className="inline-flex items-center gap-2.5 rounded-full border glass px-4 py-2 text-sm">
+              <StarRow rating={Math.round(summary.average_rating)} />
+              <span className="font-semibold tabular-nums text-label">
+                {summary.average_rating.toFixed(1)}
+              </span>
+              <span className="text-label-3">·</span>
+              <Badge tone="success">
+                <ThumbsUp className="size-3" /> {summary.helpful_percent}% helpful
+              </Badge>
+            </div>
+          )}
+          <GlassButton asChild material="clear" size="md" icon={<ArrowRight />} className="rounded-full">
+            <Link href="/reviews">{total > 0 ? "All reviews & rate" : "Leave the first review"}</Link>
+          </GlassButton>
+        </div>
+      </div>
+
+      {summary && summary.items.length > 0 ? (
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
+          {summary.items.map((review) => (
+            <ReviewCard key={review.id} review={review} />
+          ))}
+        </div>
+      ) : (
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 rounded-3xl border glass p-8 text-center sm:flex-row sm:text-left">
+          <div className="flex items-center gap-4">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-500">
+              <Star className="size-6 fill-amber-400 text-amber-400" />
+            </span>
+            <div>
+              <p className="text-base font-semibold text-label">No seeded testimonials—only real reviews</p>
+              <p className="mt-1 text-sm text-label-2">
+                Tried matching, resume tailoring, or cold outreach on this instance? Share your rating and tell peers if it helped.
+              </p>
+            </div>
+          </div>
+          <GlassButton
+            asChild
+            material="tinted"
+            size="md"
+            className="shrink-0 rounded-full bg-tint font-semibold text-white"
+          >
+            <Link href="/reviews">Rate FindIntern</Link>
+          </GlassButton>
+        </div>
+      )}
+    </section>
   );
 }

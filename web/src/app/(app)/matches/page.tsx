@@ -18,6 +18,7 @@ import {
 import { GlassTabs } from "@/components/liquid-glass";
 import { ApplicationPanel } from "@/components/features/application-panel";
 import { TailorPanel } from "@/components/features/tailor-panel";
+import { MatchFilterBar, NO_FILTERS, activeCount, filterQuery, type MatchFilters } from "@/components/features/match-filters";
 import { EffortBadge } from "@/components/features/effort-badge";
 import { Alert, Badge, Button, Card, EmptyState, ScoreGauge, Skeleton, Toggle } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
@@ -244,6 +245,7 @@ function MatchesContent() {
   const [focused, setFocused] = useState<Match | null>(null);
   const [tab, setTab] = useState<Tab>("new");
   const [showLow, setShowLow] = useState(false);
+  const [filters, setFilters] = useState<MatchFilters>(NO_FILTERS);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<MatchPage | null>(null);
   const [status, setStatus] = useState<MatchStatus | null>(null);
@@ -252,8 +254,8 @@ function MatchesContent() {
 
   const load = useCallback(async () => {
     try {
-      const query: Record<string, string> = { decision: tab, page: String(page) };
-      if (showLow) query.min_score = "0";
+      const query: Record<string, string | string[]> = { decision: tab, page: String(page), ...filterQuery(filters) };
+      if (showLow && !filters.minScore) query.min_score = "0";
       const [d, s, f] = await Promise.all([
         api<MatchPage>("/matches", { query }),
         api<MatchStatus>("/matches/status"),
@@ -265,7 +267,7 @@ function MatchesContent() {
     } catch (err) {
       setNotice({ tone: "error", text: errorMessage(err) });
     }
-  }, [tab, page, showLow, focusId]);
+  }, [tab, page, showLow, filters, focusId]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -287,7 +289,8 @@ function MatchesContent() {
 
   const run = status?.last_run;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
-  const hidden = data && status ? Math.max(0, (status.counts.new ?? 0) - data.total) : 0;
+  const filtered = activeCount(filters) > 0;
+  const hidden = data && status && !filtered && !filters.minScore ? Math.max(0, (status.counts.new ?? 0) - data.total) : 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -412,6 +415,20 @@ function MatchesContent() {
         )}
       </div>
 
+      <MatchFilterBar
+        value={filters}
+        onChange={(f) => {
+          setFilters(f);
+          setPage(1);
+        }}
+      />
+
+      {data && filtered && (
+        <p className="-mt-2 pl-1 text-[13px] text-label-2">
+          {data.total.toLocaleString("en-IN")} {data.total === 1 ? "match" : "matches"} fit these filters
+        </p>
+      )}
+
       {!data ? (
         <div className="flex flex-col gap-3">
           {[1, 2, 3].map((i) => (
@@ -428,6 +445,17 @@ function MatchesContent() {
             </div>
           ))}
         </div>
+      ) : data.total === 0 && filtered ? (
+        <EmptyState
+          icon={<Sparkles className="size-6" />}
+          title="No matches fit these filters"
+          description="Try a lower score or stipend, another work mode, or clear the filters."
+          action={
+            <Button size="sm" variant="secondary" onClick={() => { setFilters({ ...NO_FILTERS, sort: filters.sort }); setPage(1); }}>
+              Clear filters
+            </Button>
+          }
+        />
       ) : data.total === 0 ? (
         <EmptyState
           icon={tab === "shortlisted" ? <Bookmark className="size-6" /> : <Sparkles className="size-6" />}

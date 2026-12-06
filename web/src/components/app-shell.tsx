@@ -18,6 +18,7 @@ import {
   Settings,
   SlidersHorizontal,
   Sparkles,
+  Star,
   UserCheck,
   X,
 } from "lucide-react";
@@ -52,6 +53,7 @@ const CANDIDATE_NAV: NavItem[] = [
   { href: "/profile", label: "Profile & Facts", icon: UserCheck, tile: "bg-[#30b0c7]" },
   { href: "/preferences", label: "Preferences", icon: SlidersHorizontal, tile: "bg-[#8e8e93]" },
   { href: "/settings", label: "Settings", icon: Settings, tile: "bg-[#636366]" },
+  { href: "/reviews", label: "Reviews", icon: Star, tile: "bg-[#ff9500]" },
 ];
 
 const ADMIN_NAV: NavItem[] = [
@@ -235,7 +237,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Tab bar (phones): a floating capsule with a lens that slides to the selected tab. */}
       <nav aria-label="Tabs" className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 lg:hidden">
-        <div ref={tabsRef} className="glass-thick relative mx-auto flex h-[62px] max-w-md items-center justify-between rounded-full border p-1.5">
+        <div ref={tabsRef} className="glass-thick relative mx-auto flex h-[62px] max-w-md items-center justify-between rounded-full border p-1.5" style={{ backgroundColor: "var(--glass-bg-bar)" }}>
           {tabIndicator && tabActive && (
             <span
               aria-hidden

@@ -14,6 +14,14 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { JobType, Preferences } from "@/lib/types";
 
+/** Suggestions for the country field; anything else can be typed. */
+const COUNTRIES = [
+  "Anywhere", "India", "United States", "United Kingdom", "Canada", "Germany", "Netherlands",
+  "France", "Ireland", "Switzerland", "Spain", "Poland", "Sweden", "Singapore",
+  "United Arab Emirates", "Australia", "Japan", "Israel", "Bangladesh", "Pakistan", "Nepal",
+  "Sri Lanka", "Indonesia", "Philippines", "Nigeria", "Kenya",
+];
+
 const JOB_TYPES: { value: JobType; label: string }[] = [
   { value: "internship", label: "Internship" },
   { value: "full_time", label: "Full-time" },
@@ -96,16 +104,37 @@ export function PreferencesForm({ onSaved }: { onSaved?: () => void }) {
                 label="Preferred Cities"
                 values={prefs.locations}
                 onChange={(locations) => set({ locations })}
-                placeholder="Bengaluru, Pune, Hyderabad…"
-                hint="Leave empty to consider all cities in your target country. Remote jobs are open to all."
+                placeholder="Bengaluru, London, Berlin…"
+                hint="Leave empty to consider every city in the countries you can work in."
               />
             </div>
-            <Input
-              label="Country"
-              value={prefs.country}
-              onChange={(e) => set({ country: e.target.value })}
-              hint="Required for on-site &amp; country-restricted listings."
-            />
+            <div className="flex flex-col gap-2">
+              <Input
+                label="Where you can work"
+                list="work-countries"
+                value={prefs.country}
+                onChange={(e) => set({ country: e.target.value })}
+                placeholder="India"
+                hint="One or more countries, e.g. “India, Singapore”. Choose Anywhere if you can relocate."
+              />
+              <datalist id="work-countries">
+                {COUNTRIES.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+              <div className="flex flex-wrap gap-1.5">
+                {["Anywhere", "India", "United States", "United Kingdom", "Germany", "Singapore"].map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => set({ country: c })}
+                    className={`pressable rounded-full border px-2.5 py-1 text-xs font-medium ${prefs.country === c ? "border-tint bg-tint text-white" : "border-separator text-label-2 hover:bg-fill"}`}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-6 rounded-xl border border-separator bg-fill p-4">
@@ -117,6 +146,7 @@ export function PreferencesForm({ onSaved }: { onSaved?: () => void }) {
           <div className="grid gap-4 sm:grid-cols-4">
             <Input
               label="Min. Stipend (₹/mo)"
+              hint="Applies to listings that state pay in rupees"
               type="number"
               min={0}
               placeholder="15000"

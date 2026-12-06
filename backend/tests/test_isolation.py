@@ -1,19 +1,20 @@
 """Every endpoint that takes an id must refuse another student's ids."""
 
 import re
+import uuid
 
 from httpx import AsyncClient
 from sqlalchemy import select
 
 from app.db import SessionLocal
 from app.main import app
-from app.models import Application, Job, Match, Resume, SavedAnswer, Watch
+from app.models import Application, Job, Match, PlatformReview, Resume, SavedAnswer, Watch
 from app.services.mail import MemoryTransport
 from tests.conftest import RESUME_LINES, make_pdf, signup_verified
 from tests.matching_helpers import FACTS, make_job
 
-# Shared, non-personal resources (anyone signed in may read them).
-PUBLIC = {"/api/jobs/{job_id}", "/api/paths/{path_id}"}
+# Shared, non-personal resources (anyone signed in may read or vote on them).
+PUBLIC = {"/api/jobs/{job_id}", "/api/paths/{path_id}", "/api/reviews/{review_id}/helpful"}
 # Keyed by the caller's own account plus a public program id: nothing of A's to reach.
 OWN_ONLY = {"/api/programs/{program_id}/reminder", "/api/companies/{company_norm}/contacts"}
 ADMIN_ONLY = {
@@ -21,6 +22,7 @@ ADMIN_ONLY = {
     "/api/sources/{name}",
     "/api/sources/{name}/run",
     "/api/suggestions/{suggestion_id}",
+    "/api/reviews/{review_id}",
 }
 
 
@@ -59,7 +61,13 @@ async def test_no_cross_user_access(client: AsyncClient, outbox: MemoryTransport
         await s.commit()
         answer = await s.scalar(select(SavedAnswer))
         assert app_a and answer
-    ids = {"resume_id": resume["id"], "match_id": str(match.id), "app_id": str(app_a.id),
+    review = (
+        await client.put(
+            "/api/reviews/mine",
+            json={"author_name": "A", "rating": 4, "comment": "Helped me find roles."},
+        )
+    ).json()
+    ids = {"review_id": review["id"], "resume_id": resume["id"], "match_id": str(match.id), "app_id": str(app_a.id),
            "answer_id": str(answer.id), "token_id": token["id"], "job_id": str(job.id),
            "board_id": "00000000-0000-0000-0000-000000000000", "name": "lever",
            "watch_id": watch["id"], "contact_id": contact["id"], "outreach_id": outreach["id"], "suggestion_id": "00000000-0000-0000-0000-000000000000"}  # fmt: skip
@@ -88,3 +96,4 @@ async def test_no_cross_user_access(client: AsyncClient, outbox: MemoryTransport
         assert (await s.get(Application, app_a.id)).status == "needs_action"  # type: ignore[union-attr]
         assert await s.get(Job, job.id) is not None
         assert await s.get(Watch, watch["id"]) is not None
+        assert await s.get(PlatformReview, uuid.UUID(review["id"])) is not None

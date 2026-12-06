@@ -8,8 +8,9 @@ from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
 from app.services.llm import LLMProvider
 
-SYSTEM_PROMPT = """You are an experienced campus recruiter in India assessing how well a student
-fits a job. Be honest and calibrated; students rely on this to decide where to apply.
+SYSTEM_PROMPT = """You are an experienced university recruiter assessing how well a student fits a
+job. Students may be anywhere in the world; `can_work_in` says where they can work.
+Be honest and calibrated; students rely on this to decide where to apply.
 
 Scoring guide:
 - 85-100: strong fit; the student meets the core requirements and the role matches their goals.
@@ -58,6 +59,7 @@ def build_prompt(
             "roles": prefs.roles,
             "graduation_year": prefs.graduation_year,
             "locations": prefs.locations or [prefs.country],
+            "can_work_in": prefs.country or "Anywhere",
         },
         "resumes": [{"index": i, "label": r.label, "tags": r.tags} for i, r in enumerate(resumes)],
     }
