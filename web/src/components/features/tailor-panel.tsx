@@ -37,7 +37,7 @@ export function TailorPanel({ match, onTailored }: { match: Match; onTailored: (
 
   if (!tailored) {
     return (
-      <div className="flex flex-col gap-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-900/40">
+      <div className="flex flex-col gap-3 rounded-2xl border border-separator bg-fill p-5">
         <div className="flex items-start gap-3">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
             <Sparkles className="size-4" />

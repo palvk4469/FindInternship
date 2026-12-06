@@ -15,6 +15,7 @@ import {
   ThumbsDown,
 } from "lucide-react";
 
+import { GlassTabs } from "@/components/liquid-glass";
 import { ApplicationPanel } from "@/components/features/application-panel";
 import { TailorPanel } from "@/components/features/tailor-panel";
 import { EffortBadge } from "@/components/features/effort-badge";
@@ -71,12 +72,12 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
   }
 
   return (
-    <li className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs transition-all duration-150 hover:border-zinc-300 dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-zinc-700">
+    <li className="rounded-2xl border glass p-5 glass-interactive">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         {/* Match Radial Score */}
         <div className="flex items-center gap-3 sm:flex-col sm:items-center">
           <ScoreGauge score={match.score} size={54} />
-          <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 sm:text-center">
+          <span className="text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400 sm:text-center">
             {match.method === "keyword" ? "Keyword" : "AI Fit"}
           </span>
         </div>
@@ -162,7 +163,7 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
           </div>
 
           {/* Action Row */}
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800/80">
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-separator pt-3">
             {!match.application_status && !application && (
               <Button size="sm" loading={applying} onClick={apply} icon={<Send className="size-3.5" />}>
                 {applying ? "Preparing…" : "Apply"}
@@ -207,8 +208,8 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
                 onClick={() => void rate(value)}
                 className={`rounded-lg border px-2 py-0.5 font-medium transition ${
                   feedback === value
-                    ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-900"
-                    : "border-zinc-200 hover:border-zinc-400 dark:border-zinc-700"
+                    ? "border-transparent bg-tint text-white "
+                    : "border-separator hover:border-zinc-400"
                 }`}
               >
                 {value === "useful" ? "Yes" : "No"}
@@ -222,7 +223,7 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
             </div>
           )}
           {application && (
-            <div className="mt-4 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+            <div className="mt-4 border-t border-separator pt-4">
               <ApplicationPanel application={application} onChange={setApplication} />
             </div>
           )}
@@ -286,6 +287,7 @@ function MatchesContent() {
 
   const run = status?.last_run;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
+  const hidden = data && status ? Math.max(0, (status.counts.new ?? 0) - data.total) : 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -355,7 +357,7 @@ function MatchesContent() {
                 <summary className="cursor-pointer text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200">
                   Why were the others left out?
                 </summary>
-                <ul className="mt-2 grid gap-1.5 sm:grid-cols-2 rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900">
+                <ul className="mt-2 grid gap-1.5 sm:grid-cols-2 rounded-xl bg-fill p-3">
                   {Object.entries(run.filtered)
                     .sort((a, b) => b[1] - a[1])
                     .map(([k, n]) => (
@@ -374,28 +376,28 @@ function MatchesContent() {
       )}
 
       {/* Tabs & Controls */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200/80 pb-3 dark:border-zinc-800">
-        {(["new", "shortlisted", "dismissed"] as Tab[]).map((t) => (
-          <button
-            key={t}
-            onClick={() => {
-              setTab(t);
-              setPage(1);
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-              tab === t
-                ? "bg-zinc-900 text-white shadow-xs dark:bg-white dark:text-zinc-900"
-                : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70 dark:bg-zinc-800 dark:text-zinc-400"
-            }`}
-          >
-            <span>{{ new: "New", shortlisted: "Shortlisted", dismissed: "Dismissed" }[t]}</span>
-            {status?.counts[t] ? (
-              <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-mono">
-                {status.counts[t]}
+      <div className="flex flex-wrap items-center gap-3 border-b border-separator pb-3">
+        <GlassTabs
+          aria-label="Match decision tabs"
+          value={tab}
+          onValueChange={(t) => {
+            setTab(t);
+            setPage(1);
+          }}
+          options={(["new", "shortlisted", "dismissed"] as Tab[]).map((t) => ({
+            value: t,
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                <span>{{ new: "New", shortlisted: "Shortlisted", dismissed: "Dismissed" }[t]}</span>
+                {status?.counts[t] ? (
+                  <span className="rounded-full bg-black/10 px-1.5 py-0.5 tabular-nums text-[10px] dark:bg-white/15">
+                    {status.counts[t]}
+                  </span>
+                ) : null}
               </span>
-            ) : null}
-          </button>
-        ))}
+            ),
+          }))}
+        />
         {tab === "new" && (
           <div className="ml-auto">
             <Toggle
@@ -413,7 +415,7 @@ function MatchesContent() {
       {!data ? (
         <div className="flex flex-col gap-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="flex gap-4 rounded-2xl border border-zinc-200/80 bg-white p-5 dark:border-zinc-800/80 dark:bg-zinc-900/60">
+            <div key={i} className="flex gap-4 rounded-2xl border glass p-5">
               <Skeleton className="size-14 rounded-full shrink-0" />
               <div className="flex flex-1 flex-col gap-2.5">
                 <Skeleton className="h-5 w-1/3" />
@@ -460,6 +462,24 @@ function MatchesContent() {
         </ul>
       )}
 
+      {data && tab === "new" && !showLow && hidden > 0 && page >= pages && (
+        <div className="flex flex-col items-start gap-3 rounded-3xl border border-dashed border-separator p-5 sm:flex-row sm:items-center animate-rise">
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-label">
+              {hidden.toLocaleString("en-IN")} more {hidden === 1 ? "job passed" : "jobs passed"} your filters but scored below the bar
+            </p>
+            <p className="mt-0.5 text-[13px] text-label-2">
+              {status?.llm_available
+                ? "They are still open and fit your preferences. Worth a quick look."
+                : "Keyword scoring is strict, so good roles often land here. Worth a quick look."}
+            </p>
+          </div>
+          <Button size="sm" onClick={() => { setShowLow(true); setPage(1); }} icon={<Sparkles className="size-3.5" />}>
+            Show all {(hidden + data.total).toLocaleString("en-IN")}
+          </Button>
+        </div>
+      )}
+
       {/* Pagination */}
       {data && pages > 1 && (
         <div className="flex items-center justify-center gap-3 pt-4">
@@ -471,7 +491,7 @@ function MatchesContent() {
           >
             Previous
           </Button>
-          <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
+          <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
             Page {page} of {pages}
           </span>
           <Button

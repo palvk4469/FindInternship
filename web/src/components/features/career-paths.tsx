@@ -84,7 +84,7 @@ function PathView({ id, onBack }: { id: string; onBack: () => void }) {
 
       <ol className="flex flex-col gap-4">
         {path.steps.map((s, i) => (
-          <li key={s.id} className="rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
+          <li key={s.id} className="rounded-2xl border border-separator p-5">
             <div className="flex items-start gap-3">
               <input
                 type="checkbox"
@@ -122,7 +122,7 @@ function PathView({ id, onBack }: { id: string; onBack: () => void }) {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 rounded-xl bg-zinc-50 p-3 text-sm leading-relaxed text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+                <p className="mt-3 rounded-xl bg-fill p-3 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
                   <span className="font-medium">Build: </span>{s.project}
                 </p>
               </div>
@@ -162,7 +162,7 @@ export function CareerPaths() {
   return (
     <ul className="grid gap-4 sm:grid-cols-2">
       {paths.map((p) => (
-        <li key={p.id} className="flex flex-col rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
+        <li key={p.id} className="flex flex-col rounded-2xl border border-separator p-5">
           <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">{p.title}</h2>
           <p className="mt-2 flex-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{p.for_who}</p>
           <div className="mt-4 flex items-center justify-between">

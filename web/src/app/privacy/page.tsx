@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { SiteFooter, SiteLogo } from "@/components/site-chrome";
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -58,10 +58,10 @@ const SECTIONS: { title: string; items: string[] }[] = [
 
 export default function PrivacyPage() {
   return (
-    <div className="flex flex-1 flex-col bg-white dark:bg-zinc-950">
-      <header className="mx-auto w-full max-w-3xl px-5 py-5"><SiteLogo /></header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8">
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-white">Privacy</h1>
+    <div className="flex flex-1 flex-col bg-fill">
+      <SiteHeader />
+      <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-12">
+        <h1 className="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-white">Privacy</h1>
         <p className="mt-3 leading-relaxed text-zinc-600 dark:text-zinc-400">
           This describes what the FindIntern software does. Anyone can run their own copy, so the person or group running
           this one is responsible for your data. Ask them if you have questions.

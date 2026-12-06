@@ -34,7 +34,7 @@ function OpeningCalendar({ programs }: { programs: Program[] }) {
   const dated = programs.filter((p) => p.open_months.length > 0);
   if (dated.length === 0) return null;
   return (
-    <section className="rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
+    <section className="rounded-2xl border border-separator p-5">
       <h2 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white">
         <CalendarDays className="size-4" /> When applications usually open
       </h2>
@@ -48,10 +48,10 @@ function OpeningCalendar({ programs }: { programs: Program[] }) {
             <li
               key={label}
               className={`rounded-xl border p-2.5 text-xs ${
-                i === 0 ? "border-indigo-300 dark:border-indigo-800" : "border-zinc-200 dark:border-zinc-800"
+                i === 0 ? "border-indigo-300 dark:border-indigo-800" : "border-separator"
               } ${opening.length ? "bg-indigo-50/60 dark:bg-indigo-950/30" : ""}`}
             >
-              <div className="font-mono font-semibold text-zinc-500 dark:text-zinc-400">{label}</div>
+              <div className="tabular-nums font-semibold text-zinc-500 dark:text-zinc-400">{label}</div>
               <ul className="mt-1 flex flex-col gap-0.5">
                 {opening.map((p) => (
                   <li key={p.id}>
@@ -124,7 +124,7 @@ export function ProgramList() {
       <OpeningCalendar programs={data.programs} />
       <ul className="flex flex-col gap-4">
         {data.programs.map((p) => (
-          <li key={p.id} id={p.id} className="scroll-mt-6 rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
+          <li key={p.id} id={p.id} className="scroll-mt-6 rounded-2xl border border-separator p-5">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">{p.name}</h2>
               <Badge tone="neutral">{p.kind}</Badge>
@@ -139,7 +139,7 @@ export function ProgramList() {
                 </div>
               ))}
             </dl>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-separator pt-3 text-xs text-zinc-500 dark:text-zinc-400">
               <span>Checked on the official site on {p.last_verified}</span>
               {p.open_months.length > 0 &&
                 (reminders ? (

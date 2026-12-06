@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Inbox, Kanban, List, Plus } from "lucide-react";
 
+import { GlassTabs } from "@/components/liquid-glass";
 import { ApplicationPanel } from "@/components/features/application-panel";
 import { KanbanBoard } from "@/components/features/kanban-board";
 import { Alert, Badge, Button, EmptyState, Skeleton } from "@/components/ui";
@@ -82,31 +83,16 @@ export default function ApplicationsPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Segmented View Switcher */}
-          <div className="flex items-center rounded-xl border border-zinc-200/80 bg-zinc-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900">
-            <button
-              onClick={() => setView("kanban")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                view === "kanban"
-                  ? "bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-white"
-                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
-              }`}
-            >
-              <Kanban className="size-3.5" />
-              Board
-            </button>
-            <button
-              onClick={() => setView("list")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                view === "list"
-                  ? "bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-white"
-                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
-              }`}
-            >
-              <List className="size-3.5" />
-              List
-            </button>
-          </div>
+          <GlassTabs
+            aria-label="Applications view mode"
+            value={view}
+            onValueChange={setView}
+            size="sm"
+            options={[
+              { value: "kanban", label: "Board", icon: <Kanban /> },
+              { value: "list", label: "List", icon: <List /> },
+            ]}
+          />
 
           <Link href="/matches">
             <Button size="sm" icon={<Plus className="size-3.5" />}>
@@ -123,7 +109,7 @@ export default function ApplicationsPage() {
         !allData ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             {[1, 2, 3, 4].map((col) => (
-              <div key={col} className="flex flex-col gap-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/50 p-4 dark:border-zinc-800/80 dark:bg-zinc-900/30">
+              <div key={col} className="flex flex-col gap-3 rounded-2xl border border-separator bg-fill p-4">
                 <Skeleton className="h-5 w-24" />
                 <Skeleton className="h-28 rounded-xl" />
                 <Skeleton className="h-28 rounded-xl" />
@@ -136,7 +122,7 @@ export default function ApplicationsPage() {
       ) : (
         <div className="flex flex-col gap-4">
           {/* List View Tabs */}
-          <div className="flex flex-wrap gap-2 border-b border-zinc-200/80 pb-3 dark:border-zinc-800">
+          <div className="flex flex-wrap gap-2 border-b border-separator pb-3">
             {TABS.map((t) => (
               <button
                 key={t.key}
@@ -146,13 +132,13 @@ export default function ApplicationsPage() {
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
                   tab === t.key
-                    ? "bg-zinc-900 text-white shadow-xs dark:bg-white dark:text-zinc-900"
-                    : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70 dark:bg-zinc-800/80 dark:text-zinc-400"
+                    ? "bg-tint text-white shadow-xs"
+                    : "bg-fill-strong text-zinc-600 hover:bg-fill-strong dark:text-zinc-400"
                 }`}
               >
                 <span>{t.label}</span>
                 {data?.counts[t.key] ? (
-                  <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-mono">
+                  <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] tabular-nums">
                     {data.counts[t.key]}
                   </span>
                 ) : null}
@@ -163,7 +149,7 @@ export default function ApplicationsPage() {
           {!data ? (
             <div className="flex flex-col gap-3">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="flex flex-col gap-2 rounded-2xl border border-zinc-200/80 bg-white p-5 dark:border-zinc-800/80 dark:bg-zinc-900/60">
+                <div key={i} className="flex flex-col gap-2 rounded-2xl border glass p-5">
                   <Skeleton className="h-5 w-1/3" />
                   <Skeleton className="h-4 w-1/2" />
                 </div>
@@ -195,7 +181,7 @@ export default function ApplicationsPage() {
               {data.items.map((a) => (
               <li
                 key={a.id}
-                className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs transition hover:border-zinc-300 dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-zinc-700"
+                className="rounded-2xl border glass p-5 glass-interactive"
               >
                 <button
                   className="flex w-full flex-wrap items-center gap-3 text-left"
@@ -216,7 +202,7 @@ export default function ApplicationsPage() {
                   <Badge tone={STATUS_TONE[a.status]}>{STATUS_LABEL[a.status]}</Badge>
                 </button>
                 {open === a.id && (
-                  <div className="mt-4 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+                  <div className="mt-4 border-t border-separator pt-4">
                     <ApplicationPanel application={a} onChange={onChange} />
                   </div>
                 )}

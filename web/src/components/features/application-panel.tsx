@@ -65,9 +65,9 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
   const editable = app.channel === "email" && ["ready", "needs_action", "failed"].includes(app.status);
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-zinc-200/80 bg-zinc-50/50 p-5 text-sm dark:border-zinc-800/80 dark:bg-zinc-900/60">
+    <div className="flex flex-col gap-4 rounded-2xl border border-separator bg-fill p-5 text-sm">
       {/* Status Bar */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200/50 pb-3 dark:border-zinc-800">
+      <div className="flex flex-wrap items-center gap-2 border-b border-separator pb-3">
         <Badge tone={STATUS_TONE[app.status]}>{STATUS_LABEL[app.status]}</Badge>
         {app.auto && <Badge tone="brand">Auto</Badge>}
         {app.status === "queued" && app.scheduled_at && (
@@ -96,7 +96,7 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
               href={pdfUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:bg-fill-strong dark:text-zinc-300"
             >
               <Download className="size-3" />
               <span>Tailored PDF</span>
@@ -123,10 +123,10 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
         </div>
       ) : app.channel === "email" ? (
         <div className="flex flex-col gap-3.5">
-          <div className="flex items-center gap-2 rounded-xl border border-zinc-200/80 bg-white px-3.5 py-2 text-xs dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="flex items-center gap-2 rounded-xl border glass px-3.5 py-2 text-xs">
             <Mail className="size-3.5 text-zinc-400" />
             <span className="text-zinc-500">To:</span>
-            <strong className="font-mono text-zinc-800 dark:text-zinc-200">{app.to_address}</strong>
+            <strong className="text-zinc-800 dark:text-zinc-200">{app.to_address}</strong>
           </div>
 
           <Input
@@ -142,7 +142,7 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
             </label>
             <textarea
               id={bodyId}
-              className="min-h-52 w-full rounded-xl border border-zinc-200 bg-white p-3.5 font-sans text-xs leading-relaxed shadow-xs outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 disabled:opacity-80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:border-zinc-400"
+              className="min-h-52 w-full rounded-xl border field p-3.5 font-sans text-xs leading-relaxed outline-none disabled:opacity-80"
               value={body}
               disabled={!editable}
               onChange={(e) => setBody(e.target.value)}
@@ -258,7 +258,7 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
               {copied ? "Copied" : "Copy cover letter"}
             </Button>
           </div>
-          <details className="rounded-xl border border-zinc-200/60 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-950">
+          <details className="rounded-xl border glass p-3.5">
             <summary className="cursor-pointer text-xs font-semibold text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
               View Cover Letter Draft
             </summary>
@@ -270,7 +270,7 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
       )}
 
       {/* Action Footer */}
-      <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200/60 pt-3 dark:border-zinc-800">
+      <div className="flex flex-wrap items-center gap-2 border-t border-separator pt-3">
         {["needs_action", "ready", "failed"].includes(app.status) && (
           <Button size="sm" variant="secondary" onClick={() => mark("applied")}>
             {app.student_submits ? "I submitted it" : "I applied myself"}
@@ -306,10 +306,10 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
       </div>
 
       {timeline && (
-        <ol className="flex flex-col gap-2 rounded-xl border border-zinc-200/60 bg-white p-4 text-xs dark:border-zinc-800 dark:bg-zinc-950">
+        <ol className="flex flex-col gap-2 rounded-xl border glass p-4 text-xs">
           {timeline.map((e, i) => (
             <li key={i} className="flex items-start gap-2 text-zinc-600 dark:text-zinc-400">
-              <span className="font-mono text-[11px] text-zinc-400 shrink-0">
+              <span className="tabular-nums text-[11px] text-zinc-400 shrink-0">
                 {new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
               </span>
               <span>·</span>

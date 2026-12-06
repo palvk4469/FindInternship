@@ -102,7 +102,7 @@ export default function SystemPage() {
         </div>
       </Card>
       <Card title="Recent job checks">
-        <ul className="divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
+        <ul className="divide-y divide-separator text-sm">
           {data.recent_harvests.map((r, i) => (
             <li key={i} className="flex flex-wrap items-center gap-3 py-2">
               <span className="w-28 font-medium">{r.source}</span>

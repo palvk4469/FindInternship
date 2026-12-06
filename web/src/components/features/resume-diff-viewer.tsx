@@ -82,12 +82,12 @@ export function ResumeDiffViewer({
   ].filter(Boolean);
   const tabClass = (active: boolean) =>
     `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-      active ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900" : "text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+      active ? "bg-tint text-white" : "text-zinc-500 hover:bg-fill-strong dark:text-zinc-400"
     }`;
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/80">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4 dark:border-zinc-800">
+    <div className="flex flex-col gap-4 rounded-2xl border glass p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-separator pb-4">
         <div className="flex items-center gap-2">
           <button onClick={() => setTab("resume")} className={tabClass(tab === "resume")}>
             <Layers className="size-3.5" />
@@ -114,7 +114,7 @@ export function ResumeDiffViewer({
         <Alert tone="warning">Your profile changed after this was created. Regenerate it so the resume matches your current facts.</Alert>
       )}
 
-      <div className="flex items-start gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50/70 px-3.5 py-2.5 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950/40 dark:text-zinc-300">
+      <div className="flex items-start gap-2 rounded-xl border border-separator bg-fill px-3.5 py-2.5 text-sm text-zinc-700 dark:text-zinc-300">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
         <span>
           {usedAi
@@ -140,8 +140,8 @@ export function ResumeDiffViewer({
 
       {tab === "resume" && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="flex flex-col gap-3 rounded-xl border border-zinc-200/70 bg-zinc-50/50 p-4 dark:border-zinc-800 dark:bg-zinc-950/40">
-            <h4 className="border-b border-zinc-200/50 pb-2 text-xs font-bold tracking-wider text-zinc-500 uppercase dark:border-zinc-800 dark:text-zinc-400">
+          <div className="flex flex-col gap-3 rounded-xl border border-separator bg-fill p-4">
+            <h4 className="border-b border-separator pb-2 text-xs font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
               Your confirmed facts
             </h4>
             <div className="flex flex-col gap-4 text-sm leading-relaxed">
@@ -154,7 +154,7 @@ export function ResumeDiffViewer({
                 ))}
               </div>
               {facts?.experience.map((exp) => (
-                <div key={exp.id} className="border-t border-zinc-200/40 pt-2.5 dark:border-zinc-800/60">
+                <div key={exp.id} className="border-t border-separator pt-2.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-zinc-900 dark:text-white">{exp.title}, {exp.company}</span>
                     {!usedIds.has(exp.id) && <Badge>Left out</Badge>}
@@ -165,7 +165,7 @@ export function ResumeDiffViewer({
                 </div>
               ))}
               {facts?.projects.map((proj) => (
-                <div key={proj.id} className="border-t border-zinc-200/40 pt-2.5 dark:border-zinc-800/60">
+                <div key={proj.id} className="border-t border-separator pt-2.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-zinc-900 dark:text-white">{proj.name}</span>
                     {!usedIds.has(proj.id) && <Badge>Left out</Badge>}
@@ -192,7 +192,7 @@ export function ResumeDiffViewer({
               )}
               <div className="flex flex-wrap gap-1">
                 {tailored.content.skills.map((s) => (
-                  <span key={s} className="rounded-md border border-indigo-200 bg-white px-2 py-0.5 text-xs font-medium text-indigo-800 dark:border-indigo-800 dark:bg-zinc-900 dark:text-indigo-300">
+                  <span key={s} className="rounded-md border border-indigo-200 glass px-2 py-0.5 text-xs font-medium text-indigo-800 dark:border-indigo-800 dark:text-indigo-300">
                     {s}
                   </span>
                 ))}

@@ -61,8 +61,8 @@ export default function OnboardingPage() {
                 onClick={() => setStep(i)}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-medium transition ${
                   isCurrent
-                    ? "bg-zinc-900 text-white shadow-xs dark:bg-white dark:text-zinc-900"
-                    : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70 dark:bg-zinc-800 dark:text-zinc-400"
+                    ? "bg-tint text-white shadow-xs"
+                    : "bg-fill-strong text-zinc-600 hover:bg-fill-strong dark:text-zinc-400"
                 }`}
               >
                 <span
@@ -104,7 +104,7 @@ export default function OnboardingPage() {
       </div>
 
       {/* Bottom Step Actions */}
-      <div className="flex items-center justify-between border-t border-zinc-100 pt-4 dark:border-zinc-800">
+      <div className="flex items-center justify-between border-t border-separator pt-4">
         <Button
           variant="ghost"
           size="sm"

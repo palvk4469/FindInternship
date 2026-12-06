@@ -23,8 +23,8 @@ const LEVEL: Record<Finding["level"], { label: string; tone: "error" | "warning"
 const BANNER: Record<Result["verdict"], string> = {
   risky: "border-red-300 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200",
   concerns: "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200",
-  none: "border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200",
-  too_short: "border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200",
+  none: "border-separator bg-fill text-zinc-800 dark:text-zinc-200",
+  too_short: "border-separator bg-fill text-zinc-800 dark:text-zinc-200",
 };
 
 export function OfferCheck() {
@@ -71,7 +71,7 @@ export function OfferCheck() {
           {result.findings.length > 0 && (
             <ul className="flex flex-col gap-3">
               {result.findings.map((f) => (
-                <li key={f.id} className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+                <li key={f.id} className="rounded-xl border border-separator p-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={LEVEL[f.level].tone}>{LEVEL[f.level].label}</Badge>
                     <h2 className="font-semibold text-zinc-900 dark:text-white">{f.title}</h2>

@@ -158,10 +158,10 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
           className={`flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-all ${
             dragging
               ? "border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20"
-              : "border-zinc-200/90 bg-zinc-50/50 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900/30 dark:hover:border-zinc-700"
+              : "border-separator bg-fill hover:border-zinc-300 dark:hover:border-zinc-700"
           }`}
         >
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-white shadow-xs dark:bg-zinc-800">
+          <div className="flex size-12 items-center justify-center rounded-2xl glass">
             <UploadCloud className="size-6 text-zinc-600 dark:text-zinc-300" />
           </div>
           <div>
@@ -193,14 +193,14 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
 
         {/* Resumes List */}
         {resumes && resumes.length > 0 && (
-          <ul className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200/80 bg-white dark:divide-zinc-800/80 dark:border-zinc-800 dark:bg-zinc-900/50">
+          <ul className="divide-y divide-zinc-100 rounded-2xl border glass dark:divide-zinc-800/80">
             {resumes.map((r) => (
               <li
                 key={r.id}
-                className="flex flex-wrap items-center justify-between gap-3 p-4 transition-colors hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20"
+                className="flex flex-wrap items-center justify-between gap-3 p-4 transition-colors hover:bg-fill"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-fill-strong text-zinc-600 dark:text-zinc-300">
                     <FileText className="size-4" />
                   </div>
                   <div className="min-w-0">
@@ -225,7 +225,7 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
 
                 <div className="flex items-center gap-1.5">
                   <a
-                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-fill-strong dark:text-zinc-400"
                     href={`/api/resumes/${r.id}/file`}
                     target="_blank"
                     rel="noreferrer"
@@ -238,7 +238,7 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
                     type="button"
                     onClick={() => rename(r)}
                     aria-label="Rename"
-                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-fill-strong dark:text-zinc-400"
                   >
                     <Edit3 className="size-3" />
                     <span>Rename</span>

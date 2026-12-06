@@ -24,7 +24,7 @@ function SignUpNudge() {
       <p className="min-w-0 flex-1 text-sm text-zinc-700 dark:text-zinc-300">
         Get an alert the moment a company you follow posts, and see which internships fit your resume.
       </p>
-      <Link href="/signup" className="rounded-lg bg-zinc-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900">
+      <Link href="/signup" className="rounded-full bg-tint px-3.5 py-2 text-sm font-medium text-white hover:bg-tint-hover pressable">
         Sign up free
       </Link>
     </div>
@@ -67,14 +67,14 @@ export function PublicJobs() {
   return (
     <div className="flex flex-col gap-5">
       {stats && (
-        <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="tabular-nums text-xs text-zinc-500 dark:text-zinc-400">
           {stats.internships.toLocaleString("en-IN")} open internships · {stats.companies.toLocaleString("en-IN")} companies ·{" "}
           {stats.new_today.toLocaleString("en-IN")} new in the last day · {stats.sources} sources
         </p>
       )}
 
       <form
-        className="flex flex-col gap-3 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800"
+        className="flex flex-col gap-3 rounded-2xl border border-separator p-4"
         onSubmit={(e) => {
           e.preventDefault();
           set({ q: query.trim() });
@@ -84,7 +84,7 @@ export function PublicJobs() {
           <Search className="absolute left-3.5 size-4 text-zinc-500" />
           <input
             aria-label="Search internships"
-            className="w-full rounded-xl border border-zinc-200 bg-white py-2.5 pl-10 pr-24 text-sm outline-none focus:border-zinc-900 dark:border-zinc-800 dark:bg-zinc-900"
+            className="w-full rounded-xl border field py-2.5 pl-10 pr-24 text-sm outline-none"
             placeholder="Role, company or skill (e.g. react, data, Bengaluru)…"
             maxLength={100}
             value={query}
@@ -146,7 +146,7 @@ export function PublicJobs() {
           return (
             <li key={job.id} className="flex flex-col gap-3">
               {i === 5 && page === 1 && <SignUpNudge />}
-              <div className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
+              <div className="rounded-2xl border border-separator p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h2 className="font-semibold text-zinc-900 dark:text-white">{job.role}</h2>
@@ -154,7 +154,7 @@ export function PublicJobs() {
                       {[job.company, job.workplace === "remote" ? "Remote" : job.location].filter(Boolean).join(" · ")}
                     </p>
                   </div>
-                  <span className="font-mono text-xs text-zinc-500">{timeAgo(job.posted_at ?? job.first_seen)}</span>
+                  <span className="tabular-nums text-xs text-zinc-500">{timeAgo(job.posted_at ?? job.first_seen)}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
                   <EffortBadge effort={job.effort} />
@@ -188,7 +188,7 @@ export function PublicJobs() {
       {data && pages > 1 && (
         <div className="flex items-center justify-center gap-3">
           <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-          <span className="font-mono text-xs text-zinc-500">Page {page} of {pages}</span>
+          <span className="tabular-nums text-xs text-zinc-500">Page {page} of {pages}</span>
           <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</Button>
         </div>
       )}

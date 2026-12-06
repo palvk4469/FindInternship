@@ -85,7 +85,7 @@ export function AccountPanel() {
         </form>
 
         {/* Data & Sessions */}
-        <div className="flex flex-wrap items-center gap-3 border-t border-zinc-100 pt-6 dark:border-zinc-800">
+        <div className="flex flex-wrap items-center gap-3 border-t border-separator pt-6">
           <Button
             variant="secondary"
             loading={exporting.pending}

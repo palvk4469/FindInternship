@@ -103,7 +103,7 @@ function PrepContent() {
               ) : (
                 <ul className="flex flex-col gap-3">
                   {pack.news.map((n) => (
-                    <li key={n.url} className="rounded-xl border border-zinc-200/70 bg-zinc-50/50 p-3 text-sm dark:border-zinc-800 dark:bg-zinc-900/40">
+                    <li key={n.url} className="rounded-xl border border-separator bg-fill p-3 text-sm">
                       <a
                         href={safeHref(n.url)}
                         target="_blank"
@@ -145,7 +145,7 @@ function PrepContent() {
                   )}
                   {pack.matched.length > 0 && (
                     <div>
-                      <p className="mb-1.5 text-xs font-semibold tracking-wider text-zinc-500 uppercase">You have</p>
+                      <p className="mb-1.5 text-[13px] font-semibold text-zinc-500">You have</p>
                       <div className="flex flex-wrap gap-1.5">
                         {pack.matched.map((s) => (
                           <Badge key={s} tone="success">
@@ -157,7 +157,7 @@ function PrepContent() {
                   )}
                   {pack.missing.length > 0 && (
                     <div>
-                      <p className="mb-1.5 text-xs font-semibold tracking-wider text-zinc-500 uppercase">Not on your profile yet</p>
+                      <p className="mb-1.5 text-[13px] font-semibold text-zinc-500">Not on your profile yet</p>
                       <div className="flex flex-wrap gap-1.5">
                         {pack.missing.map((s) => (
                           <Badge key={s} tone="warning">
@@ -191,7 +191,7 @@ function PrepContent() {
                 {pack.stories.map((s) => (
                   <div
                     key={s.title}
-                    className="flex flex-col gap-3 rounded-xl border border-zinc-200/80 bg-zinc-50/40 p-4 dark:border-zinc-800 dark:bg-zinc-900/40"
+                    className="flex flex-col gap-3 rounded-xl border border-separator bg-fill p-4"
                   >
                     <div>
                       <h3 className="font-semibold text-zinc-900 dark:text-white">{s.title}</h3>
@@ -225,7 +225,7 @@ function PrepContent() {
           {/* Likely Questions + Questions to Ask */}
           <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
             <Card title="Likely questions & how to answer" icon={<MessageSquare className="size-5 text-zinc-500" />}>
-              <ol className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800/80">
+              <ol className="flex flex-col divide-y divide-separator">
                 {pack.questions.map((q, i) => (
                   <li key={i} className="py-3.5 first:pt-0 last:pb-0">
                     <p className="font-semibold text-sm text-zinc-900 dark:text-white">
@@ -240,7 +240,7 @@ function PrepContent() {
             <Card title="Questions to ask them" icon={<HelpCircle className="size-5 text-amber-500" />}>
               <ul className="flex flex-col gap-3 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
                 {pack.ask_them.map((q) => (
-                  <li key={q} className="flex items-start gap-2 rounded-xl border border-zinc-200/70 bg-zinc-50/40 p-3 dark:border-zinc-800 dark:bg-zinc-900/40">
+                  <li key={q} className="flex items-start gap-2 rounded-xl border border-separator bg-fill p-3">
                     <HelpCircle className="mt-0.5 size-4 shrink-0 text-zinc-400" />
                     <span>{q}</span>
                   </li>

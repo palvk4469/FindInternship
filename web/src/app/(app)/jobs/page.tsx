@@ -47,7 +47,7 @@ function JobCard({
   }
 
   return (
-    <li className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs transition-all duration-150 hover:border-zinc-300 dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-zinc-700">
+    <li className="rounded-2xl border glass p-5 glass-interactive">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-semibold text-zinc-900 dark:text-white leading-snug">
@@ -64,7 +64,7 @@ function JobCard({
             {[job.company, job.workplace === "remote" ? "" : job.location].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <span className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
+        <span className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
           {timeAgo(job.posted_at ?? job.first_seen)}
         </span>
       </div>
@@ -90,7 +90,7 @@ function JobCard({
           {job.skills.slice(0, 8).map((s) => (
             <span
               key={s}
-              className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
+              className="rounded-md bg-fill-strong px-2 py-0.5 text-[11px] text-zinc-600 dark:text-zinc-400"
             >
               {s}
             </span>
@@ -98,7 +98,7 @@ function JobCard({
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-zinc-100 pt-3 text-xs dark:border-zinc-800/80">
+      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-separator pt-3 text-xs">
         <a
           href={safeHref(job.url)}
           target="_blank"
@@ -144,7 +144,7 @@ function JobCard({
       </div>
 
       {open && (
-        <div className="mt-3 max-h-96 overflow-y-auto rounded-xl border border-zinc-200/60 bg-zinc-50/70 p-4 text-sm whitespace-pre-line leading-relaxed text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-300">
+        <div className="mt-3 max-h-96 overflow-y-auto rounded-xl border border-separator bg-fill p-4 text-sm whitespace-pre-line leading-relaxed text-zinc-700 dark:text-zinc-300">
           {detail ? detail.description || "No full description provided." : "Loading description…"}
         </div>
       )}
@@ -299,7 +299,7 @@ export default function JobsPage() {
             <Search className="absolute left-3.5 size-4 text-zinc-500 dark:text-zinc-400" />
             <input
               aria-label="Search jobs"
-              className="w-full rounded-xl border border-zinc-200 bg-white py-2.5 pl-10 pr-24 text-sm shadow-xs outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 dark:border-zinc-800 dark:bg-zinc-900/90 dark:focus:border-zinc-400"
+              className="w-full rounded-xl border field py-2.5 pl-10 pr-24 text-sm outline-none"
               placeholder="Search by role, company, or skills (e.g. backend python react)…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -330,7 +330,7 @@ export default function JobsPage() {
             </Select>
           </div>
 
-          <div className="flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800/80">
+          <div className="flex items-center justify-between border-t border-separator pt-3">
             <div className="flex flex-wrap items-center gap-4">
               <Toggle label="Hide unpaid listings" checked={filters.paid_only} onChange={(paid_only) => set({ paid_only })} />
               {canSave && (
@@ -340,7 +340,7 @@ export default function JobsPage() {
               )}
             </div>
             {data && (
-              <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+              <span className="tabular-nums text-xs text-zinc-500 dark:text-zinc-400">
                 {loading ? "Searching…" : `${data.total.toLocaleString("en-IN")} total ${data.total === 1 ? "opening" : "openings"}`}
               </span>
             )}
@@ -353,7 +353,7 @@ export default function JobsPage() {
       {!data && loading ? (
         <div className="flex flex-col gap-3">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex flex-col gap-3 rounded-2xl border border-zinc-200/80 bg-white p-5 dark:border-zinc-800/80 dark:bg-zinc-900/60">
+            <div key={i} className="flex flex-col gap-3 rounded-2xl border glass p-5">
               <div className="flex items-start justify-between">
                 <div className="flex flex-col gap-2 w-1/3">
                   <Skeleton className="h-5 w-full" />
@@ -407,7 +407,7 @@ export default function JobsPage() {
           <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
             Previous
           </Button>
-          <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
+          <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
             Page {page} of {pages}
           </span>
           <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>

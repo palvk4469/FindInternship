@@ -184,7 +184,7 @@ export function EmailSettings({ onVerified }: { onVerified?: () => void }) {
           </div>
         )}
 
-        <div className="sm:col-span-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+        <div className="sm:col-span-2 border-t border-separator pt-3">
           <Button
             type="submit"
             className="w-fit"
@@ -351,7 +351,7 @@ export function AISettings({ onSaved }: { onSaved?: () => void }) {
           </div>
         )}
 
-        <div className="sm:col-span-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+        <div className="sm:col-span-2 border-t border-separator pt-3">
           <Button
             type="submit"
             className="w-fit"
@@ -409,7 +409,7 @@ export function NotificationSettings() {
           onChange={(alerts_enabled) => update({ alerts_enabled })}
         />
         {s.alerts_enabled && (
-          <div className="flex flex-col gap-4 border-l-2 border-zinc-100 pl-4 dark:border-zinc-800">
+          <div className="flex flex-col gap-4 border-l-2 border-separator pl-4">
             <Toggle
               label="By email"
               hint="Sent to your account email."
@@ -450,7 +450,7 @@ export function NotificationSettings() {
                 </div>
 
                 {s.telegram_connected && (
-                  <div className="flex flex-col gap-3 rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40">
+                  <div className="flex flex-col gap-3 rounded-xl border border-separator bg-fill p-3.5">
                     <Toggle
                       label="Daily top picks on Telegram"
                       hint="Sends your 3 strongest new matches each day with one-tap buttons to draft an email, save, or skip."
@@ -513,7 +513,7 @@ export function SavedAnswers() {
       {rows.length === 0 ? (
         <p className="text-xs text-zinc-400 italic">No saved answers yet. They appear as you complete application forms.</p>
       ) : (
-        <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200/80 bg-zinc-50/30 text-xs dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/30">
+        <ul className="divide-y divide-separator rounded-xl border border-separator bg-fill text-xs">
           {rows.map((r) => (
             <li key={r.id} className="flex items-start justify-between gap-3 p-3">
               <div className="flex-1 min-w-0">
@@ -572,7 +572,7 @@ export function ExtensionTokens() {
           <Alert tone="success">
             <p className="font-semibold">Copy your extension token now (it will not be shown again):</p>
             <div className="mt-2 flex items-center gap-2">
-              <code className="flex-1 overflow-x-auto rounded-lg border border-emerald-500/30 bg-white p-2 font-mono text-[11px] dark:bg-zinc-900">
+              <code className="flex-1 overflow-x-auto rounded-lg border border-emerald-500/30 glass p-2 font-mono text-[11px]">
                 {fresh}
               </code>
               <Button
@@ -611,7 +611,7 @@ export function ExtensionTokens() {
         </div>
 
         {tokens.length > 0 && (
-          <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200/80 bg-zinc-50/30 text-xs dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/30">
+          <ul className="divide-y divide-separator rounded-xl border border-separator bg-fill text-xs">
             {tokens.map((t) => (
               <li key={t.id} className="flex items-center justify-between gap-3 p-3">
                 <code className="font-mono text-zinc-700 dark:text-zinc-300">{t.prefix}…</code>

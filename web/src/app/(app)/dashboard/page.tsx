@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
   BarChart3,
   Bell,
   CheckCircle2,
-  FileCheck2,
+  Mail,
   Flame,
   MessageSquareReply,
   Send,
@@ -134,85 +134,43 @@ export default function DashboardPage() {
       )}
 
       {/* Metrics Row */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Metric 1 */}
-        <div className="flex flex-col rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/60">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Strong matches</span>
-            <div className="flex size-8 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-              <Sparkles className="size-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-bold text-zinc-900 dark:text-white">
-              {matchCount ?? "—"}
-            </span>
-            <span className="text-xs text-zinc-500 dark:text-zinc-400">to review</span>
-          </div>
-          <Link href="/matches" className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400">
-            View matches <ArrowRight className="size-3" />
-          </Link>
-        </div>
-
-        {/* Metric 2 */}
-        <div className="flex flex-col rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/60">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Needs You</span>
-            <div className="flex size-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
-              <AlertCircle className="size-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-bold text-zinc-900 dark:text-white">
-              {appCounts?.needs_action ?? "—"}
-            </span>
-            <span className="text-xs text-zinc-500 dark:text-zinc-400">waiting for you</span>
-          </div>
-          <Link href="/applications" className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-amber-600 hover:underline dark:text-amber-400">
-            Open <ArrowRight className="size-3" />
-          </Link>
-        </div>
-
-        {/* Metric 3 */}
-        <div className="flex flex-col rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/60">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Applied</span>
-            <div className="flex size-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <Send className="size-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-bold text-zinc-900 dark:text-white">
-              {appCounts?.sent ?? "—"}
-            </span>
-            <span className="text-xs text-zinc-500 dark:text-zinc-400">so far</span>
-          </div>
-          <Link href="/applications" className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-emerald-600 hover:underline dark:text-emerald-400">
-            See history <ArrowRight className="size-3" />
-          </Link>
-        </div>
-
-        {/* Metric 4 */}
-        <div className="flex flex-col rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/60">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Your facts</span>
-            <div className="flex size-8 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
-              <FileCheck2 className="size-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-zinc-900 dark:text-white">
-              {user.onboarding.facts_confirmed ? "Confirmed" : "Not yet"}
-            </span>
-          </div>
-          <Link href="/profile" className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline dark:text-blue-400">
-            Review facts <ArrowRight className="size-3" />
-          </Link>
-        </div>
+      <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <Stat
+          href="/matches"
+          label="Top matches"
+          value={matchCount}
+          unit="to review"
+          icon={<Sparkles className="size-4" />}
+          tone="text-violet-600 dark:text-violet-400 bg-violet-500/12"
+        />
+        <Stat
+          href="/applications"
+          label="Needs you"
+          value={appCounts?.needs_action ?? null}
+          unit="waiting"
+          icon={<AlertCircle className="size-4" />}
+          tone="text-amber-600 dark:text-amber-400 bg-amber-500/12"
+        />
+        <Stat
+          href="/applications"
+          label="Applied"
+          value={appCounts?.sent ?? null}
+          unit="so far"
+          icon={<Send className="size-4" />}
+          tone="text-emerald-600 dark:text-emerald-400 bg-emerald-500/12"
+        />
+        <Stat
+          href="/outreach"
+          label="Cold emails"
+          value={outreachStats ? outreachStats.drafts : null}
+          unit={outreachStats && outreachStats.replied.length > 0 ? `drafts · ${outreachStats.replied.length} replied` : "drafts"}
+          icon={<Mail className="size-4" />}
+          tone="text-blue-600 dark:text-blue-400 bg-blue-500/12"
+        />
       </div>
 
       {/* Outreach & Replies Pulse */}
-      {outreachStats && (outreachStats.drafts > 0 || outreachStats.followups > 0 || outreachStats.replied.length > 0) && (
+      {outreachStats && (outreachStats.followups > 0 || outreachStats.replied.length > 0) && (
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
           <div className="flex items-start gap-3">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
@@ -247,18 +205,18 @@ export default function DashboardPage() {
         title="Getting started"
         description="Set these up once. You approve every application unless you turn on auto mode."
         actions={
-          <span className="text-xs font-semibold font-mono text-zinc-500 dark:text-zinc-400">
+          <span className="text-xs font-semibold tabular-nums text-zinc-500 dark:text-zinc-400">
             {done} of {CHECKLIST.length} done
           </span>
         }
       >
-        <div className="mb-6 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+        <div className="mb-6 h-2 overflow-hidden rounded-full bg-fill-strong">
           <div
             className="h-full rounded-full bg-emerald-500 transition-all duration-300"
             style={{ width: `${(done / CHECKLIST.length) * 100}%` }}
           />
         </div>
-        <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800/80">
+        <ul className="flex flex-col divide-y divide-separator">
           {CHECKLIST.map((item) => {
             const complete = user.onboarding[item.key];
             return (
@@ -267,7 +225,7 @@ export default function DashboardPage() {
                   className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition ${
                     complete
                       ? "bg-emerald-500 text-white"
-                      : "border border-zinc-300 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400"
+                      : "border border-separator text-zinc-500 dark:text-zinc-400"
                   }`}
                 >
                   {complete ? <CheckCircle2 className="size-4" /> : ""}
@@ -285,8 +243,8 @@ export default function DashboardPage() {
                   href={item.href}
                   className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
                     complete
-                      ? "border-zinc-200 text-zinc-600 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800"
-                      : "border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-800 dark:border-white dark:bg-white dark:text-zinc-900"
+                      ? "border-separator text-zinc-600 hover:bg-fill dark:text-zinc-400"
+                      : "border-transparent bg-tint text-white hover:bg-tint-hover "
                   }`}
                 >
                   {complete ? "Edit" : "Start"}
@@ -297,5 +255,40 @@ export default function DashboardPage() {
         </ul>
       </Card>
     </div>
+  );
+}
+
+function Stat({
+  href,
+  label,
+  value,
+  unit,
+  icon,
+  tone,
+}: {
+  href: string;
+  label: string;
+  value: number | null;
+  unit: string;
+  icon: ReactNode;
+  tone: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group flex flex-col gap-3 rounded-3xl border glass glass-interactive p-4 sm:p-5"
+    >
+      <div className="flex items-center gap-2">
+        <span className={`flex size-7 items-center justify-center rounded-full ${tone}`}>{icon}</span>
+        <span className="text-[13px] font-semibold text-label-2">{label}</span>
+        <ArrowRight className="ml-auto size-3.5 text-label-3 transition-transform duration-300 ease-spring group-hover:translate-x-0.5" />
+      </div>
+      <div className="flex items-baseline gap-1.5">
+        <span className="text-[34px] leading-none font-bold tracking-tight tabular-nums text-label">
+          {value === null ? "–" : value.toLocaleString("en-IN")}
+        </span>
+        <span className="truncate text-[13px] text-label-2">{unit}</span>
+      </div>
+    </Link>
   );
 }

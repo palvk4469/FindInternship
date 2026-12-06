@@ -78,7 +78,7 @@ export function CompanyContacts({
   if (!data) return <Skeleton className="h-16" />;
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-zinc-50 p-4 text-sm dark:bg-zinc-900/50">
+    <div className="flex flex-col gap-3 rounded-xl bg-fill p-4 text-sm">
       {data.contacts.length === 0 ? (
         <p className="text-zinc-500">
           {company} hasn&apos;t published a hiring email that FindIntern has seen. Check their careers page, or find the

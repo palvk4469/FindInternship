@@ -125,7 +125,7 @@ export function ProfileForm({ onSaved }: { onSaved?: () => void }) {
           placeholder="Indian citizen (authorized to work full-time)"
           hint="Used for work authorization questions on application forms. Leave blank if unsure."
         />
-        <div className="flex items-center gap-3 sm:col-span-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+        <div className="flex items-center gap-3 sm:col-span-2 border-t border-separator pt-4">
           <Button type="submit" loading={save.pending} icon={<Save className="size-4" />}>
             Save details
           </Button>

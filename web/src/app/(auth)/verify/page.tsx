@@ -57,7 +57,7 @@ export default function VerifyPage() {
         <p className="mt-1 text-xs text-zinc-500 leading-relaxed">
           {email && !askEmail ? (
             <>
-              We sent a 6-digit code to <strong className="text-zinc-900 dark:text-white font-mono">{email}</strong>.
+              We sent a 6-digit code to <strong className="text-zinc-900 dark:text-white">{email}</strong>.
             </>
           ) : (
             "Enter the 6-digit code we emailed you."
