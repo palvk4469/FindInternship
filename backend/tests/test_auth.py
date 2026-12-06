@@ -170,3 +170,24 @@ async def test_cross_origin_writes_blocked(client: AsyncClient) -> None:
         headers={"Origin": "https://evil.example"},
     )
     assert resp.status_code == 403
+
+
+async def test_login_upgrades_an_old_password_hash(
+    client: AsyncClient, outbox: MemoryTransport
+) -> None:
+    from argon2 import PasswordHasher
+
+    from app.models import User
+    from app.security import password_needs_rehash
+
+    await signup_verified(client, outbox)
+    await client.post("/api/auth/logout")
+    old = PasswordHasher().hash(PASSWORD)  # the library's 64 MiB default, used before
+    async with SessionLocal() as s:
+        await s.execute(update(User).values(password_hash=old))
+        await s.commit()
+    resp = await client.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD})
+    assert resp.status_code == 200
+    async with SessionLocal() as s:
+        stored = (await s.execute(User.__table__.select())).first().password_hash
+    assert stored != old and not password_needs_rehash(stored)
