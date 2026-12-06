@@ -68,7 +68,10 @@ def test_people_search_links_only() -> None:
     links = people_search("Razorpay", "Backend Intern")
     assert all(link["url"].startswith("https://www.linkedin.com/search/results/people/?")
                for link in links)  # fmt: skip
-    assert "Razorpay+Backend" in links[0]["url"]
+    assert (
+        "Razorpay+Backend" in links[0]["url"]
+        and links[0]["label"] == "People in Backend at Razorpay"
+    )
     assert people_search("", "x") == []
 
 
@@ -134,6 +137,7 @@ async def test_referral_flow(user_client: AsyncClient) -> None:
     drafted = resp.json()
     assert drafted["note"].startswith("Hi Priya,") and len(drafted["note"]) <= NOTE_MAX
     assert drafted["message"].startswith("Hi Priya,") and "Asha Verma" in drafted["message"]
+    assert "Backend Engineering Intern role" in drafted["message"]  # one role, not "Interns role"
 
     resp = await client.patch(f"/api/referrals/{lead['id']}",
                               json={"status": "asked", "notes": "Sent on LinkedIn"})  # fmt: skip
@@ -156,7 +160,8 @@ async def test_lead_from_job_and_auto_link(user_client: AsyncClient) -> None:
     client = user_client
     job = make_job(company="Razorpay", role="Backend Engineering Intern",
                    apply_url="https://jobs.lever.co/razorpay/abc-123")  # fmt: skip
-    await add_jobs(job)
+    manager = make_job(company="Razorpay", role="Engineering Manager")
+    await add_jobs(job, manager)
     resp = await client.post("/api/referrals", json={"job_id": str(job.id)})
     assert resp.status_code == 201
     assert resp.json()["company"] == "Razorpay" and resp.json()["job_role"] == job.role
@@ -166,5 +171,13 @@ async def test_lead_from_job_and_auto_link(user_client: AsyncClient) -> None:
     # A pasted post with the same apply link is linked to the tracked job.
     lead = (await client.post("/api/referrals", json={"post_text": LINKEDIN_COPY})).json()
     assert lead["job_id"] == str(job.id)
+
+    # Linked by role, not apply link: the intern role, never the manager one.
+    by_role = (await client.post("/api/referrals", json={
+        "company": "Razorpay", "role": "Backend Engineering Interns"})).json()  # fmt: skip
+    assert by_role["job_id"] == str(job.id)
+    other = (await client.post("/api/referrals", json={
+        "company": "Razorpay", "role": "Data Science Intern"})).json()  # fmt: skip
+    assert other["job_id"] is None
 
     assert (await client.post("/api/referrals", json={"post_text": "DM me!"})).status_code == 400

@@ -20,6 +20,7 @@ from app.services.outreach import _facts
 from app.services.outreach import draft as drafting
 from app.sources.normalize import normalize_company, normalize_role
 
+_STUDENT = re.compile(r"\b(intern(ship)?s?|trainee|apprentice|graduate|fresher)\b", re.I)
 _URL = re.compile(r"https?://[^\s<>()\"'\]]+", re.I)
 _LINKEDIN_POST = re.compile(r"linkedin\.com/(posts/|feed/update/)", re.I)
 _LINKEDIN = re.compile(r"(^|\.)linkedin\.com$|(^|\.)lnkd\.in$", re.I)
@@ -209,11 +210,19 @@ async def link_job(session: AsyncSession, lead: ReferralLead) -> Job | None:
     )  # fmt: skip
     if not jobs:
         return None
-    want = set(normalize_role(lead.role).split())
+    want = set(normalize_role(lead.role).split()) - {"intern", "interns"}
     if not want:
         return jobs[0] if len(jobs) == 1 else None
-    best = max(jobs, key=lambda j: len(want & set(j.role_norm.split())))
-    return best if want & set(best.role_norm.split()) else None
+    student = bool(_STUDENT.search(lead.role))
+
+    def fit(job: Job) -> int:
+        if bool(_STUDENT.search(job.role)) != student:  # an intern post isn't about a manager role
+            return 0
+        return len(want & set(job.role_norm.split()))
+
+    best = max(jobs, key=fit)
+    # One shared word ("engineering") isn't enough when the role names more.
+    return best if fit(best) >= min(2, len(want)) else None
 
 
 def people_search(company: str, role: str) -> list[dict[str, str]]:
@@ -223,7 +232,7 @@ def people_search(company: str, role: str) -> list[dict[str, str]]:
     base = "https://www.linkedin.com/search/results/people/?"
     area = re.sub(r"\bintern(ship)?s?\b", "", role, flags=re.I).strip() or "engineer"
     return [
-        {"label": f"{area.title()}s at {company}",
+        {"label": f"People in {area} at {company}",
          "url": base + urlencode({"keywords": f"{company} {area}"})},
         {"label": f"Recruiters at {company}",
          "url": base + urlencode({"keywords": f"{company} recruiter"})},

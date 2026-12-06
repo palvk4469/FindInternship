@@ -297,6 +297,16 @@ class ReferralDraft:
     method: str = "template"
 
 
+_PLURAL_ROLE = re.compile(
+    r"\b(intern|engineer|developer|analyst|scientist|designer|associate|trainee|manager)s$", re.I
+)
+
+
+def _singular(role: str) -> str:
+    """ "Backend Engineering Interns" -> "Backend Engineering Intern", for "the … role"."""
+    return _PLURAL_ROLE.sub(r"\1", role.strip())
+
+
 def _first(name: str) -> str:
     return name.split()[0] if name.strip() else ""
 
