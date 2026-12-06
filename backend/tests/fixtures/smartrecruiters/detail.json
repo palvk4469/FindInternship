@@ -1,0 +1,66 @@
+{
+ "id": "744000000000001",
+ "name": "Software Engineering Intern",
+ "uuid": "00000000-0000-0000-0000-000000000001",
+ "refNumber": "REF-0001",
+ "company": {
+  "identifier": "ExampleCorp",
+  "name": "Example Corp"
+ },
+ "releasedDate": "2026-12-01T09:00:00.000Z",
+ "location": {
+  "city": "Bengaluru",
+  "country": "in",
+  "remote": false,
+  "hybrid": false,
+  "fullLocation": "Bengaluru, Karnataka, India"
+ },
+ "industry": {
+  "id": "it_and_services",
+  "label": "Information Technology And Services"
+ },
+ "department": {},
+ "function": {
+  "id": "engineering",
+  "label": "Engineering"
+ },
+ "typeOfEmployment": {
+  "id": "intern",
+  "label": "Intern"
+ },
+ "experienceLevel": {
+  "id": "internship",
+  "label": "Internship"
+ },
+ "customField": [],
+ "visibility": "PUBLIC",
+ "ref": "https://api.smartrecruiters.com/v1/companies/ExampleCorp/postings/744000000000001",
+ "language": {
+  "code": "en",
+  "label": "English",
+  "labelNative": "English (US)"
+ },
+ "postingUrl": "https://jobs.smartrecruiters.com/ExampleCorp/744000000000001-software-engineering-intern",
+ "applyUrl": "https://jobs.smartrecruiters.com/ExampleCorp/744000000000001-software-engineering-intern?oga=true",
+ "jobAd": {
+  "sections": {
+   "companyDescription": {
+    "title": "Company Description",
+    "text": "<p>Example Corp builds tools.</p>"
+   },
+   "jobDescription": {
+    "title": "Job Description",
+    "text": "<p>Build REST APIs in <b>Python</b> and help with our React dashboard.</p><ul><li>Stipend: \u20b940,000 per month</li><li>6 months</li></ul>"
+   },
+   "qualifications": {
+    "title": "Qualifications",
+    "text": "<p>B.Tech students graduating in 2027.</p>"
+   },
+   "additionalInformation": {
+    "title": "Additional Information",
+    "text": "<p>Hybrid, two days a week in the office.</p>"
+   }
+  }
+ },
+ "active": true
+}

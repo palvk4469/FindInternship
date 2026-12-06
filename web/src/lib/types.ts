@@ -218,12 +218,23 @@ export type Source = {
 
 export type CompanyBoard = {
   id: string;
-  provider: "greenhouse" | "lever" | "ashby";
+  provider: "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "recruitee";
   token: string;
   company: string;
   enabled: boolean;
   job_count: number;
   last_error: string;
+};
+
+/** A company students asked FindIntern to track (admins only). */
+export type Suggestion = {
+  id: string;
+  company: string;
+  url: string;
+  status: "new" | "added" | "dismissed";
+  votes: number;
+  tracked: boolean;
+  created_at: string;
 };
 
 export type MatchReasons = {

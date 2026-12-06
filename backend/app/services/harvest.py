@@ -215,8 +215,8 @@ async def run_source(
         for b in boards:
             if b.token in ctx.board_errors:
                 b.last_error = ctx.board_errors[b.token]
-            elif b.token in ctx.completed_boards:
-                b.last_error, b.job_count = "", ctx.board_counts.get(b.token, 0)
+            elif b.token in ctx.board_counts:  # read, even if only partly (very large boards)
+                b.last_error, b.job_count = "", ctx.board_counts[b.token]
 
     stats, touched, seen = await _store(session, source, raws, now)
     run.found, run.new, run.updated = stats.found, stats.new, stats.updated

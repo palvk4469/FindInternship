@@ -14,7 +14,12 @@ from tests.matching_helpers import FACTS, make_job
 
 # Shared, non-personal resources (anyone signed in may read them).
 PUBLIC = {"/api/jobs/{job_id}", "/api/paths/{path_id}"}
-ADMIN_ONLY = {"/api/boards/{board_id}", "/api/sources/{name}", "/api/sources/{name}/run"}
+ADMIN_ONLY = {
+    "/api/boards/{board_id}",
+    "/api/sources/{name}",
+    "/api/sources/{name}/run",
+    "/api/suggestions/{suggestion_id}",
+}
 
 
 async def test_no_cross_user_access(client: AsyncClient, outbox: MemoryTransport) -> None:
@@ -47,7 +52,7 @@ async def test_no_cross_user_access(client: AsyncClient, outbox: MemoryTransport
     ids = {"resume_id": resume["id"], "match_id": str(match.id), "app_id": str(app_a.id),
            "answer_id": str(answer.id), "token_id": token["id"], "job_id": str(job.id),
            "board_id": "00000000-0000-0000-0000-000000000000", "name": "lever",
-           "watch_id": watch["id"]}  # fmt: skip
+           "watch_id": watch["id"], "suggestion_id": "00000000-0000-0000-0000-000000000000"}  # fmt: skip
 
     # Student B (not an admin) tries every route with A's ids.
     await client.post("/api/auth/logout")

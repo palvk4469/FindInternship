@@ -2,11 +2,52 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Bell, Building2, Search, Trash2 } from "lucide-react";
+import { Bell, Building2, Lightbulb, Search, Trash2 } from "lucide-react";
 
-import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@/components/ui";
+import { Alert, Badge, Button, Card, EmptyState, Input, Skeleton, useAction } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
-import type { Settings, Watch } from "@/lib/types";
+import type { Message, Settings, Watch } from "@/lib/types";
+
+function SuggestCompany() {
+  const [company, setCompany] = useState("");
+  const [url, setUrl] = useState("");
+  const send = useAction();
+
+  return (
+    <Card
+      title="Missing a company?"
+      description="Tell us which company you'd like FindIntern to watch. If it has a public job board, it can be added for everyone."
+      icon={<Lightbulb className="size-5 text-zinc-500" />}
+    >
+      <form
+        className="flex flex-wrap items-end gap-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const done = await send.run(
+            () => api<Message>("/suggestions", { json: { company: company.trim(), url: url.trim() } }),
+            (r) => r.message,
+          );
+          if (done) {
+            setCompany("");
+            setUrl("");
+          }
+        }}
+      >
+        <div className="min-w-48 flex-1">
+          <Input label="Company" required maxLength={200} value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Zepto" />
+        </div>
+        <div className="min-w-48 flex-1">
+          <Input label="Careers page (optional)" type="url" maxLength={500} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
+        </div>
+        <Button type="submit" variant="secondary" loading={send.pending}>
+          Suggest
+        </Button>
+        {send.error && <p className="w-full text-xs text-red-500">{send.error}</p>}
+        {send.success && <p className="w-full text-xs text-emerald-600">{send.success}</p>}
+      </form>
+    </Card>
+  );
+}
 
 function jobsLink(w: Watch): string {
   const params = new URLSearchParams();
@@ -101,6 +142,8 @@ export default function FollowingPage() {
           </ul>
         </Card>
       )}
+
+      <SuggestCompany />
     </div>
   );
 }

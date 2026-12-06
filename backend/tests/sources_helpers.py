@@ -50,6 +50,16 @@ def default_routes(overrides: dict[str, Any] | None = None) -> Route:
             return httpx.Response(200, json=json.loads(fixture("lever/postings.json")))
         if "api.ashbyhq.com" in url:
             return httpx.Response(200, json=json.loads(fixture("ashby/board.json")))
+        if "api.smartrecruiters.com" in url:
+            if "/postings?" in url:
+                return httpx.Response(
+                    200, json=json.loads(fixture("smartrecruiters/postings.json"))
+                )
+            if url.endswith("/postings/744000000000001"):
+                return httpx.Response(200, json=json.loads(fixture("smartrecruiters/detail.json")))
+            return httpx.Response(404, text="")
+        if ".recruitee.com/api/offers" in url:
+            return httpx.Response(200, json=json.loads(fixture("recruitee/offers.json")))
         if url.rstrip("/").endswith("carrerlift.in/jobs"):
             return httpx.Response(200, text=fixture("careerlift/jobs.html"))
         if "carrerlift.in/jobs/acadza-ai-intern-remote-ad7306a3" in url:

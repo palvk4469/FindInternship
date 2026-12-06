@@ -8,7 +8,7 @@ FindIntern helps students apply faster. It must never make them look bad in fron
 4. **Logged-in actions use the student's own session**, from their own browser window on their own machine. We never ask for or store portal passwords; only session cookies the student creates by logging in themselves, encrypted at rest.
 5. **Be polite.** Per-host rate limits, random delays between submissions (75–180 s by default) and daily caps (20/day by default).
 6. **Never twice.** One application per job per student, across all platforms and channels (email and form).
-7. **Prefer official channels.** Public APIs (Greenhouse, Lever, Ashby, …) come before public listing pages, which come before anything behind a login.
+7. **Prefer official channels.** Public APIs (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, …) come before public listing pages, which come before anything behind a login.
 8. **Respect terms of service.** Sources declare whether a platform allows automated applying. If it doesn't, FindIntern only lists and prepares; the student submits.
 
 ## How sending works
@@ -25,6 +25,9 @@ FindIntern helps students apply faster. It must never make them look bad in fron
 | Source | Access | What FindIntern does |
 | --- | --- | --- |
 | Greenhouse, Lever, Ashby | Official public board APIs | Lists jobs; prepares applications |
+| SmartRecruiters (checked 2026-12-06) | Official public Posting API, made for showing jobs on other sites | Lists internships and entry-level roles; reads a description only for new postings |
+| Recruitee (checked 2026-12-06) | Public Careers Site API that companies' own career pages use | Lists jobs; the recruiting mailbox address in the response is not stored |
 | Careerlift | Public pages; robots.txt allows all but `/global/` | Lists jobs; reads job pages only for new listings |
 | Internshala | Public category pages; robots.txt disallows detail, search and query URLs, which FindIntern never fetches | Lists jobs; the student applies with their own account |
 | Remotive | Not included: its API terms forbid showing its jobs behind a sign-up | none |
+| Workday | Not included: its careers API isn't documented for reuse, and on 2026-12-06 it began answering FindIntern's honest User-Agent with an error page after a few requests. A refusal is a stop, not something to work around | none |

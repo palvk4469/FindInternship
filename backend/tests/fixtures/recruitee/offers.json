@@ -1,0 +1,52 @@
+{
+ "offers": [
+  {
+   "id": 2850001,
+   "slug": "frontend-intern",
+   "title": "Frontend Intern",
+   "status": "published",
+   "city": "Remote",
+   "country": "India",
+   "country_code": "IN",
+   "location": "Remote, India",
+   "remote": true,
+   "hybrid": false,
+   "on_site": false,
+   "employment_type_code": "internship",
+   "careers_url": "https://careers.example.org/o/frontend-intern",
+   "careers_apply_url": "https://careers.example.org/o/frontend-intern/c/new",
+   "published_at": "2026-12-02 10:00:00 UTC",
+   "close_at": null,
+   "company_name": "Example Org",
+   "description": "<p>Work on our <strong>React</strong> app.</p>",
+   "requirements": "<p>JavaScript, CSS.</p>",
+   "department": "Engineering",
+   "experience_code": "student_college",
+   "mailbox_email": "job.x1@example.recruitee.com"
+  },
+  {
+   "id": 2850002,
+   "slug": "account-executive",
+   "title": "Account Executive",
+   "status": "published",
+   "city": "Amsterdam",
+   "country": "Netherlands",
+   "country_code": "NL",
+   "location": "Amsterdam, Netherlands",
+   "remote": false,
+   "hybrid": true,
+   "on_site": false,
+   "employment_type_code": "fulltime_permanent",
+   "careers_url": "https://careers.example.org/o/account-executive",
+   "careers_apply_url": "https://careers.example.org/o/account-executive/c/new",
+   "published_at": "2026-11-20 08:30:00 UTC",
+   "close_at": "2026-12-31 23:59:00 UTC",
+   "company_name": "Example Org",
+   "description": "<p>Sell things.</p>",
+   "requirements": "",
+   "department": "Sales",
+   "experience_code": "mid_level",
+   "mailbox_email": "job.x2@example.recruitee.com"
+  }
+ ]
+}
