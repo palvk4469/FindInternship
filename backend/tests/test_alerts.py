@@ -297,7 +297,7 @@ async def test_new_jobs_trigger_matching_now(monkeypatch: pytest.MonkeyPatch) ->
         return 0
 
     monkeypatch.setattr(worker, "_harvest", fake_harvest)
-    monkeypatch.setattr(worker, "match_all", fake_match_all)
+    monkeypatch.setattr(worker, "_match_everyone", fake_match_all)
     assert (await worker.harvest_source({}, "greenhouse")).startswith("greenhouse: ok")
     assert calls == []
     await worker.harvest_source({}, "lever")
