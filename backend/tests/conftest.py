@@ -70,11 +70,12 @@ def enqueued(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple[object, .
     import app.api.matches
     import app.api.profile
     import app.api.sources
+    import app.api.suggestions
     import app.services.applying.auto
 
     for module in (
         app.api.sources, app.api.matches, app.api.profile, app.api.applications,
-        app.services.applying.auto,
+        app.api.suggestions, app.services.applying.auto,
     ):  # fmt: skip
         monkeypatch.setattr(module, "enqueue", fake_enqueue)
     return calls

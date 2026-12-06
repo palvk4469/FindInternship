@@ -13,7 +13,7 @@ from app.api.admin import HEARTBEAT_KEY
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import HarvestRun, Preferences, SourceState, User, UserSettings
-from app.services import copilot, replies, telegram
+from app.services import copilot, discovery, replies, telegram
 from app.services.alerts import send_alerts
 from app.services.applying.auto import auto_apply
 from app.services.applying.digest import send_due_digests
@@ -112,6 +112,19 @@ async def mail_sync(ctx: dict[str, Any]) -> int:
         return await replies.sync_all(session, datetime.now(UTC))
 
 
+async def check_suggestion(ctx: dict[str, Any], suggestion_id: str) -> str:
+    """Look for the public job board of a company a student suggested."""
+    async with SessionLocal() as session:
+        await discovery.check_suggestion(session, uuid.UUID(suggestion_id))
+    return "checked"
+
+
+async def mine_boards(ctx: dict[str, Any]) -> int:
+    """Daily: queue company boards that stored listings link to but nobody tracks yet."""
+    async with SessionLocal() as session:
+        return await discovery.mine_boards(session)
+
+
 async def daily_picks(ctx: dict[str, Any]) -> int:
     """Hourly: Telegram picks for students whose chosen hour has come."""
     async with SessionLocal() as session:
@@ -188,7 +201,7 @@ class WorkerSettings:
     functions = [
         harvest_source, harvest_due, match_user, match_all, dispatch, digests,
         analyze_application, cleanup, telegram_poll, program_reminders, signals_due,
-        outreach_followups, mail_sync, daily_picks,
+        outreach_followups, mail_sync, daily_picks, check_suggestion, mine_boards,
     ]  # fmt: skip
     cron_jobs = [
         cron(harvest_due, minute=7, run_at_startup=True),
@@ -202,6 +215,7 @@ class WorkerSettings:
         cron(mail_sync, minute=set(range(3, 60, 10))),
         cron(daily_picks, minute=5),
         cron(cleanup, hour=3, minute=40),
+        cron(mine_boards, hour=4, minute=17),
     ]
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     job_timeout = 1800

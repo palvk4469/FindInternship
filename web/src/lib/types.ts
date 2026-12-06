@@ -312,6 +312,15 @@ export type Suggestion = {
   status: "new" | "added" | "dismissed";
   votes: number;
   tracked: boolean;
+  /** "discovered": FindIntern found the board itself, in a listing's links. */
+  origin: "student" | "discovered";
+  provider: string;
+  token: string;
+  job_count: number;
+  india_count: number;
+  student_count: number;
+  checked_at: string | null;
+  check_error: string;
   created_at: string;
 };
 

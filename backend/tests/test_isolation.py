@@ -31,6 +31,7 @@ ADMIN_ONLY = {
     "/api/sources/{name}",
     "/api/sources/{name}/run",
     "/api/suggestions/{suggestion_id}",
+    "/api/suggestions/{suggestion_id}/check",
     "/api/reviews/{review_id}",
 }
 
