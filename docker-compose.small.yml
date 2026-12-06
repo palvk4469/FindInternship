@@ -2,11 +2,14 @@
 # docker-compose.yml and docker-compose.prod.yml. Self-hosting on a normal computer doesn't need it.
 services:
   api:
+    environment:
+      MALLOC_ARENA_MAX: "2" # fewer glibc arenas: much less memory for threaded Python
     deploy: { resources: { limits: { memory: 256m } } }
     memswap_limit: 768m
   worker:
     environment:
       WORKER_MAX_JOBS: "3" # heavy jobs (harvests, browsers) still run one at a time
+      MALLOC_ARENA_MAX: "2"
     deploy: { resources: { limits: { memory: 512m } } }
     memswap_limit: 1536m
   web:

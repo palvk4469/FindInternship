@@ -20,6 +20,7 @@ __all__ = [
     "for_user",
     "get_llm",
     "get_matching_llm",
+    "llm_available",
     "shared_ai_status",
     "strict_json_schema",
 ]
@@ -93,10 +94,30 @@ async def shared_ai_status(
     """Return `(limit, used, exhausted, using_own_key)`; limit 0 means not metered."""
     own = _using_own_key(user_settings)
     limit = get_settings().shared_ai_daily_limit
-    if limit <= 0 or not isinstance(get_llm(user_settings), _SharedKey):
+    if limit <= 0 or _resolve(user_settings) != "shared":
         return 0, 0, False, own
     used = await used_today(user_id)
     return limit, min(used, limit), used >= limit, False
+
+
+def _resolve(user_settings: UserSettings | None) -> str:
+    """What get_llm would return, without building API clients (about 36 ms of CPU each):
+    "own" (the student's key or Ollama), "shared" (the server's key) or "" (none)."""
+    s = get_settings()
+    chosen = user_settings.llm_provider if user_settings else ""
+    provider = chosen or s.llm_provider
+    if provider == "ollama":
+        return "own"
+    if provider not in ("gemini", "openai", "anthropic", "groq", "openrouter"):
+        return ""
+    if user_settings and decrypt_secret(user_settings.llm_api_key_enc):
+        return "own"
+    return "shared" if _server_key(provider) else ""
+
+
+def llm_available(user_settings: UserSettings | None) -> bool:
+    """Cheap check for pages that only need to know whether AI is set up."""
+    return _resolve(user_settings) != ""
 
 
 def get_llm(

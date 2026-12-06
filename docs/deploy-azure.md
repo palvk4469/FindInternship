@@ -54,6 +54,31 @@ exit
 
 Log in again afterwards so the Docker permission takes effect.
 
+**Make swapping fast (recommended).** The disk swap file is slow: under load the server can spend most of its time waiting on it. Compressed swap in memory (zram) is much faster, and the swap file stays as overflow. Also tell the kernel to drop file cache before it swaps out the app, and stop services a cloud server doesn't need:
+
+```bash
+sudo tee /usr/local/sbin/zram-swap.sh >/dev/null <<'EOF2'
+#!/bin/sh
+set -e
+modprobe zram
+swapoff /dev/zram0 2>/dev/null || true
+echo 1 > /sys/block/zram0/reset
+echo zstd > /sys/block/zram0/comp_algorithm
+echo 400M > /sys/block/zram0/disksize
+mkswap /dev/zram0 >/dev/null
+swapon -p 100 /dev/zram0
+EOF2
+sudo chmod 755 /usr/local/sbin/zram-swap.sh
+printf '[Unit]\nDescription=Compressed swap in RAM\nAfter=local-fs.target\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/local/sbin/zram-swap.sh\nExecStop=/sbin/swapoff /dev/zram0\n[Install]\nWantedBy=multi-user.target\n' \
+  | sudo tee /etc/systemd/system/zram-swap.service >/dev/null
+sudo systemctl daemon-reload && sudo systemctl enable --now zram-swap.service
+
+printf 'vm.swappiness=10\nvm.page-cluster=0\nvm.vfs_cache_pressure=200\n' | sudo tee /etc/sysctl.d/90-zram.conf >/dev/null
+sudo sysctl -p /etc/sysctl.d/90-zram.conf
+
+sudo systemctl disable --now ModemManager udisks2 fwupd multipathd multipathd.socket
+```
+
 ## 4. Point a domain at it
 
 Claim a domain from the Student Pack and add an **A record** pointing to your server's IP address. A free subdomain from [DuckDNS](https://www.duckdns.org) also works and never expires.
