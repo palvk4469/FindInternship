@@ -25,6 +25,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - "Forgot your password?" in Settings, next to both password fields: it emails a reset code to your address, and resetting keeps you signed in on this device.
 
 ### Fixed
+- Reading resumes and drafting with your own Gemini key works again: Google retired the model names FindIntern used, so it now uses Gemini 3.5 Flash and switches to Flash-Lite straight away if a model is busy or no longer offered.
 - A daily limit for the server's own email (`SYSTEM_EMAIL_DAILY_LIMIT`, e.g. 300 on Brevo's free plan): alerts, daily summaries and reminders pause at 80% of it, so sign-up codes and password resets keep going out on a busy day. Students' own applications and outreach use their own mailbox and don't count.
 - System health tells students it's for admins instead of showing an error, and Hiring now's buttons wrap on phones.
 - Your data export also includes your reviews and support entries.

@@ -255,6 +255,23 @@ async def test_gemini_retries_when_busy_then_falls_back(monkeypatch: pytest.Monk
     assert calls == [gemini.DEFAULT_MODEL] * 3 + [gemini.FALLBACK_MODEL]
 
 
+async def test_gemini_missing_model_falls_back_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    provider = gemini.GeminiProvider("key")
+    calls: list[str] = []
+
+    async def retired_then_ok(*, model: str, contents: str, config: object) -> object:
+        calls.append(model)
+        if model == gemini.DEFAULT_MODEL:
+            raise genai_errors.ClientError(404, {"error": {"message": "not found"}})
+        return SimpleNamespace(
+            text=ExtractionResult(contact=Contact(), facts=ProfileFacts()).model_dump_json()
+        )
+
+    monkeypatch.setattr(provider._client.aio.models, "generate_content", retired_then_ok)
+    await provider.generate_json(system="s", prompt="p", schema=ExtractionResult)
+    assert calls == [gemini.DEFAULT_MODEL, gemini.FALLBACK_MODEL]
+
+
 async def test_gemini_spent_quota_is_not_retried(monkeypatch: pytest.MonkeyPatch) -> None:
     provider = gemini.GeminiProvider("key")
     calls: list[str] = []
