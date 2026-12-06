@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AtSign, BookOpen, Briefcase, CalendarClock, CheckCircle2, Mail, MessageSquareReply, Paperclip, Plus, RefreshCw, Send, Sparkles, Trash2, TrendingUp, X } from "lucide-react";
 
+import { GlassTabs } from "@/components/liquid-glass";
 import { CompanyContacts } from "@/components/features/company-contacts";
 import { SignalChip } from "@/components/features/signal-chip";
 import { Alert, Badge, Button, Card, EmptyState, Input, ScoreGauge, Skeleton, Textarea, Toggle, useAction } from "@/components/ui";
@@ -37,7 +38,7 @@ function VoiceSample() {
   }, []);
   if (sample === null) return null;
   return (
-    <details className="rounded-2xl border border-zinc-200 p-4 text-sm dark:border-zinc-800">
+    <details className="rounded-2xl border border-separator p-4 text-sm">
       <summary className="cursor-pointer font-medium text-zinc-800 dark:text-zinc-200">
         Make drafts sound like you {sample ? <Badge tone="success">Sample saved</Badge> : null}
       </summary>
@@ -89,7 +90,7 @@ function FollowUps({ item, onChange }: { item: Outreach; onChange: (o: Outreach)
   if (item.status !== "sent") return null;
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-zinc-200 p-4 text-sm dark:border-zinc-800">
+    <div className="flex flex-col gap-3 rounded-2xl border border-separator p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white">
           <CalendarClock className="size-4" /> Follow-ups ({item.followups_sent}/2 sent)
@@ -177,7 +178,7 @@ function Editor({ item, onChange }: { item: Outreach; onChange: (o: Outreach | n
           <Input label="Their name (optional)" value={form.to_name} disabled={!draft} onChange={(e) => setForm({ ...form, to_name: e.target.value })} />
         </div>
         {draft && (
-          <details className="rounded-xl border border-zinc-200/80 p-3 text-xs dark:border-zinc-800" open={!form.to_address}>
+          <details className="rounded-xl border border-separator p-3 text-xs" open={!form.to_address}>
             <summary className="flex cursor-pointer items-center gap-1.5 font-medium text-zinc-700 dark:text-zinc-300">
               <AtSign className="size-3.5" /> Find or pick a contact for {item.company}
             </summary>
@@ -328,22 +329,31 @@ export function OutreachBoard() {
       <VoiceSample />
       {error && <Alert tone="error">{error}</Alert>}
 
-      <div className="flex flex-wrap gap-2 text-sm">
-        {TABS.map((t) => {
-          const n = rows?.filter((r) => (t.match as readonly string[]).includes(r.status)).length ?? 0;
-          return (
-            <button
-              key={t.key}
-              onClick={() => {
-                setTab(t.key);
-                router.replace("/outreach");
-              }}
-              className={`rounded-xl px-3 py-1.5 font-medium ${shownTab === t.key ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900" : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"}`}
-            >
-              {t.label} {n > 0 && <span className="opacity-70">{n}</span>}
-            </button>
-          );
-        })}
+      <div>
+        <GlassTabs
+          aria-label="Outreach status tabs"
+          value={shownTab}
+          onValueChange={(nextTab) => {
+            setTab(nextTab);
+            router.replace("/outreach");
+          }}
+          options={TABS.map((t) => {
+            const n = rows?.filter((r) => (t.match as readonly string[]).includes(r.status)).length ?? 0;
+            return {
+              value: t.key,
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  <span>{t.label}</span>
+                  {n > 0 && (
+                    <span className="rounded-full bg-black/10 px-1.5 py-0.5 font-mono text-[10px] dark:bg-white/15">
+                      {n}
+                    </span>
+                  )}
+                </span>
+              ),
+            };
+          })}
+        />
       </div>
 
       {rows === null ? (

@@ -26,9 +26,9 @@ export default function ActionPage() {
   }, []);
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center bg-zinc-50 px-4 py-12 dark:bg-zinc-950">
+    <div className="flex flex-1 flex-col items-center justify-center bg-fill px-4 py-12">
       <Link href="/" className="mb-8 text-lg font-semibold">FindIntern</Link>
-      <div className="flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="flex w-full max-w-sm flex-col gap-4 rounded-2xl border glass p-8">
         {error && <Alert tone="error">{error}</Alert>}
         {preview && !confirm.success && (
           <>

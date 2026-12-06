@@ -28,7 +28,7 @@ function ChannelLabel({ app }: { app: Application }) {
   const Icon = app.channel === "email" ? Mail : app.channel === "form" ? FileText : Send;
   const label = app.channel === "email" ? "Email" : app.channel === "form" ? "Application form" : SOURCE_NAMES[app.job.source] ?? app.job.source;
   return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-zinc-100 px-1.5 py-0.5 dark:bg-zinc-800">
+    <span className="inline-flex items-center gap-1 rounded-md bg-fill-strong px-1.5 py-0.5">
       <Icon className="size-3" />
       {label}
     </span>
@@ -46,22 +46,22 @@ export function KanbanBoard({ items, onChange }: { items: Application[]; onChang
           const Icon = col.icon;
           const cards = items.filter((a) => col.statuses.includes(a.status));
           return (
-            <section key={col.id} className="flex flex-col rounded-2xl border border-zinc-200/70 bg-zinc-100/40 p-4 dark:border-zinc-800/80 dark:bg-zinc-950/40">
-              <div className="mb-3 flex items-center justify-between border-b border-zinc-200/50 pb-3 dark:border-zinc-800">
+            <section key={col.id} className="flex flex-col rounded-2xl border border-separator bg-zinc-100/40 p-4 dark:bg-zinc-950/40">
+              <div className="mb-3 flex items-center justify-between border-b border-separator pb-3">
                 <div className="flex items-center gap-2">
                   <div className={`flex size-6 items-center justify-center rounded-lg ${col.iconClass}`}>
                     <Icon className="size-3.5" />
                   </div>
                   <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-white">{col.title}</h2>
                 </div>
-                <span className="flex size-6 items-center justify-center rounded-full bg-white font-mono text-xs font-semibold text-zinc-600 shadow-xs dark:bg-zinc-900 dark:text-zinc-300">
+                <span className="flex size-6 items-center justify-center rounded-full font-mono text-xs font-semibold text-zinc-600 shadow-xs dark:text-zinc-300">
                   {cards.length}
                 </span>
               </div>
 
               <div className="flex flex-1 flex-col gap-3 xl:min-h-80">
                 {cards.length === 0 ? (
-                  <p className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-zinc-200 p-4 text-center text-xs text-zinc-500 dark:border-zinc-800/80 dark:text-zinc-400">
+                  <p className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-separator p-4 text-center text-xs text-zinc-500 dark:text-zinc-400">
                     Nothing here
                   </p>
                 ) : (
@@ -69,7 +69,7 @@ export function KanbanBoard({ items, onChange }: { items: Application[]; onChang
                     <button
                       key={a.id}
                       onClick={() => setSelectedId(a.id)}
-                      className="flex flex-col gap-2 rounded-xl border border-zinc-200/80 bg-white p-3.5 text-left shadow-xs transition hover:border-zinc-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:border-zinc-800/80 dark:bg-zinc-900 dark:hover:border-zinc-700"
+                      className="flex flex-col gap-2 rounded-xl border glass p-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 glass-interactive"
                     >
                       <span className="line-clamp-2 text-sm font-semibold text-zinc-900 dark:text-white">{a.job.role}</span>
                       <span className="truncate text-xs font-medium text-zinc-500 dark:text-zinc-400">{a.job.company}</span>

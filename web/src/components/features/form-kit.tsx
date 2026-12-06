@@ -21,7 +21,7 @@ const SOURCE: Record<FormItem["source"], { label: string; tone: "neutral" | "suc
 
 function AnswerInput({ item, value, onChange }: { item: FormItem; value: string; onChange: (v: string) => void }) {
   const cls =
-    "w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-sm shadow-xs outline-none transition-all " +
+    "w-full rounded-xl border field px-3.5 py-2 text-sm outline-none transition-all " +
     "placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 " +
     "dark:border-zinc-800 dark:bg-zinc-900 dark:focus:border-zinc-400 dark:focus:ring-white/10";
 
@@ -130,7 +130,7 @@ export function FormKit({ app, onChange }: { app: Application; onChange: (a: App
         </Button>
       </div>
 
-      <ol className="flex flex-col divide-y divide-zinc-200/80 rounded-2xl border border-zinc-200/80 bg-white shadow-xs dark:divide-zinc-800/80 dark:border-zinc-800/80 dark:bg-zinc-950">
+      <ol className="flex flex-col divide-y divide-zinc-200/80 rounded-2xl border glass dark:divide-zinc-800/80">
         {visible.map((item) => {
           const open = item.status === "needs_answer" || item.key in drafts;
           const src = SOURCE[item.source] ?? SOURCE[""];
@@ -150,7 +150,7 @@ export function FormKit({ app, onChange }: { app: Application; onChange: (a: App
               </div>
 
               {item.kind === "file" ? (
-                <div className="flex items-center gap-2 rounded-xl bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-900/60 dark:text-zinc-400">
+                <div className="flex items-center gap-2 rounded-xl bg-fill px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400">
                   <FileText className="size-4 shrink-0 text-zinc-400" />
                   <span>{item.value === "resume" ? "Attach your tailored resume (download above)." : item.note || "Attach a file."}</span>
                 </div>
@@ -161,14 +161,14 @@ export function FormKit({ app, onChange }: { app: Application; onChange: (a: App
                   onChange={(v) => setDrafts({ ...drafts, [item.key]: v })}
                 />
               ) : item.value ? (
-                <div className="flex items-start justify-between gap-3 rounded-xl bg-zinc-50/70 p-3 text-xs dark:bg-zinc-900/40">
+                <div className="flex items-start justify-between gap-3 rounded-xl bg-fill p-3 text-xs">
                   <p className="flex-1 whitespace-pre-wrap leading-relaxed text-zinc-800 dark:text-zinc-200">
                     {item.value}
                   </p>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-zinc-600 hover:bg-fill-strong dark:text-zinc-400"
                       onClick={() => handleCopy(item.key, item.value)}
                     >
                       {isCopied ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
@@ -177,7 +177,7 @@ export function FormKit({ app, onChange }: { app: Application; onChange: (a: App
                     {editable && (
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-zinc-600 hover:bg-fill-strong dark:text-zinc-400"
                         onClick={() => setDrafts({ ...drafts, [item.key]: item.value })}
                       >
                         <Edit2 className="size-3" />

@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AlertTriangle, ArrowRight, CheckCircle2, ExternalLink, FileText, Lightbulb, Upload } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, ExternalLink, FileText, Lightbulb, Sparkles, UploadCloud, X } from "lucide-react";
 
+import { GlassButton, GlassTabs } from "@/components/liquid-glass";
 import { EffortBadge } from "@/components/features/effort-badge";
 import { Alert, Badge, Button, Input, ScoreGauge, Textarea, useAction } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -41,17 +42,14 @@ export function readTryProfile(): Record<string, unknown> | null {
 
 function LinkedInHowTo() {
   return (
-    <details className="rounded-xl border border-zinc-200 p-4 text-sm dark:border-zinc-800">
-      <summary className="cursor-pointer font-medium text-zinc-800 dark:text-zinc-200">Using LinkedIn? Get your profile as a PDF</summary>
-      <ol className="mt-3 list-decimal space-y-1 pl-5 text-zinc-600 dark:text-zinc-400">
-        <li>Open your LinkedIn profile.</li>
-        <li>Click <strong>Resources</strong> (or <strong>More</strong>) under your name.</li>
-        <li>Choose <strong>Save to PDF</strong> and drop that file here.</li>
-      </ol>
-      <p className="mt-3 text-xs text-zinc-500">
-        FindIntern never logs in to LinkedIn or reads it for you: LinkedIn doesn&apos;t allow that. The PDF you save
-        yourself has everything we need.
-      </p>
+    <details className="text-xs text-zinc-500 dark:text-zinc-400">
+      <summary className="cursor-pointer font-medium hover:text-zinc-900 dark:hover:text-zinc-200">
+        How to export your LinkedIn profile as PDF
+      </summary>
+      <div className="mt-2 rounded-xl border border-separator bg-fill p-3 text-left">
+        Open your LinkedIn profile → click <strong>Resources</strong> (or <strong>More</strong>) →{" "}
+        <strong>Save to PDF</strong>, then drop that PDF above. FindIntern never logs in to LinkedIn.
+      </div>
     </details>
   );
 }
@@ -60,7 +58,7 @@ function MatchCard({ m }: { m: TryMatch }) {
   const { job } = m;
   const pay = formatPay(job);
   return (
-    <li className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
+    <li className="rounded-2xl border border-separator p-4">
       <div className="flex items-start gap-4">
         <ScoreGauge score={m.score} size={48} />
         <div className="min-w-0 flex-1">
@@ -104,6 +102,8 @@ function MatchCard({ m }: { m: TryMatch }) {
 }
 
 export function TryIt() {
+  const [mode, setMode] = useState<"pdf" | "text">("pdf");
+  const [dragging, setDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [text, setText] = useState("");
   const [linkedin, setLinkedin] = useState("");
@@ -116,7 +116,7 @@ export function TryIt() {
     e.preventDefault();
     setResult(null);
     const form = new FormData();
-    if (file) form.append("file", file);
+    if (mode === "pdf" && file) form.append("file", file);
     else form.append("text", text);
     for (const [k, v] of Object.entries({ linkedin, roles, city })) if (v.trim()) form.append(k, v.trim());
     const res = await run.run(() => api<TryResult>("/public/try", { form }));
@@ -126,36 +126,132 @@ export function TryIt() {
     }
   }
 
+  const ready = mode === "pdf" ? Boolean(file) : Boolean(text.trim());
+
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <GlassTabs
+          aria-label="Profile input method"
+          value={mode}
+          onValueChange={setMode}
+          size="md"
+          options={[
+            { value: "pdf", label: "Resume / LinkedIn PDF" },
+            { value: "text", label: "Paste profile text" },
+          ]}
+        />
+        <span className="text-xs text-zinc-500 dark:text-zinc-400">
+          Rules-only · No signup · Nothing saved on server
+        </span>
+      </div>
+
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-zinc-300 p-8 text-center hover:border-zinc-400 dark:border-zinc-700">
-          {file ? <FileText className="size-6 text-zinc-500" /> : <Upload className="size-6 text-zinc-500" />}
-          <span className="font-medium text-zinc-800 dark:text-zinc-200">
-            {file ? file.name : "Drop your resume or LinkedIn PDF"}
-          </span>
-          <span className="text-xs text-zinc-500">PDF, up to 5 MB and 10 pages</span>
-          <input type="file" accept="application/pdf" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        </label>
-        {!file && (
+        {mode === "pdf" ? (
+          file ? (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 px-4 py-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                  <FileText className="size-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">{file.name}</p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    {(file.size / 1024).toFixed(0)} KB · Ready to score
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Remove file"
+                onClick={() => setFile(null)}
+                className="rounded-lg p-1.5 text-zinc-400 hover:bg-fill-strong hover:text-zinc-700 dark:hover:text-zinc-200"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          ) : (
+            <label
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                const dropped = e.dataTransfer.files?.[0];
+                if (dropped) setFile(dropped);
+              }}
+              className={`flex cursor-pointer flex-col items-center gap-2.5 rounded-2xl border border-dashed px-6 py-9 text-center transition-all ${
+                dragging
+                  ? "border-emerald-500 bg-emerald-500/5"
+                  : "border-separator bg-fill hover:border-zinc-400 hover:bg-fill dark:hover:border-white/25"
+              }`}
+            >
+              <div className="flex size-11 items-center justify-center rounded-2xl border glass">
+                <UploadCloud className="size-5 text-emerald-600 dark:text-emerald-400" />
+              </div>
+              <div>
+                <span className="text-sm font-semibold text-zinc-900 dark:text-white">
+                  Drop your resume or LinkedIn PDF here
+                </span>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                  Or click to browse · PDF up to 5 MB and 10 pages
+                </p>
+              </div>
+              <input
+                type="file"
+                accept="application/pdf"
+                className="sr-only"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+            </label>
+          )
+        ) : (
           <Textarea
-            label="…or paste your profile or resume text"
+            label="Your skills, projects, and education"
             rows={5}
             maxLength={30000}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Your skills, projects and education are what matter most."
+            placeholder="Paste your resume or LinkedIn About / Experience / Skills text…"
           />
         )}
-        <LinkedInHowTo />
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Input label="LinkedIn profile (optional)" value={linkedin} onChange={(e) => setLinkedin(e.target.value)} placeholder="linkedin.com/in/your-name" />
-          <Input label="Roles you want (optional)" value={roles} onChange={(e) => setRoles(e.target.value)} placeholder="Backend Intern, Data Analyst Intern" />
-          <Input label="City (optional)" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Bengaluru" />
+
+        <div className="grid gap-3.5 sm:grid-cols-3">
+          <Input
+            label="LinkedIn URL (optional)"
+            value={linkedin}
+            onChange={(e) => setLinkedin(e.target.value)}
+            placeholder="linkedin.com/in/your-name"
+          />
+          <Input
+            label="Target roles (optional)"
+            value={roles}
+            onChange={(e) => setRoles(e.target.value)}
+            placeholder="Backend Intern, ML Intern"
+          />
+          <Input
+            label="Preferred city (optional)"
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            placeholder="Bengaluru"
+          />
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" loading={run.pending} disabled={!file && !text.trim()}>Find my internships</Button>
-          <span className="text-xs text-zinc-500">No signup. We read your file once and keep nothing.</span>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <GlassButton
+            type="submit"
+            material="tinted"
+            size="lg"
+            disabled={!ready || run.pending}
+            icon={<Sparkles />}
+            className="rounded-full bg-tint font-semibold text-white"
+          >
+            {run.pending ? "Scoring openings…" : "Find matching internships"}
+          </GlassButton>
+          <LinkedInHowTo />
         </div>
       </form>
 
@@ -201,7 +297,7 @@ export function TryIt() {
               Sign up to keep this profile, get AI-checked matches, a tailored resume for each one, and an alert the
               moment a new one appears. What we read here comes with you.
             </p>
-            <Link href="/signup" className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900">
+            <Link href="/signup" className="inline-flex items-center gap-2 rounded-full bg-tint px-3.5 py-2 text-sm font-medium text-white hover:bg-tint-hover pressable">
               Keep going <ArrowRight className="size-4" />
             </Link>
           </div>

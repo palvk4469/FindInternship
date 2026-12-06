@@ -45,7 +45,7 @@ function BulletList({ items, onChange, label }: { items: Bullet[]; onChange: (b:
             <span className="text-xs text-zinc-400">•</span>
             <input
               aria-label={label || "Line"}
-              className="flex-1 rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-xs shadow-xs outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 dark:border-zinc-800 dark:bg-zinc-900 dark:focus:border-zinc-400"
+              className="flex-1 rounded-xl border field px-3 py-1.5 text-xs outline-none"
               value={b.text}
               placeholder="Describe your impact, tools, or outcome…"
               onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
@@ -81,8 +81,8 @@ function Section<T>({
   render: (item: T, update: (patch: Partial<T>) => void) => React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/40 p-4 dark:border-zinc-800/80 dark:bg-zinc-900/40">
-      <div className="flex items-center justify-between border-b border-zinc-200/60 pb-3 dark:border-zinc-800/60">
+    <div className="flex flex-col gap-3 rounded-2xl border border-separator bg-fill p-4">
+      <div className="flex items-center justify-between border-b border-separator pb-3">
         <div className="flex items-center gap-2">
           <div className="text-zinc-500 dark:text-zinc-400">{icon}</div>
           <h3 className="font-semibold text-sm text-zinc-900 dark:text-white">{title}</h3>
@@ -108,7 +108,7 @@ function Section<T>({
           {items.map((item, i) => (
             <div
               key={i}
-              className="relative rounded-xl border border-zinc-200/80 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-950/80"
+              className="relative rounded-xl border glass p-4"
             >
               <button
                 type="button"
@@ -267,7 +267,7 @@ export function FactsEditor({ onConfirmed, reloadKey }: { onConfirmed?: () => vo
         />
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/40 p-4 dark:border-zinc-800/80 dark:bg-zinc-900/40">
+          <div className="rounded-xl border border-separator bg-fill p-4">
             <div className="mb-2 flex items-center gap-2">
               <Trophy className="size-4 text-zinc-500" />
               <h4 className="font-semibold text-xs text-zinc-900 dark:text-white">Achievements</h4>
@@ -275,7 +275,7 @@ export function FactsEditor({ onConfirmed, reloadKey }: { onConfirmed?: () => vo
             <BulletList label="" items={facts.achievements} onChange={(achievements) => update({ achievements })} />
           </div>
 
-          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/40 p-4 dark:border-zinc-800/80 dark:bg-zinc-900/40">
+          <div className="rounded-xl border border-separator bg-fill p-4">
             <div className="mb-2 flex items-center gap-2">
               <Award className="size-4 text-zinc-500" />
               <h4 className="font-semibold text-xs text-zinc-900 dark:text-white">Certifications</h4>
@@ -294,7 +294,7 @@ export function FactsEditor({ onConfirmed, reloadKey }: { onConfirmed?: () => vo
         {save.error && <Alert tone="error">{save.error}</Alert>}
         {save.success && <Alert tone="success">{save.success}</Alert>}
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+        <div className="flex flex-wrap items-center gap-3 border-t border-separator pt-4">
           <Button
             onClick={() => persist(true)}
             loading={save.pending}

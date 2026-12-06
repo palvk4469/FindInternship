@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Changed
+- A new look throughout, in the style of Apple's glass design: translucent, blurred panels over a soft colour wallpaper, system colours and fonts (SF Pro on Apple devices, Inter elsewhere), capsule buttons, iOS-style switches, sheets for dialogs, a floating sidebar with coloured icons, a floating tab bar on phones, and a title bar that appears as the page's heading scrolls away. Motion uses springs: pages rise in on navigation, the selection glides between items, buttons give under a press, score rings fill in, and lists appear one item after another. Reduced motion and reduced transparency settings are respected. The hero and a few controls use real refracting glass (WebGL), falling back to CSS without it.
 - The landing page, README and page descriptions no longer say "autopilot" or "without the copy-paste". They promise what's true: the right internships, a clear note of how much work each is to apply for, and a minute or two to apply, with a plain answer about accounts on company sites.
 
 ### Added

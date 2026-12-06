@@ -70,7 +70,7 @@ export function PreferencesForm({ onSaved }: { onSaved?: () => void }) {
             hint="Optional. Listings that mention these score higher."
           />
 
-          <div className="flex flex-col gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-4 dark:border-zinc-800 dark:bg-zinc-900/40">
+          <div className="flex flex-col gap-2 rounded-xl border border-separator bg-fill p-4">
             <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Job Types</span>
             <div className="flex flex-wrap gap-4 pt-1">
               {JOB_TYPES.map((t) => (
@@ -108,7 +108,7 @@ export function PreferencesForm({ onSaved }: { onSaved?: () => void }) {
             />
           </div>
 
-          <div className="flex flex-wrap gap-6 rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-4 dark:border-zinc-800 dark:bg-zinc-900/40">
+          <div className="flex flex-wrap gap-6 rounded-xl border border-separator bg-fill p-4">
             <Toggle label="Remote opportunities" checked={prefs.remote_ok} onChange={(remote_ok) => set({ remote_ok })} />
             <Toggle label="On-site / Hybrid" checked={prefs.onsite_ok} onChange={(onsite_ok) => set({ onsite_ok })} />
             <Toggle label="Paid listings only" checked={prefs.paid_only} onChange={(paid_only) => set({ paid_only })} hint="Filter out unpaid positions" />
@@ -239,7 +239,7 @@ export function PreferencesForm({ onSaved }: { onSaved?: () => void }) {
             />
           </div>
 
-          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-4 dark:border-zinc-800 dark:bg-zinc-900/40">
+          <div className="rounded-xl border border-separator bg-fill p-4">
             <Toggle
               label="Pause applying"
               hint="Stops automatic and scheduled applications. Your preferences are kept."

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { OfferCheck } from "@/components/features/offer-check";
-import { SiteFooter, SiteLogo } from "@/components/site-chrome";
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
   title: "Is this internship offer real?",
@@ -11,17 +11,22 @@ export const metadata: Metadata = {
 
 export default function CheckPage() {
   return (
-    <div className="flex flex-1 flex-col bg-white dark:bg-zinc-950">
-      <header className="mx-auto w-full max-w-3xl px-5 py-5"><SiteLogo /></header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8">
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+    <div className="flex flex-1 flex-col bg-fill">
+      <SiteHeader />
+      <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-12">
+        <p className="mb-2 text-[15px] font-semibold text-tint">
+          Safety check
+        </p>
+        <h1 className="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-white">
           Is this internship offer real?
         </h1>
-        <p className="mt-3 leading-relaxed text-zinc-600 dark:text-zinc-400">
-          Got an offer on WhatsApp, Telegram or email that asks for money, or seems too good to be true? Paste it
-          here and see which warning signs it has. No login, and nothing you paste is kept.
+        <p className="mt-3 max-w-2xl leading-relaxed text-zinc-600 dark:text-zinc-400">
+          Got an offer on WhatsApp, Telegram, or email that asks for fees or looks suspicious? Paste it here to check for
+          scam warning signs. No login, nothing stored.
         </p>
-        <div className="mt-8"><OfferCheck /></div>
+        <div className="mt-8 rounded-3xl border glass p-6 sm:p-8">
+          <OfferCheck />
+        </div>
       </main>
       <SiteFooter />
     </div>

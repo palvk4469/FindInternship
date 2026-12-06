@@ -136,7 +136,7 @@ export default function DashboardPage() {
       {/* Metrics Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Metric 1 */}
-        <div className="flex flex-col rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/60">
+        <div className="flex flex-col rounded-2xl border glass p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Strong matches</span>
             <div className="flex size-8 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
@@ -155,7 +155,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Metric 2 */}
-        <div className="flex flex-col rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/60">
+        <div className="flex flex-col rounded-2xl border glass p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Needs You</span>
             <div className="flex size-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -174,7 +174,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Metric 3 */}
-        <div className="flex flex-col rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/60">
+        <div className="flex flex-col rounded-2xl border glass p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Applied</span>
             <div className="flex size-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -193,7 +193,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Metric 4 */}
-        <div className="flex flex-col rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/60">
+        <div className="flex flex-col rounded-2xl border glass p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Your facts</span>
             <div className="flex size-8 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
@@ -252,13 +252,13 @@ export default function DashboardPage() {
           </span>
         }
       >
-        <div className="mb-6 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+        <div className="mb-6 h-2 overflow-hidden rounded-full bg-fill-strong">
           <div
             className="h-full rounded-full bg-emerald-500 transition-all duration-300"
             style={{ width: `${(done / CHECKLIST.length) * 100}%` }}
           />
         </div>
-        <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800/80">
+        <ul className="flex flex-col divide-y divide-separator">
           {CHECKLIST.map((item) => {
             const complete = user.onboarding[item.key];
             return (
@@ -267,7 +267,7 @@ export default function DashboardPage() {
                   className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition ${
                     complete
                       ? "bg-emerald-500 text-white"
-                      : "border border-zinc-300 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400"
+                      : "border border-separator text-zinc-500 dark:text-zinc-400"
                   }`}
                 >
                   {complete ? <CheckCircle2 className="size-4" /> : ""}
@@ -285,8 +285,8 @@ export default function DashboardPage() {
                   href={item.href}
                   className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
                     complete
-                      ? "border-zinc-200 text-zinc-600 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800"
-                      : "border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-800 dark:border-white dark:bg-white dark:text-zinc-900"
+                      ? "border-separator text-zinc-600 hover:bg-fill dark:text-zinc-400"
+                      : "border-transparent bg-tint text-white hover:bg-tint-hover "
                   }`}
                 >
                   {complete ? "Edit" : "Start"}

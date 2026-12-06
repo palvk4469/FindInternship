@@ -86,7 +86,7 @@ export default function SourcesPage() {
       <div className="grid gap-4 md:grid-cols-2">
         {sources.length === 0 && !notice ? (
           [1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex flex-col gap-3 rounded-2xl border border-zinc-200/80 bg-white p-5 dark:border-zinc-800/80 dark:bg-zinc-900/60">
+            <div key={i} className="flex flex-col gap-3 rounded-2xl border glass p-5">
               <div className="flex items-start justify-between">
                 <Skeleton className="h-5 w-1/3" />
                 <Skeleton className="h-5 w-16 rounded-full" />
@@ -127,7 +127,7 @@ export default function SourcesPage() {
 
               <p className="text-xs text-zinc-500 leading-relaxed">{s.terms_note}</p>
 
-              <div className="rounded-xl border border-zinc-100 bg-zinc-50/70 p-2.5 text-[11px] text-zinc-500 dark:border-zinc-800/80 dark:bg-zinc-900/40">
+              <div className="rounded-xl border border-separator bg-fill p-2.5 text-[11px] text-zinc-500">
                 <p>
                   {s.last_run_at ? `Last run ${timeAgo(s.last_run_at)}` : "Never run"}
                   {s.last_run &&
@@ -143,7 +143,7 @@ export default function SourcesPage() {
               )}
 
               {admin && (
-                <div className="flex items-center gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+                <div className="flex items-center gap-2 border-t border-separator pt-3">
                   <Button
                     size="sm"
                     variant="secondary"
@@ -184,7 +184,7 @@ export default function SourcesPage() {
         <div className="flex flex-col gap-5">
           {admin && (
             <form
-              className="flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-4 dark:border-zinc-800 dark:bg-zinc-900/40"
+              className="flex flex-wrap items-end gap-3 rounded-xl border border-separator bg-fill p-4"
               onSubmit={async (e) => {
                 e.preventDefault();
                 const board = await add.run(() =>
@@ -231,15 +231,15 @@ export default function SourcesPage() {
           )}
 
           {boards.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-zinc-200/80 p-6 text-center text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+            <div className="rounded-xl border border-dashed border-separator p-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
               {admin ? "No company boards yet. Add a token above to follow a company directly." : "No company boards have been added yet."}
             </div>
           ) : (
-            <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200/80 bg-white text-xs dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/40">
+            <ul className="divide-y divide-zinc-100 rounded-xl border glass text-xs dark:divide-zinc-800">
               {boards.map((b) => (
                 <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 p-3.5">
                   <div className="flex items-center gap-3">
-                    <div className="flex size-7 items-center justify-center rounded-lg bg-zinc-100 font-bold text-[10px] text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                    <div className="flex size-7 items-center justify-center rounded-lg bg-fill-strong font-bold text-[10px] text-zinc-600 dark:text-zinc-300">
                       {b.provider.charAt(0).toUpperCase()}
                     </div>
                     <div>
@@ -295,7 +295,7 @@ export default function SourcesPage() {
           description="Suggestions from the Following page, most requested first. Find the company's job board, add it above, then mark it added."
           icon={<Lightbulb className="size-5 text-zinc-500" />}
         >
-          <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200/80 bg-white text-xs dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/40">
+          <ul className="divide-y divide-zinc-100 rounded-xl border glass text-xs dark:divide-zinc-800">
             {suggestions.map((s) => (
               <li key={s.id} className={`flex flex-wrap items-center gap-3 p-3.5 ${s.status === "new" ? "" : "opacity-50"}`}>
                 <div className="min-w-0 flex-1">

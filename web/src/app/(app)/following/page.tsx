@@ -117,7 +117,7 @@ export default function FollowingPage() {
         />
       ) : (
         <Card>
-          <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800/80">
+          <ul className="flex flex-col divide-y divide-separator">
             {watches.map((w) => (
               <li key={w.id} className="flex flex-wrap items-center gap-4 py-3.5 first:pt-0 last:pb-0">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">

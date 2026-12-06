@@ -105,7 +105,7 @@ export default function HiringNowPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Filter by company or news…"
-              className="w-full rounded-xl border border-zinc-200 bg-white py-2.5 pl-10 pr-3.5 text-sm shadow-xs outline-none focus:border-zinc-900 dark:border-zinc-800 dark:bg-zinc-900/90"
+              className="w-full rounded-xl border field py-2.5 pl-10 pr-3.5 text-sm outline-none"
             />
           </div>
         </div>
@@ -153,7 +153,7 @@ export default function HiringNowPage() {
         }
         return (
           <Card>
-            <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+            <ul className="divide-y divide-separator">
               {visible.map((c) => (
               <li key={c.company_norm} className="flex flex-wrap items-start gap-4 py-4 first:pt-0 last:pb-0">
                 <div className="min-w-0 flex-1">
