@@ -64,6 +64,9 @@ class OutgoingEmail:
     reply_to: str | None = None
     attachments: list[Attachment] = field(default_factory=list)
     message_id: str = ""  # set by send_email
+    # Replies and follow-ups: the Message-ID answered, and the thread's earlier Message-IDs.
+    in_reply_to: str = ""
+    references: list[str] = field(default_factory=list)
 
 
 class Transport(Protocol):
@@ -140,6 +143,10 @@ def build_message(config: SMTPConfig, email: OutgoingEmail) -> EmailMessage:
     msg["Message-ID"] = make_msgid(domain=domain)
     if email.reply_to:
         msg["Reply-To"] = _header(email.reply_to)
+    if email.in_reply_to:
+        msg["In-Reply-To"] = _header(email.in_reply_to)
+    if email.references:
+        msg["References"] = _header(" ".join(email.references))
     msg.set_content(email.text)
     if email.html:
         msg.add_alternative(email.html, subtype="html")

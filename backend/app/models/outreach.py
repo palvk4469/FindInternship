@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin, UUIDPk
@@ -46,7 +46,14 @@ class Outreach(UUIDPk, TimestampMixin, Base):
     scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     message_id: Mapped[str] = mapped_column(String(300), default="")
+    # The thread so far (our Message-IDs, oldest first), so follow-ups land in the same thread.
+    thread_refs: Mapped[list[Any]] = mapped_column(default=list)
     followups_sent: Mapped[int] = mapped_column(Integer, default=0)
+    # The next follow-up: "" (none) | ready (waiting for the student) | queued (approved)
+    followup_status: Mapped[str] = mapped_column(String(20), default="")
+    followup_body: Mapped[str] = mapped_column(Text, default="")
+    followup_scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    auto_followup: Mapped[bool] = mapped_column(Boolean, default=False)
     next_followup_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reply_kind: Mapped[str] = mapped_column(String(20), default="")

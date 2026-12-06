@@ -13,7 +13,7 @@ from app.api.admin import HEARTBEAT_KEY
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import HarvestRun, Preferences, SourceState, User, UserSettings
-from app.services import telegram
+from app.services import replies, telegram
 from app.services.alerts import send_alerts
 from app.services.applying.auto import auto_apply
 from app.services.applying.digest import send_due_digests
@@ -23,6 +23,7 @@ from app.services.harvest import is_due, run_source
 from app.services.llm import get_matching_llm
 from app.services.matching.engine import run_matching
 from app.services.outreach import dispatch_due as dispatch_outreach
+from app.services.outreach import followup
 from app.services.reminders import send_program_reminders
 from app.services.retention import purge
 from app.services.signals import collect as collect_signals
@@ -93,7 +94,22 @@ async def dispatch(ctx: dict[str, Any]) -> dict[str, int]:
     async with SessionLocal() as session:
         for outcome, n in (await dispatch_outreach(session)).items():
             results[f"outreach_{outcome}"] = n
+    async with SessionLocal() as session:
+        for outcome, n in (await followup.dispatch_due(session, datetime.now(UTC))).items():
+            results[f"followup_{outcome}"] = n
     return results
+
+
+async def outreach_followups(ctx: dict[str, Any]) -> int:
+    """Hourly: prepare follow-ups for outreach emails that got no reply."""
+    async with SessionLocal() as session:
+        return await followup.prepare_due(session, datetime.now(UTC))
+
+
+async def mail_sync(ctx: dict[str, Any]) -> int:
+    """Every 10 minutes: notice replies to emails sent for students with reply tracking on."""
+    async with SessionLocal() as session:
+        return await replies.sync_all(session, datetime.now(UTC))
 
 
 async def telegram_poll(ctx: dict[str, Any]) -> int:
@@ -166,6 +182,7 @@ class WorkerSettings:
     functions = [
         harvest_source, harvest_due, match_user, match_all, dispatch, digests,
         analyze_application, cleanup, telegram_poll, program_reminders, signals_due,
+        outreach_followups, mail_sync,
     ]  # fmt: skip
     cron_jobs = [
         cron(harvest_due, minute=7, run_at_startup=True),
@@ -175,6 +192,8 @@ class WorkerSettings:
         cron(digests, minute=15),
         cron(program_reminders, minute=25),
         cron(signals_due, hour=set(range(0, 24, 2)), minute=50),
+        cron(outreach_followups, minute=45),
+        cron(mail_sync, minute=set(range(3, 60, 10))),
         cron(cleanup, hour=3, minute=40),
     ]
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)

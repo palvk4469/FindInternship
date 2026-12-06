@@ -57,6 +57,8 @@ class Application(UUIDPk, TimestampMixin, Base):
     scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     message_id: Mapped[str] = mapped_column(String(300), default="")
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reply_kind: Mapped[str] = mapped_column(String(20), default="")  # positive | negative | neutral
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     error: Mapped[str] = mapped_column(String(1000), default="")
     # Form channel: the application form's questions and FindIntern's prepared answers.

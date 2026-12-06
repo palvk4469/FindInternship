@@ -8,6 +8,7 @@ import {
   Copy,
   FileQuestion,
   Key,
+  Inbox,
   Mail,
   Send,
   Trash2,
@@ -194,6 +195,70 @@ export function EmailSettings({ onVerified }: { onVerified?: () => void }) {
           </Button>
         </div>
       </form>
+    </Card>
+  );
+}
+
+export function ReplyTracking() {
+  const [s, setS] = useState<Settings | null>(null);
+  const test = useAction();
+  const off = useAction();
+
+  useEffect(() => {
+    void api<Settings>("/settings").then(setS);
+  }, []);
+  if (!s) return null;
+
+  async function turnOn() {
+    const done = await test.run(() => api<Message>("/settings/imap/test", { method: "POST" }), (r) => r.message);
+    setS(await api<Settings>("/settings"));
+    return done;
+  }
+
+  async function turnOff() {
+    const saved = await off.run(() => api<Settings>("/settings", { method: "PUT", json: { imap_enabled: false } }));
+    if (saved) setS(saved);
+  }
+
+  return (
+    <Card
+      title="Reply tracking"
+      icon={<Inbox className="size-4" />}
+      actions={s.imap_enabled ? <Badge tone="success">On</Badge> : <Badge>Off</Badge>}
+      description="Notice when a company answers your outreach or application, so follow-ups stop and you hear about it right away."
+    >
+      <div className="space-y-3 text-sm text-zinc-600 dark:text-zinc-400">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            Reads your inbox{s.imap_host ? <> at <span className="font-mono">{s.imap_host}</span></> : null} in read-only mode,
+            with the same app password. Nothing is marked as read, moved or deleted.
+          </li>
+          <li>Only looks at replies to emails FindIntern sent. Other mail is never opened.</li>
+          <li>Keeps only the kind of reply (interested, no, auto-reply, bounce) and when. Never the text.</li>
+        </ul>
+        {!s.smtp_verified && <Alert tone="warning">Connect and test your email above first.</Alert>}
+        {s.imap_error && <Alert tone="error">{s.imap_error}</Alert>}
+        {(test.error || off.error) && <Alert tone="error">{test.error ?? off.error}</Alert>}
+        {test.success && <Alert tone="success">{test.success}</Alert>}
+        {s.imap_checked_at && s.imap_enabled && (
+          <p className="text-xs">Last checked {new Date(s.imap_checked_at).toLocaleString()}.</p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            onClick={() => void turnOn()}
+            loading={test.pending}
+            disabled={!s.smtp_verified}
+            icon={<Inbox className="size-4" />}
+          >
+            {s.imap_enabled ? "Test again" : "Turn on reply tracking"}
+          </Button>
+          {s.imap_enabled && (
+            <Button variant="secondary" onClick={() => void turnOff()} loading={off.pending}>
+              Turn off
+            </Button>
+          )}
+        </div>
+      </div>
     </Card>
   );
 }

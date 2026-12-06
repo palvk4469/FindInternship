@@ -38,6 +38,13 @@ class OutreachUpdate(BaseModel):
     to_address: EmailStr | None = None
     to_name: str | None = Field(default=None, max_length=200)
     attach_resume: bool | None = None
+    auto_followup: bool | None = None
+
+
+class FollowupIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    body: str | None = Field(default=None, max_length=4000)
 
 
 class SendIn(BaseModel):
@@ -76,6 +83,11 @@ class OutreachOut(BaseModel):
     sent_at: datetime | None
     replied_at: datetime | None
     reply_kind: str
+    followups_sent: int
+    next_followup_at: datetime | None
+    followup_status: str
+    followup_body: str
+    auto_followup: bool
     created_at: datetime
 
 
@@ -148,6 +160,11 @@ async def update_outreach(
     outreach_id: uuid.UUID, body: OutreachUpdate, user: VerifiedUser, session: SessionDep
 ) -> OutreachOut:
     o = await _owned(session, user.id, outreach_id)
+    if body.auto_followup is not None:
+        o.auto_followup = body.auto_followup
+    if body.model_dump(exclude_unset=True).keys() <= {"auto_followup"}:
+        await session.commit()
+        return await _out(session, o)
     if o.status != "draft":
         raise HTTPException(409, "Only drafts can be edited.")
     if body.subject is not None:
@@ -197,6 +214,48 @@ async def send(
     if not result.ok:
         raise HTTPException(400, {"code": result.code, "message": result.message})
     await service.queue(session, o, now)
+    await session.commit()
+    return await _out(session, o)
+
+
+@router.post("/{outreach_id}/followup")
+async def send_followup(
+    outreach_id: uuid.UUID, body: FollowupIn, user: VerifiedUser, session: SessionDep
+) -> OutreachOut:
+    """Approve the prepared follow-up (optionally edited). It's sent in the same thread."""
+    o = await _owned(session, user.id, outreach_id)
+    if o.status != "sent" or o.followup_status != "ready":
+        raise HTTPException(409, "There's no follow-up waiting for this email.")
+    if body.body is not None and body.body.strip():
+        o.followup_body = body.body.strip()
+    o.followup_status, o.followup_scheduled_at, o.error = "queued", datetime.now(UTC), ""
+    await session.commit()
+    return await _out(session, o)
+
+
+@router.delete("/{outreach_id}/followup")
+async def skip_followups(
+    outreach_id: uuid.UUID, user: VerifiedUser, session: SessionDep
+) -> OutreachOut:
+    """No more follow-ups for this email."""
+    o = await _owned(session, user.id, outreach_id)
+    if o.followup_status in ("queued", "sending"):
+        raise HTTPException(409, "This follow-up is already on its way.")
+    o.followup_status, o.followup_body, o.next_followup_at = "", "", None
+    await session.commit()
+    return await _out(session, o)
+
+
+@router.post("/{outreach_id}/replied")
+async def mark_replied(
+    outreach_id: uuid.UUID, user: VerifiedUser, session: SessionDep
+) -> OutreachOut:
+    """They answered (seen in the student's inbox without reply tracking): stop follow-ups."""
+    o = await _owned(session, user.id, outreach_id)
+    if o.status != "sent":
+        raise HTTPException(409, "Only sent emails can be marked as replied.")
+    o.status, o.replied_at, o.reply_kind = "replied", datetime.now(UTC), "neutral"
+    o.followup_status, o.followup_body, o.next_followup_at = "", "", None
     await session.commit()
     return await _out(session, o)
 

@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { BookOpen, Briefcase, CheckCircle2, Mail, Paperclip, RefreshCw, Send, Sparkles, Trash2, TrendingUp, X } from "lucide-react";
+import { BookOpen, Briefcase, CalendarClock, CheckCircle2, Mail, MessageSquareReply, Paperclip, RefreshCw, Send, Sparkles, Trash2, TrendingUp, X } from "lucide-react";
 
 import { SignalChip } from "@/components/features/signal-chip";
-import { Alert, Badge, Button, Card, EmptyState, Input, ScoreGauge, Skeleton, Textarea, useAction } from "@/components/ui";
+import { Alert, Badge, Button, Card, EmptyState, Input, ScoreGauge, Skeleton, Textarea, Toggle, useAction } from "@/components/ui";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import { safeHref, timeAgo } from "@/lib/format";
-import type { Outreach } from "@/lib/outreach";
+import { REPLY_KIND, type Outreach } from "@/lib/outreach";
 
 const TABS = [
   { key: "draft", label: "Drafts", match: ["draft", "failed"] },
@@ -55,6 +55,70 @@ function VoiceSample() {
         </div>
       </div>
     </details>
+  );
+}
+
+function FollowUps({ item, onChange }: { item: Outreach; onChange: (o: Outreach) => void }) {
+  const [body, setBody] = useState(item.followup_body);
+  const act = useAction();
+
+  async function call(path: string, method: "POST" | "DELETE" | "PATCH", json?: unknown) {
+    const res = await act.run(() => api<Outreach>(`/outreach/${item.id}${path}`, { method, json }));
+    if (res) onChange(res);
+  }
+
+  if (item.status === "replied") {
+    const kind = item.reply_kind ? REPLY_KIND[item.reply_kind] : null;
+    return (
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">
+        <MessageSquareReply className="size-4" />
+        {item.company} replied{item.replied_at ? ` ${timeAgo(item.replied_at)}` : ""}.
+        {kind && <Badge tone={kind.tone}>{kind.label}</Badge>}
+        <span className="text-xs text-emerald-800/80 dark:text-emerald-300/80">No more follow-ups. Answer them from your inbox.</span>
+      </div>
+    );
+  }
+  if (item.status !== "sent") return null;
+
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-zinc-200 p-4 text-sm dark:border-zinc-800">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white">
+          <CalendarClock className="size-4" /> Follow-ups ({item.followups_sent}/2 sent)
+        </h3>
+        <Button size="sm" variant="secondary" icon={<MessageSquareReply className="size-3.5" />} loading={act.pending} onClick={() => call("/replied", "POST")}>
+          They replied
+        </Button>
+      </div>
+      {item.followup_status === "ready" ? (
+        <>
+          <Textarea label="Follow-up, sent in the same thread" rows={6} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} />
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" icon={<Send className="size-3.5" />} loading={act.pending} onClick={() => call("/followup", "POST", { body })}>Send follow-up</Button>
+            <Button size="sm" variant="ghost" onClick={() => call("/followup", "DELETE")}>No more follow-ups</Button>
+          </div>
+        </>
+      ) : item.followup_status === "queued" || item.followup_status === "sending" ? (
+        <p className="text-zinc-600 dark:text-zinc-400">Follow-up on its way, in the same thread.</p>
+      ) : item.next_followup_at ? (
+        <>
+          <p className="text-zinc-600 dark:text-zinc-400">
+            If they haven&apos;t replied, a short follow-up is ready for you on {new Date(item.next_followup_at).toLocaleDateString()}. It stops as soon as they answer.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Toggle
+              label="Send follow-ups without asking me"
+              checked={item.auto_followup}
+              onChange={(auto_followup) => void call("", "PATCH", { auto_followup })}
+            />
+            <Button size="sm" variant="ghost" onClick={() => call("/followup", "DELETE")}>No follow-ups</Button>
+          </div>
+        </>
+      ) : (
+        <p className="text-zinc-600 dark:text-zinc-400">No more follow-ups planned.</p>
+      )}
+      {act.error && <Alert tone="error">{act.error}</Alert>}
+    </div>
   );
 }
 
@@ -125,6 +189,7 @@ function Editor({ item, onChange }: { item: Outreach; onChange: (o: Outreach | n
           {item.status === "queued" && <Button variant="secondary" icon={<X className="size-3.5" />} onClick={() => simple("/cancel")}>Stop sending</Button>}
           {["sent", "replied"].includes(item.status) && <Button variant="ghost" onClick={() => simple("/close")}>Close</Button>}
         </div>
+        <FollowUps key={item.followup_status + item.followups_sent} item={item} onChange={onChange} />
       </div>
 
       <aside className="flex flex-col gap-5">
@@ -249,6 +314,7 @@ export function OutreachBoard() {
                   <div className="mt-1 truncate text-xs text-zinc-500">{r.subject || "No subject"}</div>
                   <div className="mt-1 flex items-center gap-2 text-[11px] text-zinc-400">
                     {r.status === "replied" && <CheckCircle2 className="size-3 text-emerald-600" />}
+                    {r.followup_status === "ready" && <Badge tone="warning">Follow-up ready</Badge>}
                     {timeAgo(r.sent_at ?? r.created_at)} · {r.quality}/100
                   </div>
                 </button>

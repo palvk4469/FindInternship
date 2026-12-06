@@ -24,7 +24,12 @@ export type Outreach = {
   scheduled_at: string | null;
   sent_at: string | null;
   replied_at: string | null;
-  reply_kind: string;
+  reply_kind: "" | "positive" | "neutral" | "negative" | "auto" | "bounce";
+  followups_sent: number;
+  next_followup_at: string | null;
+  followup_status: "" | "ready" | "queued" | "sending";
+  followup_body: string;
+  auto_followup: boolean;
   created_at: string;
 };
 
@@ -35,6 +40,14 @@ export type OutreachStart = {
   contact_id?: string;
   to_address?: string;
   to_name?: string;
+};
+
+export const REPLY_KIND: Record<Exclude<Outreach["reply_kind"], "">, { label: string; tone: "success" | "warning" | "error" | "neutral" | "brand" }> = {
+  positive: { label: "Interested", tone: "success" },
+  neutral: { label: "Replied", tone: "brand" },
+  negative: { label: "Not now", tone: "neutral" },
+  auto: { label: "Auto-reply", tone: "neutral" },
+  bounce: { label: "Bounced", tone: "error" },
 };
 
 /** Create a draft, or find the one already in progress for that company. Returns its id. */

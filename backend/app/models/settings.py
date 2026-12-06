@@ -43,3 +43,10 @@ class UserSettings(TimestampMixin, Base):
     jobs_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # An email the student wrote, so outreach drafts sound like them (optional).
     voice_sample: Mapped[str] = mapped_column(Text, default="")
+    # Reply tracking: read-only IMAP with the same app password, to notice answers to emails
+    # FindIntern sent (see services/mail/imap.py).
+    imap_enabled: Mapped[bool] = mapped_column(default=False)
+    imap_host: Mapped[str] = mapped_column(String(255), default="")  # "" = from the SMTP host
+    imap_port: Mapped[int] = mapped_column(Integer, default=993)
+    imap_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    imap_error: Mapped[str] = mapped_column(String(500), default="")

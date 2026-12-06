@@ -65,10 +65,14 @@ The worker task `analyze_application` reads the form when an application is crea
 
 `extension/` is a Manifest V3 extension with no build step. The popup asks the FindIntern server (`/api/extension/*`, personal access token) for the kit matching the current tab's URL. Greenhouse forms embedded on company sites are matched by `gh_jid`. On request it injects `extract_form.js`, a copy of the server's reader that the tests keep identical, plus `fill.js`, which fills values the way React forms expect and attaches the tailored PDF. The student presses Submit and then "I submitted it".
 
+## Threads, follow-ups and replies
+
+Sent outreach keeps its Message-ID in `thread_refs`. `outreach_followups` (hourly) prepares a follow-up when `next_followup_at` passes: `ready` for the student to approve, or `queued` when auto-send is on. `dispatch` sends it with `Re:` and `In-Reply-To`/`References`, then schedules the next one (day 10) or stops after two. `mail_sync` (every 10 minutes) logs in to each opted-in inbox over IMAP (`services/mail/imap.py`, read-only), searches recent mail, and matches `In-Reply-To`/`References` (or a bounce's quoted Message-ID) against outreach and application Message-IDs. `services/replies.py` marks outreach `replied` (or `failed` on a bounce), moves applications `submitted → replied`, stops follow-ups and notifies.
+
 ## Application state machine
 
 ```
-preparing (forms) → ready → queued → submitting → submitted
+preparing (forms) → ready → queued → submitting → submitted → replied (reply tracking)
                        │          │
                        ├──────────┴──▶ needs_action ──▶ submitted (marked by student)
                        └──▶ skipped / failed

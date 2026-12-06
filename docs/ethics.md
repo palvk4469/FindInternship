@@ -27,6 +27,15 @@ FindIntern helps students apply faster. It must never make them look bad in fron
 - **Honest drafts.** Drafts use only confirmed facts. Sentences claiming skills or numbers the facts don't support, or company facts (funding, launches, customers) that the job listing or news headline doesn't state, are removed; if too much is removed, a plain template is used.
 - **Limits.** Outreach shares the daily email limit with applications, with at most 10 outreach emails a day, one active email per company, and the same 75–180 s spacing. Addresses whose owners opted out are refused.
 
+- **Follow-ups.** At most two per email, in the same thread, on day 4 and day 10, each waiting for the student's approval unless they turn on auto-send for that one email. A reply, a bounce or closing the email stops them.
+
+## Reply tracking
+
+- **Off by default, and read-only.** The student turns it on in Settings. The inbox is opened with IMAP `EXAMINE` (read-only), so nothing is marked read, moved or deleted.
+- **Only our threads.** Message headers from the last few days are compared with the Message-IDs of emails FindIntern sent. Other mail is never opened: only a reply or bounce to one of our emails has the first few KB of its text read, to tell the kind of reply.
+- **Nothing kept but the outcome.** Only the kind (interested, neutral, not now, auto-reply, bounce) and the time are stored. Never the sender's text.
+- **A failed sign-in turns tracking off** and shows why, instead of retrying with the password.
+
 ## Contact data
 
 FindIntern helps students reach the people who hire, so it handles some personal data about people who aren't its users. Rules, in line with India's DPDP Act (purpose limitation, data minimisation, the right to erasure):

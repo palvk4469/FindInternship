@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -24,6 +25,11 @@ class SettingsOut(BaseModel):
     alerts_email: bool
     telegram_available: bool  # this server has a Telegram bot configured
     telegram_connected: bool
+    imap_enabled: bool
+    imap_host: str  # what's used: the one set, or the one worked out from the SMTP host
+    imap_port: int
+    imap_checked_at: datetime | None
+    imap_error: str
 
 
 class SettingsUpdate(BaseModel):
@@ -44,6 +50,9 @@ class SettingsUpdate(BaseModel):
     digest_enabled: bool | None = None
     alerts_enabled: bool | None = None
     alerts_email: bool | None = None
+    imap_enabled: bool | None = None
+    imap_host: str | None = Field(default=None, max_length=255)
+    imap_port: int | None = Field(default=None, ge=1, le=65535)
 
 
 class TelegramLink(BaseModel):
