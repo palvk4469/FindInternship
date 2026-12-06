@@ -23,7 +23,9 @@ import { Button } from '@ui-sdk/react/button'
 import { Children, cloneElement, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 
 import type { GlassTempo } from './engine'
-import { GlassLayer, GlassSwap, type GlassMaterial } from './glass-layer'
+import type { GlassMaterial } from './glass-layer'
+import { GlassLayer } from './lazy'
+import { GlassSwap } from './glass-swap'
 
 export type GlassButtonSize = 'sm' | 'md' | 'lg' | 'xl'
 

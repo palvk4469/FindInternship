@@ -9,9 +9,11 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
+// Only a few code-like labels use the mono font, so it isn't preloaded on every page.
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false,
 });
 
 export const metadata: Metadata = {

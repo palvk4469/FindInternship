@@ -28,6 +28,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - "Forgot your password?" in Settings, next to both password fields: it emails a reset code to your address, and resetting keeps you signed in on this device.
 
 ### Fixed
+- Pages load faster: the WebGL glass (about 200 KB) now loads after the page appears, with the CSS look shown until then, and the mono font is no longer preloaded everywhere.
+- Groq's default model is now `openai/gpt-oss-120b`; Llama 3.3 70B was retired.
 - Signing up, signing in and changing a password are much faster on small servers, and no longer freeze everyone else's requests while a password is checked. Passwords use OWASP's recommended Argon2id settings; older ones are upgraded the next time their owner signs in.
 - Reading resumes and drafting with your own Gemini key works again: Google retired the model names FindIntern used, so it now uses Gemini 3.5 Flash and switches to Flash-Lite straight away if a model is busy or no longer offered.
 - A daily limit for the server's own email (`SYSTEM_EMAIL_DAILY_LIMIT`, e.g. 300 on Brevo's free plan): alerts, daily summaries and reminders pause at 80% of it, so sign-up codes and password resets keep going out on a busy day. Students' own applications and outreach use their own mailbox and don't count.
