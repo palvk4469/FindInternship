@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import {
+  BookOpen,
   Check,
   Clock,
   Copy,
@@ -79,17 +81,28 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
             Submitted {new Date(app.submitted_at).toLocaleDateString()}
           </span>
         )}
-        {pdfUrl && (
-          <a
-            href={pdfUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="ml-auto inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
-            <Download className="size-3" />
-            <span>Tailored PDF</span>
-          </a>
-        )}
+        <div className="ml-auto flex items-center gap-2">
+          {["submitted", "replied"].includes(app.status) && (
+            <Link
+              href={`/prep?application=${app.id}`}
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-500/10 dark:text-indigo-400"
+            >
+              <BookOpen className="size-3" />
+              <span>Interview prep</span>
+            </Link>
+          )}
+          {pdfUrl && (
+            <a
+              href={pdfUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <Download className="size-3" />
+              <span>Tailored PDF</span>
+            </a>
+          )}
+        </div>
       </div>
 
       {app.action_reason && app.status === "needs_action" && (

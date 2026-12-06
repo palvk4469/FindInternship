@@ -5,9 +5,12 @@ import { useEffect, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
+  BarChart3,
   Bell,
   CheckCircle2,
   FileCheck2,
+  Flame,
+  MessageSquareReply,
   Send,
   Sparkles,
 } from "lucide-react";
@@ -15,6 +18,7 @@ import {
 import { Badge, Button, Card } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import type { Outreach } from "@/lib/outreach";
 import type { ApplicationPage, JobPage, MatchPage, Onboarding, Watch } from "@/lib/types";
 
 const CHECKLIST: { key: keyof Onboarding; title: string; body: string; href: string; optional?: boolean }[] = [
@@ -31,6 +35,7 @@ export default function DashboardPage() {
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [appCounts, setAppCounts] = useState<{ needs_action: number; sent: number } | null>(null);
   const [fresh, setFresh] = useState<{ newCount: number; seen: boolean; following: number } | null>(null);
+  const [outreachStats, setOutreachStats] = useState<{ drafts: number; followups: number; replied: Outreach[] } | null>(null);
 
   useEffect(() => {
     Promise.all([api<JobPage>("/jobs", { query: { page_size: "1" } }), api<Watch[]>("/watches")])
@@ -41,6 +46,16 @@ export default function DashboardPage() {
 
     api<MatchPage>("/matches")
       .then((res) => setMatchCount(res.total))
+      .catch(() => undefined);
+
+    api<Outreach[]>("/outreach")
+      .then((rows) => {
+        setOutreachStats({
+          drafts: rows.filter((r) => r.status === "draft").length,
+          followups: rows.filter((r) => r.status === "sent" && r.followup_status === "ready").length,
+          replied: rows.filter((r) => r.status === "replied"),
+        });
+      })
       .catch(() => undefined);
 
     Promise.all([
@@ -75,9 +90,19 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/hiring-now">
+            <Button size="sm" variant="secondary" icon={<Flame className="size-3.5 text-amber-500" />}>
+              Hiring now
+            </Button>
+          </Link>
+          <Link href="/outcomes">
+            <Button size="sm" variant="secondary" icon={<BarChart3 className="size-3.5" />}>
+              Outcomes
+            </Button>
+          </Link>
           <Link href="/matches">
-            <Button icon={<Sparkles className="size-4" />}>
+            <Button size="sm" icon={<Sparkles className="size-3.5" />}>
               See your matches
             </Button>
           </Link>
@@ -185,6 +210,37 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {/* Outreach & Replies Pulse */}
+      {outreachStats && (outreachStats.drafts > 0 || outreachStats.followups > 0 || outreachStats.replied.length > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+              <MessageSquareReply className="size-5" />
+            </span>
+            <div>
+              <p className="font-semibold text-zinc-900 dark:text-white">Outreach &amp; Replies</p>
+              <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
+                {outreachStats.replied.length > 0 && `${outreachStats.replied.length} replied · `}
+                {outreachStats.followups > 0 && `${outreachStats.followups} follow-up${outreachStats.followups === 1 ? "" : "s"} ready · `}
+                {outreachStats.drafts > 0 && `${outreachStats.drafts} draft${outreachStats.drafts === 1 ? "" : "s"} waiting`}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {outreachStats.replied[0] && (
+              <Link href={`/prep?outreach=${outreachStats.replied[0].id}`}>
+                <Button size="sm" variant="secondary">
+                  Interview prep ({outreachStats.replied[0].company})
+                </Button>
+              </Link>
+            )}
+            <Link href="/outreach">
+              <Button size="sm">Open Outreach</Button>
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Getting Started Stepper */}
       <Card

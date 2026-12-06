@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { SiteFooter, SiteLogo } from "@/components/site-chrome";
+import { TryIt } from "@/components/features/try-it";
 import { ScoreGauge } from "@/components/ui";
 import { REPO_URL } from "@/lib/site";
 
@@ -206,9 +207,9 @@ export default function Home() {
               or two. You decide what gets sent.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/try" className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-3 font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200">
-                Drop your resume, see what fits <ArrowRight className="size-4" />
-              </Link>
+              <a href="#try" className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-3 font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200">
+                Drop your resume or LinkedIn PDF <ArrowRight className="size-4" />
+              </a>
               <Link href="/internships" className="rounded-xl border border-zinc-200 px-5 py-3 font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-900">
                 Browse internships
               </Link>
@@ -222,6 +223,16 @@ export default function Home() {
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-5 text-sm">
             <span className="font-medium text-zinc-900 dark:text-white">Looks across</span>
             {SOURCES.map((s) => <span key={s} className="text-zinc-600 dark:text-zinc-400">{s}</span>)}
+          </div>
+        </section>
+
+        <section id="try" className="mx-auto max-w-4xl scroll-mt-20 px-5 pt-16 pb-6">
+          <SectionHeading
+            title="See which internships fit you right now"
+            body="Drop your resume or LinkedIn “Save to PDF” export (or paste your profile text). No signup, no AI, and nothing stored on our servers."
+          />
+          <div className="mt-8 rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-xs dark:border-zinc-800 dark:bg-zinc-900/50">
+            <TryIt />
           </div>
         </section>
 

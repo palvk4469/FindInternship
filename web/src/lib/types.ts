@@ -135,6 +135,63 @@ export type Settings = {
   alerts_email: boolean;
   telegram_available: boolean;
   telegram_connected: boolean;
+  picks_enabled: boolean;
+  picks_hour: number;
+};
+
+export type OutcomeBucket = {
+  key: string;
+  label: string;
+  sent: number;
+  replied: number;
+  positive: number;
+  rate: number | null;
+};
+
+export type OutcomesData = {
+  tracking: boolean;
+  min_for_rate: number;
+  total: OutcomeBucket;
+  channels: OutcomeBucket[];
+  quality: OutcomeBucket[];
+  why_now: OutcomeBucket[];
+  weeks: { week: string; sent: number; replied: number }[];
+  median_reply_days: number | null;
+  bounced: number;
+};
+
+export type PrepNewsItem = {
+  title: string;
+  url: string;
+  kind: string;
+  source: string;
+  published_at: string;
+};
+
+export type PrepStory = {
+  title: string;
+  points: string[];
+  skills: string[];
+  hint: string;
+};
+
+export type PrepQuestion = {
+  question: string;
+  hint: string;
+};
+
+export type PrepPack = {
+  company: string;
+  role: string;
+  job_url: string;
+  news: PrepNewsItem[];
+  open_roles: number;
+  coverage: number | null;
+  matched: string[];
+  missing: string[];
+  stories: PrepStory[];
+  questions: PrepQuestion[];
+  ask_them: string[];
 };
 
 export type Message = { message: string };

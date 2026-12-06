@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { BookOpen, Briefcase, CalendarClock, CheckCircle2, Mail, MessageSquareReply, Paperclip, RefreshCw, Send, Sparkles, Trash2, TrendingUp, X } from "lucide-react";
+import { AtSign, BookOpen, Briefcase, CalendarClock, CheckCircle2, Mail, MessageSquareReply, Paperclip, Plus, RefreshCw, Send, Sparkles, Trash2, TrendingUp, X } from "lucide-react";
 
+import { CompanyContacts } from "@/components/features/company-contacts";
 import { SignalChip } from "@/components/features/signal-chip";
 import { Alert, Badge, Button, Card, EmptyState, Input, ScoreGauge, Skeleton, Textarea, Toggle, useAction } from "@/components/ui";
 import { ApiError, api, errorMessage } from "@/lib/api";
@@ -70,11 +71,18 @@ function FollowUps({ item, onChange }: { item: Outreach; onChange: (o: Outreach)
   if (item.status === "replied") {
     const kind = item.reply_kind ? REPLY_KIND[item.reply_kind] : null;
     return (
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">
-        <MessageSquareReply className="size-4" />
-        {item.company} replied{item.replied_at ? ` ${timeAgo(item.replied_at)}` : ""}.
-        {kind && <Badge tone={kind.tone}>{kind.label}</Badge>}
-        <span className="text-xs text-emerald-800/80 dark:text-emerald-300/80">No more follow-ups. Answer them from your inbox.</span>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">
+        <div className="flex flex-wrap items-center gap-2">
+          <MessageSquareReply className="size-4" />
+          <span>{item.company} replied{item.replied_at ? ` ${timeAgo(item.replied_at)}` : ""}.</span>
+          {kind && <Badge tone={kind.tone}>{kind.label}</Badge>}
+          <span className="text-xs text-emerald-800/80 dark:text-emerald-300/80">No more follow-ups. Answer them from your inbox.</span>
+        </div>
+        <Link href={`/prep?outreach=${item.id}`}>
+          <Button size="sm" variant="secondary" icon={<BookOpen className="size-3.5" />}>
+            Prepare for interview
+          </Button>
+        </Link>
       </div>
     );
   }
@@ -168,6 +176,20 @@ function Editor({ item, onChange }: { item: Outreach; onChange: (o: Outreach | n
           <Input label="To" type="email" value={form.to_address} disabled={!draft} onChange={(e) => setForm({ ...form, to_address: e.target.value })} placeholder="careers@company.com" />
           <Input label="Their name (optional)" value={form.to_name} disabled={!draft} onChange={(e) => setForm({ ...form, to_name: e.target.value })} />
         </div>
+        {draft && (
+          <details className="rounded-xl border border-zinc-200/80 p-3 text-xs dark:border-zinc-800" open={!form.to_address}>
+            <summary className="flex cursor-pointer items-center gap-1.5 font-medium text-zinc-700 dark:text-zinc-300">
+              <AtSign className="size-3.5" /> Find or pick a contact for {item.company}
+            </summary>
+            <div className="mt-3">
+              <CompanyContacts
+                company={item.company}
+                companyNorm={item.company_norm}
+                onPick={(c) => setForm((f) => ({ ...f, to_address: c.email, to_name: c.name || f.to_name }))}
+              />
+            </div>
+          </details>
+        )}
         <Input label="Subject" value={form.subject} disabled={!draft} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
         <Textarea label={`Email (${words} words)`} rows={14} value={form.body} disabled={!draft} onChange={(e) => setForm({ ...form, body: e.target.value })} />
         <p className="flex items-center gap-1.5 text-xs text-zinc-500">
@@ -231,6 +253,10 @@ export function OutreachBoard() {
   const [rows, setRows] = useState<Outreach[] | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("draft");
   const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [newCo, setNewCo] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const startNew = useAction();
 
   const load = useCallback(async () => {
     try {
@@ -259,14 +285,46 @@ export function OutreachBoard() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Outreach</h1>
-        <p className="mt-1 max-w-2xl text-sm text-zinc-500">
-          Short, personal emails to the people who hire, written from your confirmed facts and the company&apos;s news.
-          Nothing is sent until you press Send, and it goes from your own email. Start one from{" "}
-          <Link href="/hiring-now" className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">Hiring now</Link> or any job.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Outreach</h1>
+          <p className="mt-1 max-w-2xl text-sm text-zinc-500">
+            Short, personal emails to the people who hire, written from your confirmed facts and the company&apos;s news.
+            Nothing is sent until you press Send, and it goes from your own email. Start one from{" "}
+            <Link href="/hiring-now" className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">Hiring now</Link>, any job, or draft one right here.
+          </p>
+        </div>
+        <Button size="sm" icon={<Plus className="size-3.5" />} onClick={() => setCreating((c) => !c)}>
+          New outreach
+        </Button>
       </div>
+      {creating && (
+        <Card title="Draft a new outreach email" description="Enter a company name (and optionally the contact email you found).">
+          <form
+            className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const created = await startNew.run(() =>
+                api<Outreach>("/outreach", {
+                  json: { company: newCo.trim(), ...(newEmail.trim() ? { to_address: newEmail.trim() } : {}) },
+                }),
+              );
+              if (created) {
+                setNewCo("");
+                setNewEmail("");
+                setCreating(false);
+                await load();
+                router.replace(`/outreach?id=${created.id}`);
+              }
+            }}
+          >
+            <Input label="Company" required value={newCo} onChange={(e) => setNewCo(e.target.value)} placeholder="e.g. Acme Labs" />
+            <Input label="To email (optional)" type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="founder@acme.in" />
+            <Button type="submit" loading={startNew.pending}>Draft email</Button>
+            {startNew.error && <div className="sm:col-span-3"><Alert tone="error">{startNew.error}</Alert></div>}
+          </form>
+        </Card>
+      )}
       <VoiceSample />
       {error && <Alert tone="error">{error}</Alert>}
 

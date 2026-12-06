@@ -145,25 +145,72 @@ async def list_matches(
         )
     )
     items = [
-        MatchOut(
-            id=m.id,
-            score=m.score,
-            keyword_score=m.keyword_score,
-            method=m.method,
-            reasons=m.reasons,
-            decision=m.decision,
-            feedback=m.feedback,
-            resume_id=m.resume_id,
-            resume_label=resume_labels.get(m.resume_id) if m.resume_id else None,
-            has_tailored=j.id in tailored,
-            application_id=applications.get(j.id, (None, None))[0],
-            application_status=applications.get(j.id, (None, None))[1],
-            updated_at=m.updated_at,
-            job=JobOut.model_validate(j),
+        _match_out(
+            m,
+            j,
+            resume_labels.get(m.resume_id) if m.resume_id else None,
+            applications.get(j.id, (None, None)),
+            j.id in tailored,
         )
         for m, j in rows
     ]
     return MatchPage(items=items, total=total, page=page, page_size=page_size)
+
+
+def _match_out(
+    m: Match,
+    j: Job,
+    resume_label: str | None,
+    app_info: tuple[uuid.UUID | None, str | None],
+    has_tailored: bool,
+) -> MatchOut:
+    return MatchOut(
+        id=m.id,
+        score=m.score,
+        keyword_score=m.keyword_score,
+        method=m.method,
+        reasons=m.reasons,
+        decision=m.decision,
+        feedback=m.feedback,
+        resume_id=m.resume_id,
+        resume_label=resume_label,
+        has_tailored=has_tailored,
+        application_id=app_info[0],
+        application_status=app_info[1],
+        updated_at=m.updated_at,
+        job=JobOut.model_validate(j),
+    )
+
+
+@router.get("/{match_id}")
+async def get_match(match_id: uuid.UUID, user: VerifiedUser, session: SessionDep) -> MatchOut:
+    m = await _owned(session, user.id, match_id)
+    j = await session.get(Job, m.job_id)
+    assert j is not None
+    resume_label = (
+        await session.scalar(select(Resume.label).where(Resume.id == m.resume_id))
+        if m.resume_id
+        else None
+    )
+    app_row = (
+        await session.execute(
+            select(Application.id, Application.status).where(
+                Application.user_id == user.id, Application.job_id == j.id
+            )
+        )
+    ).first()
+    has_tailored = (
+        await session.scalar(
+            select(TailoredResume.id).where(
+                TailoredResume.user_id == user.id, TailoredResume.job_id == j.id
+            )
+        )
+        is not None
+    )
+    app_info: tuple[uuid.UUID | None, str | None] = (
+        (app_row[0], app_row[1]) if app_row else (None, None)
+    )
+    return _match_out(m, j, resume_label, app_info, has_tailored)
 
 
 @router.put("/{match_id}/feedback")

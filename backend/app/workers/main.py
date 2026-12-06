@@ -13,7 +13,7 @@ from app.api.admin import HEARTBEAT_KEY
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import HarvestRun, Preferences, SourceState, User, UserSettings
-from app.services import replies, telegram
+from app.services import copilot, replies, telegram
 from app.services.alerts import send_alerts
 from app.services.applying.auto import auto_apply
 from app.services.applying.digest import send_due_digests
@@ -112,6 +112,12 @@ async def mail_sync(ctx: dict[str, Any]) -> int:
         return await replies.sync_all(session, datetime.now(UTC))
 
 
+async def daily_picks(ctx: dict[str, Any]) -> int:
+    """Hourly: Telegram picks for students whose chosen hour has come."""
+    async with SessionLocal() as session:
+        return await copilot.picks_due(session, datetime.now(UTC))
+
+
 async def telegram_poll(ctx: dict[str, Any]) -> int:
     """Every minute, if a bot is configured: connect accounts that pressed Start."""
     if not telegram.enabled():
@@ -182,7 +188,7 @@ class WorkerSettings:
     functions = [
         harvest_source, harvest_due, match_user, match_all, dispatch, digests,
         analyze_application, cleanup, telegram_poll, program_reminders, signals_due,
-        outreach_followups, mail_sync,
+        outreach_followups, mail_sync, daily_picks,
     ]  # fmt: skip
     cron_jobs = [
         cron(harvest_due, minute=7, run_at_startup=True),
@@ -194,6 +200,7 @@ class WorkerSettings:
         cron(signals_due, hour=set(range(0, 24, 2)), minute=50),
         cron(outreach_followups, minute=45),
         cron(mail_sync, minute=set(range(3, 60, 10))),
+        cron(daily_picks, minute=5),
         cron(cleanup, hour=3, minute=40),
     ]
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)

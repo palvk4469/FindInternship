@@ -31,6 +31,7 @@ class Match(UUIDPk, TimestampMixin, Base):
     feedback: Mapped[str] = mapped_column(String(12), default="")  # useful | not_useful | ""
     # Hash of the facts + preferences the score was computed from; a change triggers a rescore.
     profile_hash: Mapped[str] = mapped_column(String(64))
+    picked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # daily picks
 
 
 class MatchRun(UUIDPk, Base):

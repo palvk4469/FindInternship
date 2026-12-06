@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 
-import { Alert, Badge, Button } from "@/components/ui";
+import { Alert, Badge, Button, Skeleton } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import type { Profile } from "@/lib/types";
 
@@ -60,7 +60,15 @@ function PathView({ id, onBack }: { id: string; onBack: () => void }) {
   }
 
   if (error) return <Alert tone="error">{error}</Alert>;
-  if (!path) return null;
+  if (!path) {
+    return (
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-24 rounded-2xl" />
+        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="h-40 rounded-2xl" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -140,7 +148,15 @@ export function CareerPaths() {
   }, []);
 
   if (error) return <Alert tone="error">{error}</Alert>;
-  if (!paths) return null;
+  if (!paths) {
+    return (
+      <div className="grid gap-4 sm:grid-cols-2">
+        {[1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-36 rounded-2xl" />
+        ))}
+      </div>
+    );
+  }
   if (open) return <PathView id={open} onBack={() => setOpen(null)} />;
 
   return (

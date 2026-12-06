@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bell, BellRing, CalendarDays, ExternalLink } from "lucide-react";
 
-import { Alert, Badge, Button } from "@/components/ui";
+import { Alert, Badge, Button, Skeleton } from "@/components/ui";
 import { ApiError, api, errorMessage } from "@/lib/api";
 
 type Program = {
@@ -108,7 +108,15 @@ export function ProgramList() {
   }
 
   if (error) return <Alert tone="error">{error}</Alert>;
-  if (!data) return null;
+  if (!data) {
+    return (
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-36 rounded-2xl" />
+        <Skeleton className="h-44 rounded-2xl" />
+        <Skeleton className="h-44 rounded-2xl" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-5">

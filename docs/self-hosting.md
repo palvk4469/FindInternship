@@ -71,7 +71,7 @@ For a public deployment (for example a college coding club hosting FindIntern fo
    - optionally `ALLOWED_EMAIL_DOMAINS=["yourcollege.ac.in"]` to limit sign-ups to college addresses, or `SIGNUPS_OPEN=false` once everyone has joined
    - optionally `PUBLIC_JOBS=false` to hide the read-only `/internships` list (and `/try`) from visitors who aren't signed in
    - optionally `SIGNALS=false` to stop reading funding news and the HN hiring thread (the Hiring now page then stays empty)
-   - optionally `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` (from @BotFather) so students can get instant job alerts on Telegram
+   - optionally `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` (from @BotFather) so students can get instant job alerts, daily picks with buttons and quick commands (/picks, /status, /pause) on Telegram. Telegram only accepts https links on buttons, so "Edit on web" buttons appear when `APP_URL` is https
 3. Start with the production override:
 
    ```bash
