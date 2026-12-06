@@ -18,6 +18,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-8 text-sm text-zinc-500 dark:text-zinc-400">
         <OperatorNote className="w-full" />
         <span>FindIntern · MIT license</span>
+        <Link href="/internships" className="hover:text-zinc-900 dark:hover:text-white">Open internships</Link>
         <Link href="/programs" className="hover:text-zinc-900 dark:hover:text-white">Paid programs</Link>
         <Link href="/tools/match" className="hover:text-zinc-900 dark:hover:text-white">Resume vs a job</Link>
         <Link href="/paths" className="hover:text-zinc-900 dark:hover:text-white">What to learn</Link>

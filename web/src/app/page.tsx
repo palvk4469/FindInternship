@@ -182,6 +182,7 @@ export default function Home() {
             <a href="#applying" className="hover:text-zinc-900 dark:hover:text-white">Applying</a>
             <a href="#honest" className="hover:text-zinc-900 dark:hover:text-white">Staying honest</a>
             <a href="#faq" className="hover:text-zinc-900 dark:hover:text-white">FAQ</a>
+            <Link href="/internships" className="hover:text-zinc-900 dark:hover:text-white">Internships</Link>
             <Link href="/programs" className="hover:text-zinc-900 dark:hover:text-white">Paid programs</Link>
             <Link href="/paths" className="hover:text-zinc-900 dark:hover:text-white">What to learn</Link>
             <Link href="/check" className="hover:text-zinc-900 dark:hover:text-white">Is an offer real?</Link>
@@ -207,6 +208,9 @@ export default function Home() {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/signup" className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-3 font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200">
                 Get started <ArrowRight className="size-4" />
+              </Link>
+              <Link href="/internships" className="rounded-xl border border-zinc-200 px-5 py-3 font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-900">
+                Browse internships
               </Link>
               <a href="#how" className="rounded-xl border border-zinc-200 px-5 py-3 font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-900">
                 See how it works

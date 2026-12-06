@@ -14,6 +14,8 @@ FindIntern is an open-source, self-hostable assistant for students. You set your
 5. **Never applies twice**, across sites and channels, and survives crashes without double-sending.
 6. **Tells you first.** Follow the companies you want and save searches: when a new job fits, you hear about it straight away by email or Telegram, plus a daily digest and a "needs you" inbox.
 
+Anyone can browse the open internships at `/internships` without an account; signing up adds matching, alerts and applying.
+
 **Two ways to use it**, with the same code: run your own copy with Docker (below), or host one for other people ([free on Azure for Students](docs/deploy-azure.md)).
 
 > **Status: v0.1, feature-complete for self-hosting.** Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -46,7 +46,7 @@ def filtered_jobs(
     return stmt
 
 
-async def _also_on(session: SessionDep, ids: list[uuid.UUID]) -> dict[uuid.UUID, list[AlsoOn]]:
+async def also_on_map(session: SessionDep, ids: list[uuid.UUID]) -> dict[uuid.UUID, list[AlsoOn]]:
     out: dict[uuid.UUID, list[AlsoOn]] = {}
     if not ids:
         return out
@@ -99,7 +99,7 @@ async def list_jobs(
             .limit(page_size)
         )
     )
-    also = await _also_on(session, [j.id for j in rows])
+    also = await also_on_map(session, [j.id for j in rows])
     items = []
     for job in rows:
         out = JobOut.model_validate(job)
@@ -125,5 +125,5 @@ async def get_job(job_id: uuid.UUID, user: VerifiedUser, session: SessionDep) ->
     if job is None:
         raise HTTPException(404, "Job not found")
     out = JobDetail.model_validate(job)
-    out.also_on = (await _also_on(session, [job.id])).get(job.id, [])
+    out.also_on = (await also_on_map(session, [job.id])).get(job.id, [])
     return out

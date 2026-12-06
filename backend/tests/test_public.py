@@ -1,0 +1,54 @@
+"""Visitors can browse open jobs before signing up; nothing personal is shown."""
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from httpx import AsyncClient
+
+from app.config import get_settings
+from app.db import SessionLocal
+from tests.matching_helpers import make_job
+
+
+async def seed() -> None:
+    async with SessionLocal() as s:
+        s.add(make_job(external_id="1", url="https://example.com/1", first_seen=datetime.now(UTC)))
+        s.add(make_job(external_id="2", url="https://example.com/2", company="Remote Co",
+                       role="Frontend Intern", workplace="remote",
+                       first_seen=datetime.now(UTC) - timedelta(days=3)))  # fmt: skip
+        s.add(make_job(external_id="3", url="https://example.com/3", status="closed"))
+        s.add(make_job(external_id="4", url="https://example.com/4", company="Old Co",
+                       job_type="full_time", role="Engineer",
+                first_seen=datetime.now(UTC) - timedelta(days=9)))  # fmt: skip
+        await s.commit()
+
+
+async def test_public_jobs_without_login(client: AsyncClient) -> None:
+    await seed()
+    resp = await client.get("/api/public/jobs")
+    assert resp.status_code == 200 and "max-age" in resp.headers["cache-control"]
+    page = resp.json()
+    assert page["total"] == 3 and page["page_size"] == 20  # closed jobs are left out
+    assert page["items"][0]["company"] == "Acme Labs"  # newest first
+    assert "description" not in page["items"][0]
+    remote = (await client.get("/api/public/jobs", params={"workplace": "remote"})).json()
+    assert [j["company"] for j in remote["items"]] == ["Remote Co"]
+    interns = (
+        await client.get("/api/public/jobs", params={"job_type": "internship", "q": "frontend"})
+    ).json()
+    assert interns["total"] == 1
+    assert (await client.get("/api/public/jobs", params={"page": 26})).status_code == 422
+
+
+async def test_public_stats(client: AsyncClient) -> None:
+    await seed()
+    stats = (await client.get("/api/public/stats")).json()
+    assert stats == {"open_jobs": 3, "internships": 2, "companies": 3, "new_today": 1, "sources": 1}
+
+
+async def test_operator_can_turn_it_off(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "public_jobs", False)
+    assert (await client.get("/api/public/jobs")).status_code == 404
+    assert (await client.get("/api/public/stats")).status_code == 404

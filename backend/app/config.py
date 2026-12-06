@@ -56,6 +56,8 @@ class Settings(BaseSettings):
 
     # Hosted mode controls.
     signups_open: bool = True
+    # A read-only list of open jobs that visitors can browse before signing up (/internships).
+    public_jobs: bool = True
     max_users: int = 0  # verified accounts this server accepts; 0 means no limit
     operator_contact: str = ""  # shown publicly when this copy is hosted for other people
     worker_max_jobs: int = 2  # background jobs at once; each form read runs a browser
