@@ -110,7 +110,7 @@ export default function SourcesPage() {
                     <span>{s.display_name}</span>
                     <ExternalLink className="size-3 text-zinc-400" />
                   </a>
-                  <p className="font-mono text-xs text-zinc-500 mt-0.5">
+                  <p className="tabular-nums text-xs text-zinc-500 mt-0.5">
                     {s.open_jobs.toLocaleString("en-IN")} open jobs tracked
                   </p>
                 </div>

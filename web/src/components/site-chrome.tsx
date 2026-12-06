@@ -114,11 +114,11 @@ export function SiteFooter() {
             <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
               Open-source internship search, truthful resume tailoring, and direct outreach with you in control.
             </p>
-            <span className="font-mono text-[11px] text-zinc-400">MIT License · Self-hostable</span>
+            <span className="tabular-nums text-[11px] text-zinc-400">MIT License · Self-hostable</span>
           </div>
 
           <div className="flex flex-col gap-2 text-sm">
-            <span className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">Explore</span>
+            <span className="text-[13px] font-semibold text-zinc-400">Explore</span>
             <Link href="/try" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Try with your resume</Link>
             <Link href="/internships" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Open internships</Link>
             <Link href="/programs" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Paid programs</Link>
@@ -126,7 +126,7 @@ export function SiteFooter() {
           </div>
 
           <div className="flex flex-col gap-2 text-sm">
-            <span className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">Free Tools</span>
+            <span className="text-[13px] font-semibold text-zinc-400">Free Tools</span>
             <Link href="/tools/match" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Resume vs a job</Link>
             <Link href="/check" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Is an offer real?</Link>
             <Link href="/login" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Sign in</Link>
@@ -134,7 +134,7 @@ export function SiteFooter() {
           </div>
 
           <div className="flex flex-col gap-2 text-sm">
-            <span className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">Trust &amp; Code</span>
+            <span className="text-[13px] font-semibold text-zinc-400">Trust &amp; Code</span>
             <Link href="/privacy" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Privacy policy</Link>
             <Link href="/contacts/optout" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Remove my email</Link>
             <a href={REPO_URL} className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Source code</a>

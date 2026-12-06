@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, Archive, CheckCircle2, Clock, FileText, Mail, Send } from "lucide-react";
+import { AlertCircle, Archive, ArrowRight, CheckCircle2, Clock, FileText, Mail, Send } from "lucide-react";
 
 import { ApplicationPanel } from "@/components/features/application-panel";
 import { Badge, Modal } from "@/components/ui";
@@ -15,14 +15,22 @@ type Column = {
   icon: React.ComponentType<{ className?: string }>;
   iconClass: string;
   statuses: Application["status"][];
+  empty: string;
 };
 
 const COLUMNS: Column[] = [
-  { id: "needs_action", title: "Needs you", icon: AlertCircle, iconClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400", statuses: ["needs_action", "ready"] },
-  { id: "in_progress", title: "In progress", icon: Clock, iconClass: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400", statuses: ["preparing", "queued", "submitting"] },
-  { id: "submitted", title: "Applied", icon: CheckCircle2, iconClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400", statuses: ["submitted", "replied"] },
-  { id: "closed", title: "Closed", icon: Archive, iconClass: "bg-zinc-200/60 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400", statuses: ["skipped", "failed", "withdrawn"] },
+  { id: "needs_action", title: "Needs you", icon: AlertCircle, iconClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400", statuses: ["needs_action", "ready"], empty: "You're all caught up." },
+  { id: "in_progress", title: "In progress", icon: Clock, iconClass: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400", statuses: ["preparing", "queued", "submitting"], empty: "Applications being prepared or sent show here." },
+  { id: "submitted", title: "Applied", icon: CheckCircle2, iconClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400", statuses: ["submitted", "replied"], empty: "Sent applications land here. Replies are flagged." },
+  { id: "closed", title: "Closed", icon: Archive, iconClass: "bg-zinc-200/60 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400", statuses: ["skipped", "failed", "withdrawn"], empty: "Skipped and withdrawn ones." },
 ];
+
+/** "Apply on Internshala: FindIntern prepared everything…" → "Apply on Internshala". */
+function nextStep(reason: string): string {
+  const head = reason.split(/[:.]/)[0].trim();
+  if (!head) return "Open to finish";
+  return head.length <= 26 ? head : head.split(/\s+/).slice(0, 3).join(" ");
+}
 
 function ChannelLabel({ app }: { app: Application }) {
   const Icon = app.channel === "email" ? Mail : app.channel === "form" ? FileText : Send;
@@ -46,7 +54,7 @@ export function KanbanBoard({ items, onChange }: { items: Application[]; onChang
           const Icon = col.icon;
           const cards = items.filter((a) => col.statuses.includes(a.status));
           return (
-            <section key={col.id} className="flex flex-col rounded-2xl border border-separator bg-zinc-100/40 p-4 dark:bg-zinc-950/40">
+            <section key={col.id} className="flex flex-col rounded-3xl border border-separator bg-fill p-3.5">
               <div className="mb-3 flex items-center justify-between border-b border-separator pb-3">
                 <div className="flex items-center gap-2">
                   <div className={`flex size-6 items-center justify-center rounded-lg ${col.iconClass}`}>
@@ -54,7 +62,7 @@ export function KanbanBoard({ items, onChange }: { items: Application[]; onChang
                   </div>
                   <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-white">{col.title}</h2>
                 </div>
-                <span className="flex size-6 items-center justify-center rounded-full font-mono text-xs font-semibold text-zinc-600 shadow-xs dark:text-zinc-300">
+                <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-fill-strong px-2 tabular-nums text-xs font-semibold text-label-2">
                   {cards.length}
                 </span>
               </div>
@@ -62,14 +70,14 @@ export function KanbanBoard({ items, onChange }: { items: Application[]; onChang
               <div className="flex flex-1 flex-col gap-3 xl:min-h-80">
                 {cards.length === 0 ? (
                   <p className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-separator p-4 text-center text-xs text-zinc-500 dark:text-zinc-400">
-                    Nothing here
+                    {col.empty}
                   </p>
                 ) : (
                   cards.map((a) => (
                     <button
                       key={a.id}
                       onClick={() => setSelectedId(a.id)}
-                      className="flex flex-col gap-2 rounded-xl border glass p-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 glass-interactive"
+                      className="flex flex-col gap-2 rounded-2xl border glass glass-interactive p-3.5 text-left"
                     >
                       <span className="line-clamp-2 text-sm font-semibold text-zinc-900 dark:text-white">{a.job.role}</span>
                       <span className="truncate text-xs font-medium text-zinc-500 dark:text-zinc-400">{a.job.company}</span>
@@ -83,8 +91,9 @@ export function KanbanBoard({ items, onChange }: { items: Application[]; onChang
                         <span><Badge tone={STATUS_TONE[a.status]}>{STATUS_LABEL[a.status]}</Badge></span>
                       )}
                       {a.action_reason && a.status === "needs_action" && (
-                        <span className="rounded-lg bg-amber-500/5 p-2 text-xs text-amber-800 dark:text-amber-300">
-                          <span className="line-clamp-3">{a.action_reason}</span>
+                        <span className="flex items-center gap-1.5 border-t border-separator pt-2 text-xs font-semibold text-tint" title={a.action_reason}>
+                          <span className="truncate">{nextStep(a.action_reason)}</span>
+                          <ArrowRight className="size-3.5 shrink-0" />
                         </span>
                       )}
                     </button>

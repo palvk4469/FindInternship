@@ -145,7 +145,7 @@ function PrepContent() {
                   )}
                   {pack.matched.length > 0 && (
                     <div>
-                      <p className="mb-1.5 text-xs font-semibold tracking-wider text-zinc-500 uppercase">You have</p>
+                      <p className="mb-1.5 text-[13px] font-semibold text-zinc-500">You have</p>
                       <div className="flex flex-wrap gap-1.5">
                         {pack.matched.map((s) => (
                           <Badge key={s} tone="success">
@@ -157,7 +157,7 @@ function PrepContent() {
                   )}
                   {pack.missing.length > 0 && (
                     <div>
-                      <p className="mb-1.5 text-xs font-semibold tracking-wider text-zinc-500 uppercase">Not on your profile yet</p>
+                      <p className="mb-1.5 text-[13px] font-semibold text-zinc-500">Not on your profile yet</p>
                       <div className="flex flex-wrap gap-1.5">
                         {pack.missing.map((s) => (
                           <Badge key={s} tone="warning">

@@ -77,7 +77,7 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
         {/* Match Radial Score */}
         <div className="flex items-center gap-3 sm:flex-col sm:items-center">
           <ScoreGauge score={match.score} size={54} />
-          <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 sm:text-center">
+          <span className="text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400 sm:text-center">
             {match.method === "keyword" ? "Keyword" : "AI Fit"}
           </span>
         </div>
@@ -287,6 +287,7 @@ function MatchesContent() {
 
   const run = status?.last_run;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
+  const hidden = data && status ? Math.max(0, (status.counts.new ?? 0) - data.total) : 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -389,7 +390,7 @@ function MatchesContent() {
               <span className="inline-flex items-center gap-1.5">
                 <span>{{ new: "New", shortlisted: "Shortlisted", dismissed: "Dismissed" }[t]}</span>
                 {status?.counts[t] ? (
-                  <span className="rounded-full bg-black/10 px-1.5 py-0.5 font-mono text-[10px] dark:bg-white/15">
+                  <span className="rounded-full bg-black/10 px-1.5 py-0.5 tabular-nums text-[10px] dark:bg-white/15">
                     {status.counts[t]}
                   </span>
                 ) : null}
@@ -461,6 +462,24 @@ function MatchesContent() {
         </ul>
       )}
 
+      {data && tab === "new" && !showLow && hidden > 0 && page >= pages && (
+        <div className="flex flex-col items-start gap-3 rounded-3xl border border-dashed border-separator p-5 sm:flex-row sm:items-center animate-rise">
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-label">
+              {hidden.toLocaleString("en-IN")} more {hidden === 1 ? "job passed" : "jobs passed"} your filters but scored below the bar
+            </p>
+            <p className="mt-0.5 text-[13px] text-label-2">
+              {status?.llm_available
+                ? "They are still open and fit your preferences. Worth a quick look."
+                : "Keyword scoring is strict, so good roles often land here. Worth a quick look."}
+            </p>
+          </div>
+          <Button size="sm" onClick={() => { setShowLow(true); setPage(1); }} icon={<Sparkles className="size-3.5" />}>
+            Show all {(hidden + data.total).toLocaleString("en-IN")}
+          </Button>
+        </div>
+      )}
+
       {/* Pagination */}
       {data && pages > 1 && (
         <div className="flex items-center justify-center gap-3 pt-4">
@@ -472,7 +491,7 @@ function MatchesContent() {
           >
             Previous
           </Button>
-          <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
+          <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
             Page {page} of {pages}
           </span>
           <Button

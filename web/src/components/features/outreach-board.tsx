@@ -229,7 +229,7 @@ function Editor({ item, onChange }: { item: Outreach; onChange: (o: Outreach | n
           </ul>
         )}
         <div>
-          <h3 className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">Where the claims come from</h3>
+          <h3 className="text-[13px] font-semibold text-zinc-500">Where the claims come from</h3>
           <ul className="mt-2 flex flex-col gap-2 text-xs">
             {item.evidence.map((e, i) => (
               <li key={i} className="flex gap-2 text-zinc-700 dark:text-zinc-300">
@@ -271,13 +271,15 @@ export function OutreachBoard() {
     void load();
   }, [load]);
 
-  const current = rows?.find((r) => r.id === selected) ?? null;
-  const shownTab = current ? TABS.find((t) => (t.match as readonly string[]).includes(current.status))?.key ?? tab : tab;
+  const picked = rows?.find((r) => r.id === selected) ?? null;
+  const shownTab = picked ? TABS.find((t) => (t.match as readonly string[]).includes(picked.status))?.key ?? tab : tab;
   const listed = rows?.filter((r) => (TABS.find((t) => t.key === shownTab)!.match as readonly string[]).includes(r.status)) ?? [];
+  // Open the first email of the tab so the editor is never an empty pane.
+  const current = picked ?? listed[0] ?? null;
 
   function update(o: Outreach | null) {
     if (o === null) {
-      setRows((rs) => rs?.filter((r) => r.id !== selected) ?? null);
+      setRows((rs) => rs?.filter((r) => r.id !== current?.id) ?? null);
       router.replace("/outreach");
       return;
     }
@@ -345,7 +347,7 @@ export function OutreachBoard() {
                 <span className="inline-flex items-center gap-1.5">
                   <span>{t.label}</span>
                   {n > 0 && (
-                    <span className="rounded-full bg-black/10 px-1.5 py-0.5 font-mono text-[10px] dark:bg-white/15">
+                    <span className="rounded-full bg-black/10 px-1.5 py-0.5 tabular-nums text-[10px] dark:bg-white/15">
                       {n}
                     </span>
                   )}
@@ -368,12 +370,17 @@ export function OutreachBoard() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
           <ul className="flex flex-col gap-2">
-            {listed.length === 0 && <li className="text-sm text-zinc-500">Nothing here yet.</li>}
+            {listed.length === 0 && (
+              <li className="rounded-2xl border border-dashed border-separator p-4 text-sm text-label-2">
+                {shownTab === "sent" ? "Emails you send show up here, with follow-ups." : shownTab === "replied" ? "Replies land here. Turn on reply tracking in Settings to catch them automatically." : "Nothing here yet."}
+              </li>
+            )}
             {listed.map((r) => (
               <li key={r.id}>
                 <button
                   onClick={() => router.replace(`/outreach?id=${r.id}`)}
-                  className={`w-full rounded-xl border p-3 text-left ${r.id === selected ? "border-zinc-900 dark:border-white" : "border-zinc-200 hover:border-zinc-300 dark:border-zinc-800"}`}
+                  aria-current={r.id === current?.id ? "true" : undefined}
+                  className={`w-full rounded-2xl border p-3.5 text-left transition-[background-color,border-color,box-shadow] duration-200 ${r.id === current?.id ? "glass border-tint/60 ring-2 ring-tint/25" : "border-separator hover:bg-fill"}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate font-semibold text-sm text-zinc-900 dark:text-white">{r.company}</span>
@@ -399,7 +406,9 @@ export function OutreachBoard() {
               <Editor key={`${current.id}-${current.status}`} item={current} onChange={update} />
             </Card>
           ) : (
-            <p className="text-sm text-zinc-500">Pick an email to read or edit it.</p>
+            <div className="hidden items-center justify-center rounded-3xl border border-dashed border-separator p-10 text-sm text-label-2 lg:flex">
+              Nothing in this tab.
+            </div>
           )}
         </div>
       )}

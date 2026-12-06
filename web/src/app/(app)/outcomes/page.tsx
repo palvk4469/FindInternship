@@ -24,7 +24,7 @@ function BucketRows({ buckets, minForRate }: { buckets: OutcomeBucket[]; minForR
         <li key={b.key} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
           <div className="min-w-0">
             <p className="font-medium text-zinc-900 dark:text-white">{b.label}</p>
-            <p className="mt-0.5 font-mono text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mt-0.5 tabular-nums text-xs text-zinc-500 dark:text-zinc-400">
               {b.sent} sent · {b.replied} replied
               {b.positive > 0 ? ` · ${b.positive} interested` : ""}
             </p>
@@ -119,7 +119,7 @@ export default function OutcomesPage() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="flex flex-col rounded-2xl border glass p-5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                    <span className="text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
                       Total sent
                     </span>
                     <div className="flex size-8 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
@@ -127,7 +127,7 @@ export default function OutcomesPage() {
                     </div>
                   </div>
                   <div className="mt-3 flex items-baseline gap-2">
-                    <span className="font-mono text-2xl font-bold text-zinc-900 dark:text-white">
+                    <span className="tabular-nums text-2xl font-bold text-zinc-900 dark:text-white">
                       {data.total.sent}
                     </span>
                     {data.bounced > 0 && (
@@ -140,7 +140,7 @@ export default function OutcomesPage() {
 
                 <div className="flex flex-col rounded-2xl border glass p-5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                    <span className="text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
                       Replies
                     </span>
                     <div className="flex size-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -148,7 +148,7 @@ export default function OutcomesPage() {
                     </div>
                   </div>
                   <div className="mt-3 flex items-baseline gap-2">
-                    <span className="font-mono text-2xl font-bold text-zinc-900 dark:text-white">
+                    <span className="tabular-nums text-2xl font-bold text-zinc-900 dark:text-white">
                       {data.total.replied}
                     </span>
                     <span className="text-xs text-zinc-500 dark:text-zinc-400">
@@ -159,7 +159,7 @@ export default function OutcomesPage() {
 
                 <div className="flex flex-col rounded-2xl border glass p-5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                    <span className="text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
                       Interested
                     </span>
                     <div className="flex size-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -167,7 +167,7 @@ export default function OutcomesPage() {
                     </div>
                   </div>
                   <div className="mt-3 flex items-baseline gap-2">
-                    <span className="font-mono text-2xl font-bold text-zinc-900 dark:text-white">
+                    <span className="tabular-nums text-2xl font-bold text-zinc-900 dark:text-white">
                       {data.total.positive}
                     </span>
                     <span className="text-xs text-zinc-500 dark:text-zinc-400">positive replies</span>
@@ -176,7 +176,7 @@ export default function OutcomesPage() {
 
                 <div className="flex flex-col rounded-2xl border glass p-5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                    <span className="text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
                       Median reply
                     </span>
                     <div className="flex size-8 items-center justify-center rounded-xl bg-fill-strong text-zinc-600 dark:text-zinc-300">
@@ -184,7 +184,7 @@ export default function OutcomesPage() {
                     </div>
                   </div>
                   <div className="mt-3 flex items-baseline gap-2">
-                    <span className="font-mono text-2xl font-bold text-zinc-900 dark:text-white">
+                    <span className="tabular-nums text-2xl font-bold text-zinc-900 dark:text-white">
                       {data.median_reply_days !== null ? `${data.median_reply_days}d` : "—"}
                     </span>
                     <span className="text-xs text-zinc-500 dark:text-zinc-400">days to reply</span>
@@ -242,7 +242,7 @@ export default function OutcomesPage() {
                               />
                             )}
                           </div>
-                          <span className="font-mono text-[10px] text-zinc-400 truncate max-w-full">{label}</span>
+                          <span className="tabular-nums text-[10px] text-zinc-400 truncate max-w-full">{label}</span>
                         </div>
                       );
                     })}

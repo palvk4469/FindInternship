@@ -138,7 +138,7 @@ export default function ApplicationsPage() {
               >
                 <span>{t.label}</span>
                 {data?.counts[t.key] ? (
-                  <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-mono">
+                  <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] tabular-nums">
                     {data.counts[t.key]}
                   </span>
                 ) : null}

@@ -25,6 +25,18 @@ type HiringCompany = {
   contacts: number;
 };
 
+/** HN posts start with "Company | Role | Place"; the company is already the row title. */
+function headline(title: string, company: string): string {
+  let t = title.trim();
+  const lower = t.toLowerCase();
+  const name = company.trim().toLowerCase();
+  if (name && lower.startsWith(name)) {
+    const rest = t.slice(name.length).replace(/^\s*[|:–—-]\s*/, "");
+    if (rest !== t.slice(name.length)) t = rest;
+  }
+  return t.replace(/\s*\|\s*/g, " · ");
+}
+
 const KINDS = [
   { value: "", label: "All signals" },
   { value: "funding", label: "Just raised money" },
@@ -162,7 +174,7 @@ export default function HiringNowPage() {
                     {c.student_friendly && <Badge tone="success">Mentions interns or junior roles</Badge>}
                     {c.signals > 1 && <Badge tone="neutral">{c.signals} signals</Badge>}
                   </div>
-                  <p className="mt-1 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">{c.signal.title}</p>
+                  <p className="mt-1 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">{headline(c.signal.title, c.company)}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                     <SignalChip signal={c.signal} />
                     {c.open_jobs > 0 ? (
@@ -171,11 +183,11 @@ export default function HiringNowPage() {
                           ? `${c.internships} internship${c.internships === 1 ? "" : "s"} open`
                           : `${c.open_jobs} open job${c.open_jobs === 1 ? "" : "s"}`}
                       </Link>
-                    ) : (
-                      <span className="text-zinc-500">
-                        {c.tracked ? "No open roles listed right now" : "FindIntern doesn't check their jobs yet"}
-                      </span>
-                    )}
+                    ) : c.tracked ? (
+                      <span className="text-label-3">No open roles listed right now</span>
+                    ) : c.signal.kind === "hiring" ? (
+                      <span className="text-label-3">Roles are listed in the post</span>
+                    ) : null}
                   </div>
                 </div>
                 <div className="flex shrink-0 gap-2">
@@ -195,17 +207,17 @@ export default function HiringNowPage() {
                         Ask to track
                       </Button>
                     ))}
-                  <Button size="sm" variant="secondary" icon={<Send className="size-3.5" />} onClick={() => reachOut(c)}>
-                    Reach out
-                  </Button>
                   <Button
                     size="sm"
-                    variant={c.followed ? "secondary" : "primary"}
+                    variant={c.followed ? "ghost" : "secondary"}
                     disabled={c.followed}
                     icon={c.followed ? <Check className="size-3.5" /> : <Bell className="size-3.5" />}
                     onClick={() => follow(c)}
                   >
                     {c.followed ? "Following" : "Follow"}
+                  </Button>
+                  <Button size="sm" icon={<Send className="size-3.5" />} onClick={() => reachOut(c)}>
+                    Reach out
                   </Button>
                 </div>
                 {open === c.company_norm && (

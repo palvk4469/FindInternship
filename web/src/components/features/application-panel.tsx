@@ -126,7 +126,7 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
           <div className="flex items-center gap-2 rounded-xl border glass px-3.5 py-2 text-xs">
             <Mail className="size-3.5 text-zinc-400" />
             <span className="text-zinc-500">To:</span>
-            <strong className="font-mono text-zinc-800 dark:text-zinc-200">{app.to_address}</strong>
+            <strong className="text-zinc-800 dark:text-zinc-200">{app.to_address}</strong>
           </div>
 
           <Input
@@ -309,7 +309,7 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
         <ol className="flex flex-col gap-2 rounded-xl border glass p-4 text-xs">
           {timeline.map((e, i) => (
             <li key={i} className="flex items-start gap-2 text-zinc-600 dark:text-zinc-400">
-              <span className="font-mono text-[11px] text-zinc-400 shrink-0">
+              <span className="tabular-nums text-[11px] text-zinc-400 shrink-0">
                 {new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
               </span>
               <span>·</span>

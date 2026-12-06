@@ -69,7 +69,7 @@ function MatchCard({ m }: { m: TryMatch }) {
                 {[job.company, job.workplace === "remote" ? "Remote" : job.location].filter(Boolean).join(" · ")}
               </p>
             </div>
-            <span className="font-mono text-xs text-zinc-500">{timeAgo(job.posted_at ?? job.first_seen)}</span>
+            <span className="tabular-nums text-xs text-zinc-500">{timeAgo(job.posted_at ?? job.first_seen)}</span>
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
             <EffortBadge effort={job.effort} />

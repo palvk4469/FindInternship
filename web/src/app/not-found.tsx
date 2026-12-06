@@ -8,7 +8,7 @@ export default function NotFound() {
         <div className="flex size-14 items-center justify-center rounded-2xl bg-fill-strong text-zinc-600 dark:text-zinc-300">
           <Compass className="size-7" />
         </div>
-        <span className="mt-4 font-mono text-xs font-semibold uppercase tracking-wider text-zinc-400">404 Error</span>
+        <span className="mt-4 tabular-nums text-[13px] font-semibold text-zinc-400">404 Error</span>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Page not found</h1>
         <p className="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
           The link you followed may be outdated, or the page may have been moved or removed.

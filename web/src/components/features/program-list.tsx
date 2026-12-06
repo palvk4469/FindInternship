@@ -51,7 +51,7 @@ function OpeningCalendar({ programs }: { programs: Program[] }) {
                 i === 0 ? "border-indigo-300 dark:border-indigo-800" : "border-separator"
               } ${opening.length ? "bg-indigo-50/60 dark:bg-indigo-950/30" : ""}`}
             >
-              <div className="font-mono font-semibold text-zinc-500 dark:text-zinc-400">{label}</div>
+              <div className="tabular-nums font-semibold text-zinc-500 dark:text-zinc-400">{label}</div>
               <ul className="mt-1 flex flex-col gap-0.5">
                 {opening.map((p) => (
                   <li key={p.id}>

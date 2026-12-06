@@ -64,7 +64,7 @@ function JobCard({
             {[job.company, job.workplace === "remote" ? "" : job.location].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <span className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
+        <span className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
           {timeAgo(job.posted_at ?? job.first_seen)}
         </span>
       </div>
@@ -340,7 +340,7 @@ export default function JobsPage() {
               )}
             </div>
             {data && (
-              <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+              <span className="tabular-nums text-xs text-zinc-500 dark:text-zinc-400">
                 {loading ? "Searching…" : `${data.total.toLocaleString("en-IN")} total ${data.total === 1 ? "opening" : "openings"}`}
               </span>
             )}
@@ -407,7 +407,7 @@ export default function JobsPage() {
           <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
             Previous
           </Button>
-          <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
+          <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
             Page {page} of {pages}
           </span>
           <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>

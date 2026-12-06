@@ -67,7 +67,7 @@ export function PublicJobs() {
   return (
     <div className="flex flex-col gap-5">
       {stats && (
-        <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="tabular-nums text-xs text-zinc-500 dark:text-zinc-400">
           {stats.internships.toLocaleString("en-IN")} open internships · {stats.companies.toLocaleString("en-IN")} companies ·{" "}
           {stats.new_today.toLocaleString("en-IN")} new in the last day · {stats.sources} sources
         </p>
@@ -154,7 +154,7 @@ export function PublicJobs() {
                       {[job.company, job.workplace === "remote" ? "Remote" : job.location].filter(Boolean).join(" · ")}
                     </p>
                   </div>
-                  <span className="font-mono text-xs text-zinc-500">{timeAgo(job.posted_at ?? job.first_seen)}</span>
+                  <span className="tabular-nums text-xs text-zinc-500">{timeAgo(job.posted_at ?? job.first_seen)}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
                   <EffortBadge effort={job.effort} />
@@ -188,7 +188,7 @@ export function PublicJobs() {
       {data && pages > 1 && (
         <div className="flex items-center justify-center gap-3">
           <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-          <span className="font-mono text-xs text-zinc-500">Page {page} of {pages}</span>
+          <span className="tabular-nums text-xs text-zinc-500">Page {page} of {pages}</span>
           <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</Button>
         </div>
       )}

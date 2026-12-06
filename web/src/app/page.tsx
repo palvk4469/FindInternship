@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
 import {
   ArrowRight,
+  BarChart3,
   Ban,
+  Bell,
   Check,
   Copy,
   FileText,
+  Flame,
+  GraduationCap,
   Mail,
+  MessageSquareReply,
   MousePointerClick,
   Search,
+  ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -19,6 +25,7 @@ import {
   GuardDemoCard,
   HeroActions,
   HeroPreviewCard,
+  LiveStats,
 } from "@/components/landing-showcase";
 import { TryIt } from "@/components/features/try-it";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
@@ -36,7 +43,8 @@ const SOURCES = [
   "Ashby",
   "SmartRecruiters",
   "Recruitee",
-  "Funding & HN Signals",
+  "Funding news",
+  "HN hiring",
 ];
 
 const STEPS = [
@@ -59,6 +67,63 @@ const STEPS = [
     icon: MousePointerClick,
     title: "Apply or reach out cleanly",
     body: "Send tailored resumes or cold emails from your own mailbox, use the extension for ATS forms, and track every reply into interview prep.",
+  },
+];
+
+const FEATURES = [
+  {
+    icon: Sparkles,
+    tile: "bg-violet-500",
+    title: "Matches that explain themselves",
+    body: "Every score says why you fit, what's missing, and whether you're eligible for the batch. Wrong city, unpaid or expired listings never reach you.",
+    wide: true,
+  },
+  {
+    icon: Flame,
+    tile: "bg-orange-500",
+    title: "Startups hiring right now",
+    body: "Fresh funding rounds and Hacker News hiring posts, so you write before the job is even posted.",
+  },
+  {
+    icon: Mail,
+    tile: "bg-blue-500",
+    title: "Cold emails in your voice",
+    body: "Drafted from your real projects and the company's news, checked for clichés, sent from your own Gmail.",
+  },
+  {
+    icon: MessageSquareReply,
+    tile: "bg-emerald-500",
+    title: "Follow-ups and replies",
+    body: "Polite follow-ups in the same thread on day 4 and 10. They stop the moment someone answers.",
+  },
+  {
+    icon: GraduationCap,
+    tile: "bg-indigo-500",
+    title: "Interview prep on a yes",
+    body: "A positive reply opens a prep pack: the company's news, the role against your facts, likely questions and your three best stories.",
+    wide: true,
+  },
+  {
+    icon: Bell,
+    tile: "bg-red-500",
+    title: "Daily picks on Telegram",
+    body: "Three picks a morning, with buttons to draft, save or skip. Approve sends from your phone.",
+  },
+  {
+    icon: BarChart3,
+    tile: "bg-pink-500",
+    title: "Honest outcomes",
+    body: "Your real reply rates by channel and draft quality, so you know what works.",
+
+    wide: true,
+  },
+  {
+    icon: ShieldAlert,
+    tile: "bg-amber-500",
+    title: "Scam and fee checks",
+    body: "Listings that ask for money, or offers that look fake, are flagged before you waste a day on them.",
+
+    wide: true,
   },
 ];
 
@@ -159,9 +224,9 @@ export default function Home() {
 
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-16 pb-16 lg:grid-cols-[1.12fr_1fr] lg:pt-24 lg:pb-24">
             <div>
-              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-separator bg-white/90 px-3.5 py-1 text-xs font-medium text-zinc-700 shadow-xs backdrop-blur-sm dark:bg-white/[0.04] dark:text-zinc-300">
+              <div className="mb-6 inline-flex items-center gap-2 rounded-full border glass px-3.5 py-1 text-xs font-medium text-label-2">
                 <span className="size-1.5 rounded-full bg-emerald-500" />
-                <span>Open source · Truth-checked resumes · Direct outreach</span>
+                <span>Free and open source · Built for Indian students</span>
               </div>
 
               <h1 className="text-4xl leading-[1.06] font-bold tracking-[-0.03em] text-zinc-900 sm:text-5xl lg:text-[3.5rem] dark:text-white">
@@ -197,15 +262,14 @@ export default function Home() {
           aria-label="Where FindIntern looks"
           className="border-b border-separator bg-white/60 dark:bg-white/[0.015]"
         >
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4">
-            <span className="font-mono text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-              Monitors live openings across
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-8 lg:flex-row lg:items-center lg:justify-between">
+            <LiveStats />
+            <div className="flex flex-wrap items-center gap-2 lg:max-w-xl lg:justify-end">
+              <span className="mr-1 text-[13px] font-medium text-label-2">Pulled from</span>
               {SOURCES.map((s) => (
                 <span
                   key={s}
-                  className="rounded-lg border border-separator bg-fill px-2.5 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-300"
+                  className="rounded-full border border-separator bg-fill px-3 py-1 text-xs font-medium text-label-2"
                 >
                   {s}
                 </span>
@@ -237,13 +301,13 @@ export default function Home() {
             {STEPS.map((step, i) => (
               <li
                 key={step.title}
-                className="flex flex-col gap-4 rounded-2xl border glass p-6 glass-interactive"
+                className="flex flex-col gap-4 rounded-3xl border glass p-6 glass-interactive"
               >
                 <div className="flex items-center justify-between">
-                  <span className="flex size-10 items-center justify-center rounded-xl border border-separator bg-fill text-zinc-800 dark:text-zinc-200">
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-tint/12 text-tint">
                     <step.icon className="size-5" />
                   </span>
-                  <span className="font-mono text-xs font-semibold text-zinc-400">0{i + 1}</span>
+                  <span className="text-[13px] font-semibold text-label-3">Step {i + 1}</span>
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-white">
@@ -256,6 +320,31 @@ export default function Home() {
               </li>
             ))}
           </ol>
+        </section>
+
+        {/* Features */}
+        <section id="features" className="mx-auto max-w-6xl scroll-mt-20 px-5 pb-20">
+          <SectionHeading
+            eyebrow="Everything in one place"
+            title="The whole search, not just a job list"
+            body="Finding the role is the easy part. FindIntern also helps you reach the right person, follow up, and walk into the interview ready."
+          />
+          <ul className="stagger mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {FEATURES.map((f) => (
+              <li
+                key={f.title}
+                className={`flex flex-col gap-4 rounded-3xl border glass p-6 ${f.wide ? "lg:col-span-2" : ""}`}
+              >
+                <span className={`flex size-10 items-center justify-center rounded-[11px] text-white shadow-sm ${f.tile}`}>
+                  <f.icon className="size-5" />
+                </span>
+                <div>
+                  <h3 className="text-[17px] font-semibold tracking-tight text-label">{f.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-label-2">{f.body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* Channels */}
@@ -273,13 +362,13 @@ export default function Home() {
               {CHANNELS.map((c) => (
                 <div
                   key={c.title}
-                  className="flex flex-col rounded-2xl border glass p-6"
+                  className="flex flex-col rounded-3xl border glass p-6"
                 >
                   <div className="flex items-center justify-between">
                     <span className="flex size-9 items-center justify-center rounded-xl bg-fill-strong text-zinc-700 dark:text-zinc-300">
                       <c.icon className="size-4" />
                     </span>
-                    <span className="font-mono text-[11px] font-medium text-zinc-400">{c.badge}</span>
+                    <span className="rounded-full bg-fill-strong px-2.5 py-0.5 text-[11px] font-semibold text-label-2">{c.badge}</span>
                   </div>
                   <h3 className="mt-5 text-base font-semibold text-zinc-900 dark:text-white">{c.title}</h3>
                   <p className="mt-2 flex-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{c.body}</p>
@@ -332,41 +421,39 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Self-hosting Terminal */}
-        <section className="border-y border-separator bg-zinc-950 py-20 text-white">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 lg:grid-cols-2">
+        {/* Self-hosting */}
+        <section className="mx-auto max-w-6xl px-5 py-20">
+          <div className="grid items-center gap-10 rounded-[2rem] border glass-thick p-8 sm:p-12 lg:grid-cols-2">
             <div>
-              <p className="mb-2.5 text-[15px] font-semibold text-[#409cff]">
-                Self-hostable
-              </p>
-              <h2 className="text-3xl font-bold tracking-[-0.025em] sm:text-4xl">
+              <p className="mb-2.5 text-[15px] font-semibold text-tint">Self-hostable</p>
+              <h2 className="text-3xl font-bold tracking-[-0.025em] text-label sm:text-4xl">
                 Run it on your laptop, or host it for your college
               </h2>
-              <p className="mt-3 text-base leading-relaxed text-zinc-400">
+              <p className="mt-3 text-base leading-relaxed text-label-2">
                 Keep every resume, API key, and SMTP credential under your control. Coding clubs can deploy one shared
                 instance restricted to college email domains.
               </p>
               <a
                 href={`${REPO_URL}/blob/main/docs/self-hosting.md`}
-                className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-white underline-offset-4 hover:underline"
+                className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-tint underline-offset-4 hover:underline"
               >
                 Self-hosting guide <ArrowRight className="size-4" />
               </a>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0e0e11] shadow-elevated">
-              <div className="flex items-center justify-between border-b border-white/[0.08] bg-white/[0.02] px-4 py-2.5">
+            <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111114] shadow-elevated">
+              <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-2.5">
                 <div className="flex items-center gap-1.5">
-                  <span className="size-2.5 rounded-full bg-zinc-700" />
-                  <span className="size-2.5 rounded-full bg-zinc-700" />
-                  <span className="size-2.5 rounded-full bg-zinc-700" />
+                  <span className="size-2.5 rounded-full bg-[#ff5f57]" />
+                  <span className="size-2.5 rounded-full bg-[#febc2e]" />
+                  <span className="size-2.5 rounded-full bg-[#28c840]" />
                 </div>
-                <span className="flex items-center gap-1.5 font-mono text-[11px] text-zinc-500">
-                  <Terminal className="size-3" /> docker-compose
+                <span className="flex items-center gap-1.5 text-[11px] text-zinc-500">
+                  <Terminal className="size-3" /> Terminal
                 </span>
                 <span className="w-8" />
               </div>
-              <div className="p-5 font-mono text-sm leading-7 text-zinc-400">
+              <div className="overflow-x-auto p-5 font-mono text-[13px] leading-7 text-zinc-300">
                 <p>
                   <span className="text-zinc-600 select-none">$ </span>
                   git clone {REPO_URL.replace("https://", "")}.git
@@ -388,7 +475,7 @@ export default function Home() {
         {/* FAQ */}
         <section id="faq" className="mx-auto max-w-3xl scroll-mt-20 px-5 py-20">
           <SectionHeading eyebrow="FAQ" title="Questions & honest answers" />
-          <div className="mt-8 divide-y divide-zinc-200/80 rounded-2xl border glass px-6 dark:divide-white/[0.06]">
+          <div className="mt-8 divide-y divide-separator rounded-3xl border glass px-6">
             {FAQ.map((item) => (
               <details key={item.q} className="group py-4">
                 <summary className="cursor-pointer list-none font-medium text-zinc-900 marker:hidden dark:text-white">
@@ -409,17 +496,18 @@ export default function Home() {
         </section>
 
         {/* Final CTA */}
-        <section className="border-t border-separator bg-white/60 dark:bg-white/[0.015]">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-5 py-16">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
-                Set it up once, then just review your short list.
-              </h2>
-              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                Have your resume PDF handy. Takes about five minutes.
-              </p>
+        <section className="mx-auto max-w-6xl px-5 pb-24">
+          <div className="relative overflow-hidden rounded-[2rem] border glass-thick px-6 py-14 text-center sm:px-12">
+            <div aria-hidden className="pointer-events-none absolute -top-24 left-1/2 size-80 -translate-x-1/2 rounded-full bg-tint/25 blur-3xl" />
+            <h2 className="relative mx-auto max-w-2xl text-3xl font-bold tracking-[-0.025em] text-label sm:text-4xl">
+              Set it up once. Then just review your short list.
+            </h2>
+            <p className="relative mx-auto mt-3 max-w-lg text-base text-label-2">
+              Have your resume PDF handy. Setup takes about five minutes, and it&apos;s free forever.
+            </p>
+            <div className="relative mt-8 flex flex-wrap items-center justify-center gap-3">
+              <FinalCtaButton />
             </div>
-            <FinalCtaButton />
           </div>
         </section>
       </main>

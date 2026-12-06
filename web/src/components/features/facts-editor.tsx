@@ -86,7 +86,7 @@ function Section<T>({
         <div className="flex items-center gap-2">
           <div className="text-zinc-500 dark:text-zinc-400">{icon}</div>
           <h3 className="font-semibold text-sm text-zinc-900 dark:text-white">{title}</h3>
-          <span className="rounded-full bg-zinc-200/60 px-2 py-0.5 font-mono text-[11px] text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+          <span className="rounded-full bg-zinc-200/60 px-2 py-0.5 tabular-nums text-[11px] text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
             {items.length}
           </span>
         </div>
