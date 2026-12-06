@@ -9,8 +9,10 @@ from app.services.llm.base import LLMError, LLMQuotaError, parse_json_output, st
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gemini-flash-latest"
-FALLBACK_MODEL = "gemini-flash-lite-latest"  # often available when the main model is overloaded
+# Google retires model names (the "-latest" aliases and 2.5 are gone for new keys), so pin
+# current ones and fall back to the lite model when the main one is busy or not found.
+DEFAULT_MODEL = "gemini-3.5-flash"
+FALLBACK_MODEL = "gemini-3.5-flash-lite"
 RETRY_DELAYS = (2.0, 5.0)  # seconds; Google's "high demand" errors usually pass quickly
 BUSY_CODES = {500, 502, 503, 504}
 QUOTA_MESSAGE = "Your Gemini key's quota is used up for now. Try again later or use another key."
@@ -32,7 +34,9 @@ class GeminiProvider:
         models = [self.model] * (len(RETRY_DELAYS) + 1)
         if self.model == DEFAULT_MODEL:
             models.append(FALLBACK_MODEL)
-        for attempt, model in enumerate(models):
+        attempt = 0
+        while attempt < len(models):
+            model = models[attempt]
             try:
                 response = await self._client.aio.models.generate_content(
                     model=model, contents=prompt, config=config
@@ -41,11 +45,16 @@ class GeminiProvider:
             except errors.APIError as exc:
                 if exc.code == 429:
                     raise LLMQuotaError(QUOTA_MESSAGE) from exc
+                if exc.code == 404 and model != models[-1]:
+                    log.warning("Gemini model %s not found, using %s", model, models[-1])
+                    attempt = len(models) - 1
+                    continue
                 if exc.code not in BUSY_CODES or attempt == len(models) - 1:
                     raise LLMError(f"Gemini request failed ({exc.code}): {exc.message}") from exc
                 log.info("Gemini %s busy (%s), trying again", model, exc.code)
                 if attempt < len(RETRY_DELAYS):
                     await asyncio.sleep(RETRY_DELAYS[attempt])
+                attempt += 1
         if not response.text:
             raise LLMError("Gemini returned an empty response (it may have been blocked).")
         return parse_json_output(response.text, schema)
