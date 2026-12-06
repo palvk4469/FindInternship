@@ -190,7 +190,7 @@ export default function HiringNowPage() {
                     ) : null}
                   </div>
                 </div>
-                <div className="flex shrink-0 gap-2">
+                <div className="flex flex-wrap gap-2 sm:shrink-0">
                   <Button
                     size="sm"
                     variant="ghost"

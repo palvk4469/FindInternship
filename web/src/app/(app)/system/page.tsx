@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { Alert, Badge, Card, Skeleton } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { timeAgo } from "@/lib/format";
 
 type System = {
@@ -28,8 +29,11 @@ export default function SystemPage() {
   const [data, setData] = useState<System | null>(null);
   const [loadedAt, setLoadedAt] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const admin = !!user?.is_admin;
 
   useEffect(() => {
+    if (!admin) return;
     const load = () =>
       api<System>("/admin/system")
         .then((d) => { setData(d); setLoadedAt(Date.now()); })
@@ -37,8 +41,9 @@ export default function SystemPage() {
     void load();
     const t = setInterval(load, 30_000);
     return () => clearInterval(t);
-  }, []);
+  }, [admin]);
 
+  if (user && !admin) return <Alert tone="info">System health is only available to admins.</Alert>;
   if (error) return <Alert tone="error">{error}</Alert>;
   if (!data) {
     return (
