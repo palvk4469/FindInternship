@@ -15,10 +15,10 @@
 //
 // Hover swells the glass with wobbly springs and press grows it (the host scales with it);
 // `swell={false}` keeps it still, as a card's glass is. `blur` frosts what clear glass shows.
-// The gooey droplet (used only by GlassActionButton): the host's direct child marked
+// The gooey droplet (`droplet`, off by default): the host's direct child marked
 // `data-glass-drop` sits at the end, and the glass separates around it (`apart`) or melts
 // back into one body (`merged`). Switching between the two animates, and the glass swells
-// once as it does under the pointer. With more than one such child (GlassSearch's layers) they
+// once as it does under the pointer. With more than one such child they
 // bud off the body's end as a chain instead, each to the place its own element has (BUD in
 // engine.ts). Each of those elements then carries `--glass-drop-x` (how far its droplet is from
 // that place, px), `--glass-drop-size` (the droplet's size, × its own) and `--glass-drop-out`
