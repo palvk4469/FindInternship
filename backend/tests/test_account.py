@@ -10,9 +10,13 @@ async def test_export_and_delete(client: AsyncClient, outbox: MemoryTransport) -
     await client.put("/api/profile", json={"full_name": "Asha"})
     await client.post("/api/resumes", files={"file": ("r.pdf", make_pdf(RESUME_LINES))})
     await client.put("/api/settings", json={"smtp_password": "hunter22hunter22"})
+    await client.post("/api/referrals", json={"company": "Razorpay", "role": "Backend Intern"})
+    await client.put("/api/coding/codeforces", json={"handle": "asha_v"})
 
     data = (await client.get("/api/account/export")).json()
     assert data["profile"]["full_name"] == "Asha" and len(data["resumes"]) == 1
+    assert data["referrals"][0]["company"] == "Razorpay"
+    assert data["coding_profiles"][0]["handle"] == "asha_v"
     assert "hunter22" not in str(data)
 
     me = (await client.get("/api/auth/me")).json()

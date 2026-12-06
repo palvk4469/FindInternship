@@ -322,7 +322,7 @@ def _fit(parts: list[str], limit: int) -> str:
 def referral_template(
     facts: ProfileFacts, company: str, role: str, job: Job | None, poster_name: str = ""
 ) -> ReferralDraft:
-    role = role or (job.role if job else "")
+    role = _singular(role or (job.role if job else ""))
     what = f"the {role} role" if role else "the openings"
     at = f" at {company}" if company else ""
     context = _context(company, job, None) + f"\n{role}"

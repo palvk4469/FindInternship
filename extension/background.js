@@ -32,6 +32,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     if (msg.type === "ping") return (await call("/ping")).json();
     if (msg.type === "kit") return (await call(`/kit?url=${encodeURIComponent(msg.url)}`)).json();
     if (msg.type === "resume") return { data: await resumeBase64(msg.applicationId) };
+    if (msg.type === "leetcode") {
+      const res = await call("/coding/leetcode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(msg.payload),
+      });
+      return res.json();
+    }
     if (msg.type === "submitted") return (await call(`/applications/${msg.applicationId}/submitted`, { method: "POST" })).json();
     throw new Error(`Unknown message ${msg.type}`);
   })().then((data) => reply({ ok: true, data }), (err) => reply({ ok: false, error: err.message }));

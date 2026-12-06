@@ -14,6 +14,11 @@ async function load() {
   if (!baseUrl || !token) { $("setup").hidden = false; return; }
   $("main").hidden = false;
   tab = await activeTab();
+  if (/^https:\/\/(www\.)?leetcode\.com\//.test(tab.url || "")) {
+    $("status").hidden = true;
+    $("leetcode").hidden = false;
+    return;
+  }
   try {
     kit = await send({ type: "kit", url: tab.url });
   } catch (err) {
@@ -63,6 +68,22 @@ $("fill").addEventListener("click", async () => {
     });
     const missing = result.missing.length ? ` Couldn't find: ${result.missing.join(", ")}.` : "";
     show(`Filled ${result.filled} field${result.filled === 1 ? "" : "s"}${result.resume ? " and attached your resume" : ""}. Review, then press Submit on the page.${missing}`, "ok");
+  } catch (err) {
+    show(err.message, "error");
+  }
+});
+
+$("saveLeetcode").addEventListener("click", async () => {
+  show("Reading your stats…");
+  try {
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["leetcode.js"] });
+    const [{ result }] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => window.__findinternLeetCode().then((r) => ({ ok: true, r }), (e) => ({ ok: false, error: e.message })),
+    });
+    if (!result.ok) throw new Error(result.error);
+    const saved = await send({ type: "leetcode", payload: result.r });
+    show(`Saved ${saved.solved_total} solved problems for ${saved.handle}. Open Practice in FindIntern to see them.`, "ok");
   } catch (err) {
     show(err.message, "error");
   }

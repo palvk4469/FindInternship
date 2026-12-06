@@ -5,11 +5,13 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
+from sqlalchemy import select
 
 from app.deps import SessionDep, VerifiedUser
-from app.models import Application, Job, Outreach, Profile
+from app.models import Application, CodingProfile, Job, Outreach, Profile
 from app.schemas.profile import ProfileFacts
 from app.services import prep as service
+from app.services.coding import insights
 
 router = APIRouter(prefix="/prep", tags=["prep"])
 
@@ -49,4 +51,12 @@ async def get_prep_pack(
     profile = await session.get(Profile, user.id)
     facts = ProfileFacts.model_validate(profile.facts if profile and profile.facts else {})
     pack = await service.build(session, facts, company, company_norm, job_row, datetime.now(UTC))
-    return pack.to_dict()
+    out = pack.to_dict()
+    # Coding rounds: the student's least-practised core topics, if they linked a coding profile.
+    profiles = [p for p in await session.scalars(
+        select(CodingProfile).where(CodingProfile.user_id == user.id,
+                                    CodingProfile.platform != "atcoder",
+                                    CodingProfile.synced_at.is_not(None))
+    )]  # fmt: skip
+    out["coding_topics"] = [t for t in insights.topics(profiles) if t["weak"]] if profiles else []
+    return out

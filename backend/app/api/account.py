@@ -6,6 +6,7 @@ from sqlalchemy import select
 from app.deps import CurrentUser, SessionDep, clear_session_cookie
 from app.models import (
     Application,
+    CodingProfile,
     CompanyContact,
     EmailLog,
     Job,
@@ -15,6 +16,7 @@ from app.models import (
     Preferences,
     Profile,
     ProgramReminder,
+    ReferralLead,
     Resume,
     SavedAnswer,
     Watch,
@@ -56,6 +58,11 @@ async def export_data(user: CurrentUser, session: SessionDep) -> dict[str, Any]:
     saved_contacts = await session.scalars(
         select(CompanyContact).where(CompanyContact.owner_id == user.id)
     )
+    referrals = await session.scalars(
+        select(ReferralLead).where(ReferralLead.user_id == user.id)
+        .order_by(ReferralLead.created_at)
+    )  # fmt: skip
+    coding = await session.scalars(select(CodingProfile).where(CodingProfile.user_id == user.id))
     return {
         "account": {"email": user.email, "created_at": user.created_at.isoformat()},
         "profile": {
@@ -122,6 +129,33 @@ async def export_data(user: CurrentUser, session: SessionDep) -> dict[str, Any]:
         "saved_contacts": [
             {"company": c.company, "email": c.email, "name": c.name, "title": c.title}
             for c in saved_contacts
+        ],
+        "referrals": [
+            {
+                "company": r.company,
+                "role": r.role,
+                "poster_name": r.poster_name,
+                "post_url": r.post_url,
+                "post_text": r.post_text,
+                "note": r.note,
+                "message": r.message,
+                "status": r.status,
+                "notes": r.notes,
+                "created_at": r.created_at.isoformat(),
+            }
+            for r in referrals
+        ],
+        "coding_profiles": [
+            {
+                "platform": c.platform,
+                "handle": c.handle,
+                "verified": c.verified_at is not None,
+                "rating": c.rating,
+                "max_rating": c.max_rating,
+                "solved_total": c.solved_total,
+                "synced_at": c.synced_at.isoformat() if c.synced_at else None,
+            }
+            for c in coding
         ],
         "access_tokens": [
             {

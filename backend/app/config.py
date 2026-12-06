@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     public_jobs: bool = True
     # Read public funding news and the HN "Who is hiring?" thread for hiring signals.
     signals: bool = True
+    # LeetCode stats come from the student's browser extension by default. This turns on a daily
+    # server-side read of LeetCode's unofficial GraphQL API, which its robots.txt disallows.
+    leetcode_server_sync: bool = False
     max_users: int = 0  # verified accounts this server accepts; 0 means no limit
     operator_contact: str = ""  # shown publicly when this copy is hosted for other people
     worker_max_jobs: int = 2  # background jobs at once; each form read runs a browser

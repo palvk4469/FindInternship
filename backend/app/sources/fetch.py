@@ -92,7 +92,9 @@ class HttpFetcher:
             self._robots[origin] = RobotsPolicy(text)
         return self._robots[origin]
 
-    async def _request(self, method: str, url: str, *, check_robots: bool) -> httpx.Response:
+    async def _request(
+        self, method: str, url: str, *, check_robots: bool, json: Any = None
+    ) -> httpx.Response:
         if check_robots:
             parts = urlsplit(url)
             path = parts.path + (f"?{parts.query}" if parts.query else "")
@@ -103,7 +105,7 @@ class HttpFetcher:
             await self._wait_turn(host)
             self.requests += 1
             try:
-                resp = await self._client.request(method, url)
+                resp = await self._client.request(method, url, json=json)
             except httpx.TransportError as exc:
                 if attempt == self.max_retries:
                     raise SourceError(f"Network error for {host}: {exc}") from exc
@@ -130,6 +132,18 @@ class HttpFetcher:
         resp = await self.get(url)
         if resp.status_code == 404:
             raise SourceError(f"Not found: {url}")
+        if resp.status_code >= 400:
+            raise SourceError(f"{resp.status_code} from {url}")
+        try:
+            return resp.json()
+        except ValueError as exc:
+            raise SourceError(f"Invalid JSON from {url}") from exc
+
+    async def post_json(self, url: str, payload: Any, *, check_robots: bool = True) -> Any:
+        """POST a JSON query. robots.txt applies unless the caller has a documented reason."""
+        resp = await self._request("POST", url, check_robots=check_robots, json=payload)
+        if resp.status_code == 403:
+            raise BlockedError(f"{urlsplit(url).netloc} blocked the request (403)")
         if resp.status_code >= 400:
             raise SourceError(f"{resp.status_code} from {url}")
         try:

@@ -192,6 +192,8 @@ export type PrepPack = {
   stories: PrepStory[];
   questions: PrepQuestion[];
   ask_them: string[];
+  /** The student's least-practised core topics, when they linked a coding profile. */
+  coding_topics: { key: string; label: string; solved: number; links: { label: string; url: string }[] }[];
 };
 
 export type Message = { message: string };

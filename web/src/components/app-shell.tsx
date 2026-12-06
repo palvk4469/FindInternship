@@ -7,6 +7,7 @@ import {
   BarChart3,
   Bell,
   Briefcase,
+  Code2,
   Compass,
   Database,
   Flame,
@@ -47,6 +48,7 @@ const MAIN_NAV: NavItem[] = [
   { href: "/hiring-now", label: "Hiring now", icon: Flame, tile: "bg-[#ff9500]" },
   { href: "/outreach", label: "Outreach", icon: Send, tile: "bg-[#5856d6]" },
   { href: "/referrals", label: "Referrals", icon: Handshake, tile: "bg-[#32ade6]" },
+  { href: "/practice", label: "Practice", icon: Code2, tile: "bg-[#00c7be]" },
   { href: "/outcomes", label: "Outcomes", icon: BarChart3, tile: "bg-[#ff2d55]" },
   { href: "/following", label: "Following", icon: Bell, tile: "bg-[#ff3b30]" },
 ];
