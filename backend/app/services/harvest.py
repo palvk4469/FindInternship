@@ -32,6 +32,9 @@ log = logging.getLogger(__name__)
 STALE_AFTER = timedelta(days=21)  # for sources that don't list every job each run
 MISSED_RUNS_TO_CLOSE = 2
 BLOCKED_PAUSE = timedelta(hours=24)
+# The hourly check starts a few seconds later each time a source runs after another; without
+# some slack an hourly source would only be due every other hour.
+DUE_SLACK = timedelta(minutes=10)
 
 
 def _cut(value: str, n: int) -> str:
@@ -247,4 +250,4 @@ def is_due(source: Source, state: SourceState | None, now: datetime) -> bool:
         return True
     if not state.enabled or (state.paused_until and state.paused_until > now):
         return False
-    return state.last_run_at is None or state.last_run_at < now - source.run_every
+    return state.last_run_at is None or state.last_run_at < now - source.run_every + DUE_SLACK

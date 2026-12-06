@@ -12,7 +12,9 @@ from sqlalchemy import select
 from app.api.admin import HEARTBEAT_KEY
 from app.config import get_settings
 from app.db import SessionLocal
-from app.models import Preferences, SourceState, User, UserSettings
+from app.models import HarvestRun, Preferences, SourceState, User, UserSettings
+from app.services import telegram
+from app.services.alerts import send_alerts
 from app.services.applying.auto import auto_apply
 from app.services.applying.digest import send_due_digests
 from app.services.applying.dispatch import dispatch_due
@@ -25,24 +27,42 @@ from app.sources import SOURCES
 log = logging.getLogger(__name__)
 
 
-async def harvest_source(ctx: dict[str, Any], name: str) -> str:
+TELEGRAM_OFFSET_KEY = "findintern:telegram:offset"
+
+
+async def _harvest(name: str) -> HarvestRun:
     async with SessionLocal() as session:
         run = await run_source(session, name)
-    summary = f"{name}: {run.status} found={run.found} new={run.new} dup={run.duplicates}"
-    log.info(summary)
-    return summary
+    log.info("%s: %s found=%s new=%s dup=%s", name, run.status, run.found, run.new, run.duplicates)
+    return run
+
+
+def _summary(run: HarvestRun) -> str:
+    return f"{run.source}: {run.status} found={run.found} new={run.new} dup={run.duplicates}"
+
+
+async def harvest_source(ctx: dict[str, Any], name: str) -> str:
+    """One source on request (admin "check now"). New jobs are matched and alerted at once."""
+    run = await _harvest(name)
+    if run.new:
+        await match_all(ctx)
+    return _summary(run)
 
 
 async def harvest_due(ctx: dict[str, Any]) -> list[str]:
-    """Hourly: run every source whose interval has passed and that isn't paused."""
+    """Hourly: run every source whose interval has passed and that isn't paused. When anything
+    new turns up, score it for everyone and send alerts straight away instead of waiting for
+    the next scheduled match."""
     now = datetime.now(UTC)
-    results = []
+    runs = []
     for name, source in SOURCES.items():
         async with SessionLocal() as session:
             state = await session.get(SourceState, name)
         if is_due(source, state, now):
-            results.append(await harvest_source(ctx, name))
-    return results
+            runs.append(await _harvest(name))
+    if any(r.new for r in runs):
+        await match_all(ctx)
+    return [_summary(r) for r in runs]
 
 
 async def match_user(ctx: dict[str, Any], user_id: str) -> str:
@@ -53,9 +73,10 @@ async def match_user(ctx: dict[str, Any], user_id: str) -> str:
         llm = get_matching_llm(await session.get(UserSettings, user.id))
         run = await run_matching(session, user, llm)
         auto = await auto_apply(session, user)
+        alerted = await send_alerts(session, user)
     return (
         f"{user_id}: passed={run.passed}/{run.considered} llm={run.llm_scored} auto={auto} "
-        f"{run.error[:100]}"
+        f"alerted={alerted} {run.error[:100]}"
     )
 
 
@@ -64,6 +85,18 @@ async def dispatch(ctx: dict[str, Any]) -> dict[str, int]:
     await ctx["redis"].set(HEARTBEAT_KEY, datetime.now(UTC).isoformat(), ex=600)
     async with SessionLocal() as session:
         return await dispatch_due(session)
+
+
+async def telegram_poll(ctx: dict[str, Any]) -> int:
+    """Every minute, if a bot is configured: connect accounts that pressed Start."""
+    if not telegram.enabled():
+        return 0
+    offset = int(await ctx["redis"].get(TELEGRAM_OFFSET_KEY) or 0)
+    async with SessionLocal() as session:
+        new_offset = await telegram.poll_updates(session, offset)
+    if new_offset != offset:
+        await ctx["redis"].set(TELEGRAM_OFFSET_KEY, new_offset)
+    return new_offset
 
 
 async def cleanup(ctx: dict[str, Any]) -> dict[str, int]:
@@ -105,12 +138,13 @@ async def match_all(ctx: dict[str, Any]) -> int:
 class WorkerSettings:
     functions = [
         harvest_source, harvest_due, match_user, match_all, dispatch, digests,
-        analyze_application, cleanup,
+        analyze_application, cleanup, telegram_poll,
     ]  # fmt: skip
     cron_jobs = [
         cron(harvest_due, minute=7, run_at_startup=True),
         cron(match_all, minute=37),
         cron(dispatch, second=0),  # every minute
+        cron(telegram_poll, second=30),  # every minute
         cron(digests, minute=15),
         cron(cleanup, hour=3, minute=40),
     ]

@@ -10,6 +10,10 @@ from app.sources.fetch import HttpFetcher
 
 ApplyCapability = Literal["list_only", "prepare", "auto"]
 
+# Official public job-board APIs answer with one small JSON document per company, so they can be
+# asked hourly. Scraped listing pages keep a longer interval.
+BOARD_RUN_EVERY = timedelta(hours=1)
+
 
 @dataclass
 class RawJob:

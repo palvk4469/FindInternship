@@ -23,7 +23,14 @@
 2. **Match**: hard filters (job type, location, eligibility, stipend, scam flags, already applied), then an LLM fit score with reasons and the best base resume.
 3. **Tailor**: the LLM proposes a resume and cover letter as structured JSON. Each bullet cites the profile fact it comes from, and the guard rejects anything unsupported. The result is rendered to PDF.
 4. **Apply**: an applier chosen by `apply_kind` (`email`, `ats_form`, `portal`) prepares an application plan, then either submits it or produces a **hand-off** (`needs_action`) for the student.
-5. **Notify**: hand-off emails, daily digest, alerts.
+5. **Notify**: instant alerts for new jobs (`services/alerts.py`), hand-off emails, daily digest.
+
+## Freshness and alerts
+
+- Company board sources (official JSON APIs) run every hour; scraped listing pages every 12 hours. `harvest_due` checks hourly.
+- When a harvest stores new jobs, the worker scores them for every student right away (`match_all`) instead of waiting for the next scheduled run.
+- After matching, `send_alerts` collects jobs first seen in the last 24 hours that come from a followed company, fit a saved search (`watches`, same rules as the Jobs page filters), or are a match the student would see on Matches. `alert_log` keeps each job to one alert. Messages are grouped, spaced at least 30 minutes apart and capped at 6 a day, and go by email and, if connected, Telegram.
+- Telegram linking uses a one-time code in a `t.me/<bot>?start=` link; the `telegram_poll` cron reads the bot's updates every minute, so no public webhook is needed.
 
 ## Matching and tailoring
 

@@ -31,3 +31,13 @@ class UserSettings(TimestampMixin, Base):
 
     digest_enabled: Mapped[bool] = mapped_column(default=True)
     last_digest_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # Instant alerts for new jobs from followed companies, saved searches and strong matches.
+    alerts_enabled: Mapped[bool] = mapped_column(default=True)
+    alerts_email: Mapped[bool] = mapped_column(default=True)
+    last_alert_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    telegram_chat_id: Mapped[str] = mapped_column(String(40), default="")
+    telegram_link_hash: Mapped[str] = mapped_column(String(64), default="")  # sha256 of the code
+    telegram_link_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When the student last opened the Jobs page, to mark what's new since.
+    jobs_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

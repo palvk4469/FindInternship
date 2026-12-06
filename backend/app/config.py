@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     shared_ai_matching: bool = True
     ollama_base_url: str = "http://localhost:11434"
 
+    # Optional Telegram bot for instant job alerts. Create one with @BotFather; leave empty to
+    # send alerts by email only.
+    telegram_bot_token: str = ""
+    telegram_bot_username: str = ""  # without the @
+
     # Extra hosts the form browser may open, beyond the built-in ATS list (tests use 127.0.0.1).
     form_hosts_extra: list[str] = Field(default_factory=list)
 

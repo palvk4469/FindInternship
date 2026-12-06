@@ -12,7 +12,7 @@ FindIntern is an open-source, self-hostable assistant for students. You set your
    - **Application forms** (Greenhouse, Lever, Ashby) are read and every answer prepared. On forms with bot protection, which is most of them, you submit, with the **browser extension** filling everything in for you.
    - **Everything else** gets a ready-to-go hand-off email. Many company sites want you to create an account first, which only you can do. Each job says up front whether it takes email, needs no account, uses your Internshala account, or may need an account on the company's site.
 5. **Never applies twice**, across sites and channels, and survives crashes without double-sending.
-6. **Keeps you posted** with a daily digest and a "needs you" inbox.
+6. **Tells you first.** Follow the companies you want and save searches: when a new job fits, you hear about it straight away by email or Telegram, plus a daily digest and a "needs you" inbox.
 
 **Two ways to use it**, with the same code: run your own copy with Docker (below), or host one for other people ([free on Azure for Students](docs/deploy-azure.md)).
 

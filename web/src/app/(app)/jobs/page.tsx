@@ -1,20 +1,40 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, ChevronDown, ChevronUp, ExternalLink, Search } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertTriangle, Bell, BellRing, BookmarkPlus, ChevronDown, ChevronUp, ExternalLink, Search, Sparkle } from "lucide-react";
 
 import { EffortBadge } from "@/components/features/effort-badge";
 import { Alert, Badge, Button, Card, EmptyState, Select, Skeleton, Toggle } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { FLAG_LABELS, SOURCE_NAMES, formatPay, safeHref, timeAgo } from "@/lib/format";
-import type { Job, JobDetail, JobPage } from "@/lib/types";
+import type { Job, JobDetail, JobPage, Watch } from "@/lib/types";
 
 const WORKPLACE: Record<string, string> = { remote: "Remote", hybrid: "Hybrid", onsite: "On-site", unknown: "" };
 const TYPES: Record<string, string> = { internship: "Internship", full_time: "Full-time", part_time: "Part-time", contract: "Contract" };
 
-type Filters = { q: string; job_type: string; workplace: string; source: string; paid_only: boolean };
+type Filters = {
+  q: string;
+  job_type: string;
+  workplace: string;
+  source: string;
+  paid_only: boolean;
+  company: string;
+  since: string;
+};
 
-function JobCard({ job }: { job: Job }) {
+const NO_FILTERS: Filters = { q: "", job_type: "", workplace: "", source: "", paid_only: false, company: "", since: "" };
+
+function JobCard({
+  job,
+  isNew,
+  following,
+  onFollow,
+}: {
+  job: Job;
+  isNew: boolean;
+  following: boolean;
+  onFollow: (company: string) => void;
+}) {
   const [detail, setDetail] = useState<JobDetail | null>(null);
   const [open, setOpen] = useState(false);
   const pay = formatPay(job);
@@ -29,6 +49,13 @@ function JobCard({ job }: { job: Job }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-semibold text-zinc-900 dark:text-white leading-snug">
+            {isNew && (
+              <span className="mr-2 inline-flex translate-y-[-1px]">
+                <Badge tone="brand">
+                  <Sparkle className="size-3 mr-1 inline" /> New
+                </Badge>
+              </span>
+            )}
             {job.role}
           </h3>
           <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -90,6 +117,15 @@ function JobCard({ job }: { job: Job }) {
           </a>
         ))}
         <button
+          onClick={() => onFollow(job.company)}
+          disabled={following}
+          title={following ? `You follow ${job.company}` : `Get an alert when ${job.company} posts a new job`}
+          className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-900 disabled:cursor-default disabled:text-indigo-600 dark:text-zinc-400 dark:hover:text-white dark:disabled:text-indigo-400"
+        >
+          {following ? <BellRing className="size-3.5" /> : <Bell className="size-3.5" />}
+          <span>{following ? "Following" : `Follow ${job.company}`}</span>
+        </button>
+        <button
           onClick={toggle}
           className="ml-auto inline-flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
         >
@@ -108,26 +144,50 @@ function JobCard({ job }: { job: Job }) {
 }
 
 export default function JobsPage() {
-  const [filters, setFilters] = useState<Filters>({
-    q: "",
-    job_type: "internship",
-    workplace: "",
-    source: "",
-    paid_only: true,
-  });
+  const [filters, setFilters] = useState<Filters | null>(null);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<JobPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [watches, setWatches] = useState<Watch[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  // The previous visit, from the first load. Kept for the whole visit, because opening the page
+  // marks everything listed now as seen.
+  const [lastVisit, setLastVisit] = useState<{ seenAt: string | null; newCount: number } | null>(null);
+  const wantNew = useRef(false);
+  const firstLoad = useRef(true);
+
+  useEffect(() => {
+    // Read links such as /jobs?new=1 (from alerts) or /jobs?company=Razorpay (from Following).
+    const params = new URLSearchParams(window.location.search);
+    wantNew.current = params.get("new") === "1";
+    const company = params.get("company") ?? "";
+    const q = params.get("q") ?? "";
+    // Reading the URL is only possible after mounting, so this has to be an effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setQuery(q);
+    setFilters(
+      company || q ? { ...NO_FILTERS, company, q } : { ...NO_FILTERS, job_type: "internship", paid_only: true },
+    );
+    void api<Watch[]>("/watches").then(setWatches).catch(() => undefined);
+  }, []);
 
   const load = useCallback(async () => {
+    if (!filters) return;
     setLoading(true);
     setError(null);
     try {
       const params: Record<string, string> = { page: String(page), page_size: "20" };
       for (const [k, v] of Object.entries(filters)) if (v) params[k] = String(v);
-      setData(await api<JobPage>("/jobs", { query: params }));
+      const result = await api<JobPage>("/jobs", { query: params });
+      setData(result);
+      if (firstLoad.current) {
+        firstLoad.current = false;
+        setLastVisit({ seenAt: result.seen_at, newCount: result.new_count });
+        void api("/jobs/seen", { method: "POST" }).catch(() => undefined);
+        if (wantNew.current && result.seen_at) setFilters({ ...filters, since: result.seen_at });
+      }
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -140,10 +200,43 @@ export default function JobsPage() {
     void load();
   }, [load]);
 
+  if (!filters) return null;
+
+  const followed = new Set(watches.filter((w) => w.company && !w.query).map((w) => w.company.toLowerCase()));
+
+  async function follow(company: string) {
+    try {
+      const watch = await api<Watch>("/watches", { json: { company } });
+      setWatches((ws) => [watch, ...ws.filter((w) => w.id !== watch.id)]);
+      setNotice(`Following ${watch.company}. You'll get an alert as soon as it posts a new job.`);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+
+  async function saveSearch() {
+    if (!filters) return;
+    try {
+      const watch = await api<Watch>("/watches", {
+        json: {
+          company: filters.company,
+          query: filters.q,
+          filters: { job_type: filters.job_type, workplace: filters.workplace, paid_only: filters.paid_only },
+        },
+      });
+      setWatches((ws) => [watch, ...ws.filter((w) => w.id !== watch.id)]);
+      setNotice(`Saved “${watch.label}”. New jobs that fit it will be sent to you right away.`);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+
   const set = (patch: Partial<Filters>) => {
     setFilters({ ...filters, ...patch });
     setPage(1);
   };
+  const isNew = (job: Job) => !!lastVisit?.seenAt && job.first_seen > lastVisit.seenAt;
+  const canSave = !!(filters.q || filters.company || filters.job_type || filters.workplace);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
 
   return (
@@ -153,9 +246,37 @@ export default function JobsPage() {
           All jobs
         </h1>
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          Every open listing FindIntern has found, with duplicates across sites merged.
+          Every open listing FindIntern has found, with duplicates across sites merged. Follow a
+          company or save a search to hear about new jobs the moment they&apos;re found.
         </p>
       </div>
+
+      {lastVisit?.seenAt && lastVisit.newCount > 0 && (
+        <Alert tone="info">
+          <span className="flex flex-wrap items-center gap-3">
+            {filters.since
+              ? `Showing the ${lastVisit.newCount.toLocaleString("en-IN")} openings found since your last visit.`
+              : `${lastVisit.newCount.toLocaleString("en-IN")} new openings since your last visit.`}
+            <button
+              className="font-semibold underline"
+              onClick={() => set({ since: filters.since ? "" : (lastVisit.seenAt ?? "") })}
+            >
+              {filters.since ? "Show all jobs" : "Show only new"}
+            </button>
+          </span>
+        </Alert>
+      )}
+      {notice && <Alert tone="success">{notice}</Alert>}
+      {filters.company && (
+        <Alert tone="info">
+          <span className="flex flex-wrap items-center gap-3">
+            Jobs at {filters.company}.
+            <button className="font-semibold underline" onClick={() => set({ company: "" })}>
+              Show all companies
+            </button>
+          </span>
+        </Alert>
+      )}
 
       <Card>
         <form
@@ -201,7 +322,14 @@ export default function JobsPage() {
           </div>
 
           <div className="flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800/80">
-            <Toggle label="Hide unpaid listings" checked={filters.paid_only} onChange={(paid_only) => set({ paid_only })} />
+            <div className="flex flex-wrap items-center gap-4">
+              <Toggle label="Hide unpaid listings" checked={filters.paid_only} onChange={(paid_only) => set({ paid_only })} />
+              {canSave && (
+                <Button type="button" size="sm" variant="secondary" icon={<BookmarkPlus className="size-3.5" />} onClick={saveSearch}>
+                  Save this search
+                </Button>
+              )}
+            </div>
             {data && (
               <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
                 {loading ? "Searching…" : `${data.total.toLocaleString("en-IN")} total ${data.total === 1 ? "opening" : "openings"}`}
@@ -243,7 +371,7 @@ export default function JobsPage() {
               variant="secondary"
               onClick={() => {
                 setQuery("");
-                setFilters({ q: "", job_type: "", workplace: "", source: "", paid_only: false });
+                setFilters(NO_FILTERS);
                 setPage(1);
               }}
             >
@@ -254,7 +382,13 @@ export default function JobsPage() {
       ) : (
         <ul className="flex flex-col gap-3">
           {data?.items.map((job) => (
-            <JobCard key={job.id} job={job} />
+            <JobCard
+              key={job.id}
+              job={job}
+              isNew={isNew(job)}
+              following={followed.has(job.company.toLowerCase())}
+              onFollow={follow}
+            />
           ))}
         </ul>
       )}

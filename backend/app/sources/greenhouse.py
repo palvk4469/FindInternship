@@ -3,7 +3,7 @@
 from collections.abc import AsyncIterator
 from typing import Any
 
-from app.sources.base import Board, HarvestContext, RawJob, Source
+from app.sources.base import BOARD_RUN_EVERY, Board, HarvestContext, RawJob, Source
 from app.sources.boards import iter_boards
 from app.sources.normalize import parse_datetime, text_from_html
 
@@ -15,6 +15,7 @@ class Greenhouse(Source):
     apply_capability = "prepare"
     complete_listing = True
     uses_boards = True
+    run_every = BOARD_RUN_EVERY
     terms_note = "Official public Job Board API, intended for showing jobs on other sites."
 
     @staticmethod

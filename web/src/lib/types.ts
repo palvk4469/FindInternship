@@ -126,6 +126,10 @@ export type Settings = {
   smtp_from_name: string;
   smtp_verified: boolean;
   digest_enabled: boolean;
+  alerts_enabled: boolean;
+  alerts_email: boolean;
+  telegram_available: boolean;
+  telegram_connected: boolean;
 };
 
 export type Message = { message: string };
@@ -167,7 +171,34 @@ export type Effort =
 
 export type JobDetail = Job & { description: string };
 
-export type JobPage = { items: Job[]; total: number; page: number; page_size: number };
+export type JobPage = {
+  items: Job[];
+  total: number;
+  page: number;
+  page_size: number;
+  /** When you last opened the Jobs page, and how many open jobs appeared since. */
+  seen_at: string | null;
+  new_count: number;
+};
+
+export type WatchFilters = {
+  job_type?: string;
+  workplace?: string;
+  paid_only?: boolean;
+  min_stipend?: number | null;
+};
+
+/** A company you follow or a search you saved. New jobs that fit one are sent to you at once. */
+export type Watch = {
+  id: string;
+  label: string;
+  company: string;
+  query: string;
+  filters: WatchFilters;
+  created_at: string;
+  open_jobs: number;
+  new_jobs: number;
+};
 
 export type Source = {
   name: string;

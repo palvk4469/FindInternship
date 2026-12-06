@@ -52,6 +52,9 @@ class JobPage(BaseModel):
     total: int
     page: int
     page_size: int
+    # When the student last opened the Jobs page, and how many open jobs appeared since.
+    seen_at: datetime | None = None
+    new_count: int = 0
 
 
 class SourceOut(BaseModel):

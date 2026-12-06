@@ -8,6 +8,16 @@ All notable changes to this project are documented here. The format follows [Kee
 - The landing page, README and page descriptions no longer say "autopilot" or "without the copy-paste". They promise what's true: the right internships, a clear note of how much work each is to apply for, and a minute or two to apply, with a plain answer about accounts on company sites.
 
 ### Added
+- Instant job alerts: follow a company from any job, or save a search, and FindIntern tells you as soon as it finds a new job that fits, along with strong new matches. Alerts are grouped, at most one every 30 minutes and 6 a day, never repeat a job, and can be turned off in Settings. A new Following page lists what you follow.
+- Optional Telegram alerts: set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME`, and students connect their account from Settings with one tap. The worker polls the bot, so no public webhook is needed. Sending /stop disconnects.
+- "New since your last visit": the Jobs page marks jobs found since you last looked and can show only those, and the Dashboard says how many there are. The Jobs page can also list one company's jobs.
+- Company career boards (Greenhouse, Lever, Ashby) are checked every hour instead of every six, and new jobs are matched and alerted straight after a check instead of at the next hourly match.
+- A public "Is this offer real?" checker: paste an offer or message to see scam red flags. No login, no links opened, nothing stored.
+- A public resume-versus-job report: paste a job description and a resume to see which technologies the resume shows. It never suggests adding skills you don't have.
+- Career paths (backend, full stack, data/ML) with checked resource links, a project per step, and how often each skill appears in the internships FindIntern tracks.
+- A public list of paid student programs (GSoC, Outreachy, MLH Fellowship, LFX Mentorship) with only what each program's own site states. Programs opening soon are mentioned in the digest.
+- Matches say whether you meet a listing's CGPA, branch and batch requirements (yes, no or not stated). CGPA and branch only warn; a bad parse never hides a job.
+- Eight more India-based company boards, and `python -m app.cli discover-boards <tokens.txt>` to find more.
 - Usage numbers for admins (System page): students active in the last 7 days, students who applied, median hours from sign-up to first application, and answers to a new "Is this a good match for you?" question on every match. Activity is recorded at most twice a day.
 - Every job shows how much work applying is, from its apply link: apply by email, no account needed, uses your Internshala account, or may need an account on the company site. Easy ones come first when scores are close.
 - Matches scored by keywords alone use a lower cut-off (70% of your threshold), so real internships like a 51 are no longer hidden. "Software Engineering" now matches "Software Engineer" and "Developer" in role titles, and existing matches are scored again once.

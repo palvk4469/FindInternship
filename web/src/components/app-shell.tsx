@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  Bell,
   Briefcase,
   Compass,
   Database,
@@ -35,6 +36,7 @@ const MAIN_NAV: NavItem[] = [
   { href: "/matches", label: "Matches", icon: Sparkles },
   { href: "/applications", label: "Applications", icon: Briefcase, badgeKey: "applications" },
   { href: "/jobs", label: "Jobs", icon: Compass },
+  { href: "/following", label: "Following", icon: Bell },
 ];
 
 const CANDIDATE_NAV: NavItem[] = [

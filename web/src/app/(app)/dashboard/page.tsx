@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
+  Bell,
   CheckCircle2,
   FileCheck2,
   Send,
@@ -14,7 +15,7 @@ import {
 import { Badge, Button, Card } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import type { ApplicationPage, MatchPage, Onboarding } from "@/lib/types";
+import type { ApplicationPage, JobPage, MatchPage, Onboarding, Watch } from "@/lib/types";
 
 const CHECKLIST: { key: keyof Onboarding; title: string; body: string; href: string; optional?: boolean }[] = [
   { key: "resumes", title: "Upload your resume", body: "FindIntern fills in your details and preferences from it.", href: "/resumes" },
@@ -29,8 +30,15 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [appCounts, setAppCounts] = useState<{ needs_action: number; sent: number } | null>(null);
+  const [fresh, setFresh] = useState<{ newCount: number; seen: boolean; following: number } | null>(null);
 
   useEffect(() => {
+    Promise.all([api<JobPage>("/jobs", { query: { page_size: "1" } }), api<Watch[]>("/watches")])
+      .then(([jobs, watches]) =>
+        setFresh({ newCount: jobs.new_count, seen: jobs.seen_at !== null, following: watches.length }),
+      )
+      .catch(() => undefined);
+
     api<MatchPage>("/matches")
       .then((res) => setMatchCount(res.total))
       .catch(() => undefined);
@@ -75,6 +83,30 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {fresh && (fresh.newCount > 0 || fresh.following === 0) && (
+        <Link
+          href={fresh.newCount > 0 ? "/jobs?new=1" : "/jobs"}
+          className="flex flex-wrap items-center gap-4 rounded-2xl border border-indigo-200/70 bg-indigo-50/60 p-5 transition hover:border-indigo-300 dark:border-indigo-900/50 dark:bg-indigo-950/30"
+        >
+          <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
+            <Bell className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold text-zinc-900 dark:text-white">
+              {fresh.newCount > 0
+                ? `${fresh.newCount.toLocaleString("en-IN")} new openings since your last visit`
+                : "Hear about new internships first"}
+            </div>
+            <div className="text-xs text-zinc-600 dark:text-zinc-400">
+              {fresh.following === 0
+                ? "Follow the companies you want to work for and get an alert the moment they post."
+                : `You follow ${fresh.following}. Alerts arrive as soon as a new job fits.`}
+            </div>
+          </div>
+          <ArrowRight className="size-4 text-indigo-600 dark:text-indigo-400" />
+        </Link>
+      )}
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

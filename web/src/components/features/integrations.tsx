@@ -303,6 +303,7 @@ export function AISettings({ onSaved }: { onSaved?: () => void }) {
 
 export function NotificationSettings() {
   const [s, setS] = useState<Settings | null>(null);
+  const [telegramUrl, setTelegramUrl] = useState<string | null>(null);
   const save = useAction();
 
   useEffect(() => {
@@ -310,21 +311,85 @@ export function NotificationSettings() {
   }, []);
   if (!s) return null;
 
+  async function update(patch: Partial<Settings>) {
+    const saved = await save.run(() => api<Settings>("/settings", { method: "PUT", json: patch }));
+    if (saved) setS(saved);
+  }
+
+  async function connectTelegram() {
+    const link = await save.run(() => api<{ url: string }>("/settings/telegram/link", { method: "POST" }));
+    if (link) {
+      setTelegramUrl(link.url);
+      window.open(link.url, "_blank", "noopener");
+    }
+  }
+
+  async function disconnectTelegram() {
+    await save.run(() => api("/settings/telegram", { method: "DELETE" }));
+    setTelegramUrl(null);
+    setS(await api<Settings>("/settings"));
+  }
+
   return (
     <Card
-      title="Email Notifications &amp; Digests"
-      description="A daily summary and alerts when an application needs you, sent to your account email."
+      title="Notifications"
+      description="Instant alerts for new jobs, a daily summary, and alerts when an application needs you."
       icon={<Bell className="size-5 text-zinc-500" />}
     >
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-5">
         <Toggle
-          label="Daily Job Digest"
+          label="Instant job alerts"
+          hint="As soon as FindIntern finds a new job from a company you follow, a saved search, or a strong match. Grouped, at most every 30 minutes and 6 a day."
+          checked={s.alerts_enabled}
+          onChange={(alerts_enabled) => update({ alerts_enabled })}
+        />
+        {s.alerts_enabled && (
+          <div className="flex flex-col gap-4 border-l-2 border-zinc-100 pl-4 dark:border-zinc-800">
+            <Toggle
+              label="By email"
+              hint="Sent to your account email."
+              checked={s.alerts_email}
+              onChange={(alerts_email) => update({ alerts_email })}
+            />
+            {s.telegram_available && (
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-sm font-medium text-zinc-900 dark:text-white">On Telegram</span>
+                {s.telegram_connected ? (
+                  <>
+                    <Badge tone="success">Connected</Badge>
+                    <Button size="sm" variant="ghost" onClick={disconnectTelegram}>
+                      Disconnect
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button size="sm" variant="secondary" icon={<Send className="size-3.5" />} onClick={connectTelegram}>
+                      Connect Telegram
+                    </Button>
+                    {telegramUrl && (
+                      <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                        Press <strong>Start</strong> in Telegram, then{" "}
+                        <button className="underline" onClick={async () => setS(await api<Settings>("/settings"))}>
+                          refresh
+                        </button>
+                        . Didn&apos;t open?{" "}
+                        <a href={telegramUrl} target="_blank" rel="noreferrer" className="underline">
+                          Open the link
+                        </a>
+                        .
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        <Toggle
+          label="Daily summary"
           hint="Sent once a day after 8 AM: new matches, applications waiting for you, and what was sent."
           checked={s.digest_enabled}
-          onChange={async (digest_enabled) => {
-            const saved = await save.run(() => api<Settings>("/settings", { method: "PUT", json: { digest_enabled } }));
-            if (saved) setS(saved);
-          }}
+          onChange={(digest_enabled) => update({ digest_enabled })}
         />
         {save.error && <span className="text-xs text-red-500">{save.error}</span>}
       </div>

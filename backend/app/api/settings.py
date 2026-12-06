@@ -1,5 +1,5 @@
 import aiosmtplib
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 
 from app.config import get_settings
@@ -8,8 +8,9 @@ from app.models import UserSettings
 from app.netguard import TargetRefused, check_personal_smtp
 from app.ratelimit import limit
 from app.schemas.auth import Message
-from app.schemas.settings import SettingsOut, SettingsUpdate
+from app.schemas.settings import SettingsOut, SettingsUpdate, TelegramLink
 from app.security import encrypt_secret
+from app.services import telegram
 from app.services.llm import LLMError, get_llm
 from app.services.mail import OutgoingEmail, render, send_email
 from app.services.mail.sender import explain_smtp_error, personal_smtp
@@ -44,6 +45,10 @@ def settings_out(row: UserSettings) -> SettingsOut:
         smtp_from_name=row.smtp_from_name,
         smtp_verified=row.smtp_verified,
         digest_enabled=row.digest_enabled,
+        alerts_enabled=row.alerts_enabled,
+        alerts_email=row.alerts_email,
+        telegram_available=telegram.enabled(),
+        telegram_connected=bool(row.telegram_chat_id),
     )
 
 
@@ -131,3 +136,22 @@ async def test_llm(user: VerifiedUser, session: SessionDep) -> Message:
     if not result.ok:
         raise HTTPException(502, "The AI responded, but not as expected.")
     return Message(message=f"Connected to {llm.name} ({llm.model}).")
+
+
+@router.post("/telegram/link", dependencies=[Depends(limit("telegram_link", per_user=(10, 3600)))])
+async def telegram_link(user: VerifiedUser, session: SessionDep) -> TelegramLink:
+    """A one-time t.me link. Pressing Start in Telegram connects this account."""
+    if not telegram.enabled():
+        raise HTTPException(400, "This FindIntern server doesn't have a Telegram bot set up.")
+    row = await get_user_settings(session, user.id)
+    url = telegram.new_link(row)
+    await session.commit()
+    return TelegramLink(url=url)
+
+
+@router.delete("/telegram", status_code=204)
+async def telegram_unlink(user: VerifiedUser, session: SessionDep) -> Response:
+    row = await get_user_settings(session, user.id)
+    row.telegram_chat_id, row.telegram_link_hash, row.telegram_link_expires = "", "", None
+    await session.commit()
+    return Response(status_code=204)
