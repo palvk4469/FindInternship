@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { AtSign, Bell, Check, Flame, Plus } from "lucide-react";
+import { AtSign, Bell, Check, Flame, Plus, Send } from "lucide-react";
 
 import { CompanyContacts } from "@/components/features/company-contacts";
 import { SignalChip } from "@/components/features/signal-chip";
 import { Alert, Badge, Button, Card, EmptyState, Select, Skeleton } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
+import { startOutreach } from "@/lib/outreach";
 import type { Signal } from "@/lib/types";
 
 type HiringCompany = {
@@ -36,6 +38,16 @@ export default function HiringNowPage() {
   const [error, setError] = useState<string | null>(null);
   const [asked, setAsked] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<string | null>(null);
+  const router = useRouter();
+
+  async function reachOut(c: HiringCompany, contact?: { id: string }) {
+    try {
+      const id = await startOutreach({ company: c.company, contact_id: contact?.id });
+      router.push(`/outreach?id=${id}`);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
 
   const load = useCallback(async () => {
     setError(null);
@@ -145,6 +157,9 @@ export default function HiringNowPage() {
                         Ask to track
                       </Button>
                     ))}
+                  <Button size="sm" variant="secondary" icon={<Send className="size-3.5" />} onClick={() => reachOut(c)}>
+                    Reach out
+                  </Button>
                   <Button
                     size="sm"
                     variant={c.followed ? "secondary" : "primary"}
@@ -157,7 +172,7 @@ export default function HiringNowPage() {
                 </div>
                 {open === c.company_norm && (
                   <div className="basis-full">
-                    <CompanyContacts company={c.company} companyNorm={c.company_norm} />
+                    <CompanyContacts company={c.company} companyNorm={c.company_norm} onPick={(contact) => reachOut(c, contact)} />
                   </div>
                 )}
               </li>

@@ -36,6 +36,8 @@
 
 `services/signals/` reads startup funding headlines from public RSS feeds and the monthly Hacker News "Who is hiring?" thread every two hours (`signals_due` cron). Rules in `signals/parse.py` keep a headline only when the company name can be read with confidence, and skip investor funds, results and roundups. Signals are stored in `company_signals`, one per link, and are not jobs: they're matched to jobs and followed companies by normalized company name (`latest_by_company`), and listed on Hiring now (`GET /api/signals`).
 
+`services/outreach/` drafts and sends outreach emails. `draft.py` writes from confirmed facts (AI with a template fallback) and runs the cover-letter guard plus a check for unsupported company claims; `quality.py` scores reply-worthiness with actionable notes. Sending reuses the application email path: personal SMTP, the shared daily limit, spacing, and the commit-before-send rule (an `outreach` row stuck in `sending` goes back to draft with a "check your Sent folder" note, never re-sent). The `dispatch` cron sends due outreach after applications.
+
 `services/contacts.py` runs after each signal check and stores hiring addresses published in open job listings and recent HN hiring posts (`company_contacts`), refreshing `last_seen_at` and deleting public contacts unseen for a year. `contact_opt_outs` keeps the SHA-256 of every removed address so it is never stored again.
 
 ## Matching and tailoring

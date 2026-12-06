@@ -2,6 +2,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** Extra fields some errors carry, e.g. {code: "quality"} or {id} of an existing item. */
+    public data: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -16,6 +18,7 @@ type Options = {
 
 function messageFrom(detail: unknown): string {
   if (typeof detail === "string") return detail;
+  if (detail && typeof detail === "object" && "message" in detail) return String((detail as { message: unknown }).message);
   // FastAPI validation errors: [{loc, msg, ...}]
   if (Array.isArray(detail) && detail.length > 0) {
     const first = detail[0] as { msg?: string; loc?: unknown[] };
@@ -44,7 +47,9 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new ApiError(res.status, messageFrom(body?.detail));
+    const detail = body?.detail;
+    const data = detail && typeof detail === "object" && !Array.isArray(detail) ? (detail as Record<string, unknown>) : {};
+    throw new ApiError(res.status, messageFrom(detail), data);
   }
   return body as T;
 }

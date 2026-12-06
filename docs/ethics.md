@@ -21,6 +21,12 @@ FindIntern helps students apply faster. It must never make them look bad in fron
 - Logged-in portals (Internshala, Naukri, LinkedIn) are never automated.
 - **LinkedIn profiles** come only from the student: the PDF they save with LinkedIn's own "Save to PDF", or text they paste. A LinkedIn URL is kept as a link and never fetched.
 
+## Outreach emails
+
+- **The student sends, one at a time.** A draft is never sent until the student presses Send, from their own mailbox. No bulk sends, no sequences to lists.
+- **Honest drafts.** Drafts use only confirmed facts. Sentences claiming skills or numbers the facts don't support, or company facts (funding, launches, customers) that the job listing or news headline doesn't state, are removed; if too much is removed, a plain template is used.
+- **Limits.** Outreach shares the daily email limit with applications, with at most 10 outreach emails a day, one active email per company, and the same 75–180 s spacing. Addresses whose owners opted out are refused.
+
 ## Contact data
 
 FindIntern helps students reach the people who hire, so it handles some personal data about people who aren't its users. Rules, in line with India's DPDP Act (purpose limitation, data minimisation, the right to erasure):

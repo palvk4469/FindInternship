@@ -14,6 +14,7 @@ from app.models import (
     Application,
     Job,
     Match,
+    Outreach,
     Preferences,
     Profile,
     TailoredResume,
@@ -191,7 +192,14 @@ async def send_check(
         Application.channel.in_(("email", "form")),
         Application.submitted_at > day_ago,
     )
-    if (await session.scalar(sent_today) or 0) >= prefs.daily_cap:
+    outreach_today = await session.scalar(
+        select(func.count()).where(
+            Outreach.user_id == app.user_id,
+            Outreach.status.in_(("sending", "sent", "replied")),
+            Outreach.sent_at > day_ago,
+        )
+    )  # outreach emails share the daily limit
+    if (await session.scalar(sent_today) or 0) + (outreach_today or 0) >= prefs.daily_cap:
         return Check(False, "daily_cap", f"Daily limit of {prefs.daily_cap} applications reached.")
     per_source = sent_today.where(Application.source == app.source)
     if (await session.scalar(per_source) or 0) >= prefs.per_source_daily_cap:
