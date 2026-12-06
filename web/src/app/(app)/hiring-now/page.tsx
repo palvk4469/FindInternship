@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Bell, Check, Flame, Plus } from "lucide-react";
+import { AtSign, Bell, Check, Flame, Plus } from "lucide-react";
 
+import { CompanyContacts } from "@/components/features/company-contacts";
 import { SignalChip } from "@/components/features/signal-chip";
 import { Alert, Badge, Button, Card, EmptyState, Select, Skeleton } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
@@ -19,6 +20,7 @@ type HiringCompany = {
   internships: number;
   tracked: boolean;
   followed: boolean;
+  contacts: number;
 };
 
 const KINDS = [
@@ -33,6 +35,7 @@ export default function HiringNowPage() {
   const [rows, setRows] = useState<HiringCompany[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [asked, setAsked] = useState<Set<string>>(new Set());
+  const [open, setOpen] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -126,6 +129,14 @@ export default function HiringNowPage() {
                   </div>
                 </div>
                 <div className="flex shrink-0 gap-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon={<AtSign className="size-3.5" />}
+                    onClick={() => setOpen(open === c.company_norm ? null : c.company_norm)}
+                  >
+                    {c.contacts > 0 ? `Contacts (${c.contacts})` : "Contacts"}
+                  </Button>
                   {!c.tracked &&
                     (asked.has(c.company_norm) ? (
                       <Badge tone="neutral"><Check className="size-3" /> Asked</Badge>
@@ -144,6 +155,11 @@ export default function HiringNowPage() {
                     {c.followed ? "Following" : "Follow"}
                   </Button>
                 </div>
+                {open === c.company_norm && (
+                  <div className="basis-full">
+                    <CompanyContacts company={c.company} companyNorm={c.company_norm} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>

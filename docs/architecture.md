@@ -36,6 +36,8 @@
 
 `services/signals/` reads startup funding headlines from public RSS feeds and the monthly Hacker News "Who is hiring?" thread every two hours (`signals_due` cron). Rules in `signals/parse.py` keep a headline only when the company name can be read with confidence, and skip investor funds, results and roundups. Signals are stored in `company_signals`, one per link, and are not jobs: they're matched to jobs and followed companies by normalized company name (`latest_by_company`), and listed on Hiring now (`GET /api/signals`).
 
+`services/contacts.py` runs after each signal check and stores hiring addresses published in open job listings and recent HN hiring posts (`company_contacts`), refreshing `last_seen_at` and deleting public contacts unseen for a year. `contact_opt_outs` keeps the SHA-256 of every removed address so it is never stored again.
+
 ## Matching and tailoring
 
 1. **Hard filters** (`services/matching/filters.py`) remove jobs the student can't or doesn't want to take, and record a reason for each, shown as "why were the others left out?".

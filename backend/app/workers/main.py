@@ -18,6 +18,7 @@ from app.services.alerts import send_alerts
 from app.services.applying.auto import auto_apply
 from app.services.applying.digest import send_due_digests
 from app.services.applying.dispatch import dispatch_due
+from app.services.contacts import collect as collect_contacts
 from app.services.harvest import is_due, run_source
 from app.services.llm import get_matching_llm
 from app.services.matching.engine import run_matching
@@ -112,8 +113,11 @@ async def signals_due(ctx: dict[str, Any]) -> int:
     """Every two hours: read funding news and the HN hiring thread for hiring signals."""
     if not get_settings().signals:
         return 0
+    now = datetime.now(UTC)
     async with SessionLocal() as session, HttpFetcher() as fetcher:
-        run = await collect_signals(session, fetcher, datetime.now(UTC))
+        run = await collect_signals(session, fetcher, now)
+    async with SessionLocal() as session:
+        await collect_contacts(session, now)  # addresses published in jobs and hiring posts
     return run.new
 
 
