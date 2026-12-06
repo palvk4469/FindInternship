@@ -64,7 +64,9 @@ Wait until the name resolves (`dig +short your.domain`) before deploying, becaus
 
 FindIntern needs one mailbox for verification codes, password resets and alerts. Azure blocks outgoing port 25, so use port **587**.
 
-The simplest option is a new Gmail account used only for this, with an [App Password](https://myaccount.google.com/apppasswords). [Brevo](https://www.brevo.com) is an alternative if you outgrow it.
+With your own domain, send from it through a transactional provider such as [Brevo](https://www.brevo.com) (300 emails a day free) or [Resend](https://resend.com) (100 a day): verify the domain there, add the DNS records it gives you, and use its SMTP login with `SMTP_FROM=FindIntern <no-reply@your.domain>`. Mail from a domain that hasn't published those records lands in spam.
+
+Without a domain of your own, a new Gmail account used only for this, with an [App Password](https://myaccount.google.com/apppasswords), works for a small group.
 
 Students send their applications through their own email accounts, which they connect in Settings.
 
@@ -124,6 +126,46 @@ To restore a database backup into a fresh server, start the stack, then:
 ```bash
 gunzip -c backups/db-XXXX.sql.gz | docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"'
 ```
+
+## Sharing the server with another site
+
+Only one program can use ports 80 and 443. If the server already runs another site behind Caddy, let that Caddy serve FindIntern too instead of starting a second one:
+
+1. Create the shared network once: `docker network create edge`.
+2. In `~/findintern/.env` on the server, add:
+   ```bash
+   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.small.yml:docker-compose.shared-proxy.yml
+   ```
+   `deploy.sh` then starts FindIntern without its own Caddy, and the web app joins `edge` as `findintern-web`.
+3. Put the other site's Caddy on `edge`: add the network to that service in its compose file, so it stays after the container is recreated:
+   ```yaml
+   services:
+     caddy:
+       networks: [default, edge]
+   networks:
+     edge:
+       external: true
+   ```
+   then `docker compose up -d caddy` (a few seconds offline), or `docker network connect edge <caddy container>` to do it without a restart.
+4. Add FindIntern to that Caddyfile and reload it, which drops no connections:
+   ```
+   your.domain, www.your.domain {
+   	encode zstd gzip
+   	header {
+   		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+   		-Server
+   	}
+   	request_body {
+   		max_size 12MB
+   	}
+   	@www host www.your.domain
+   	redir @www https://your.domain{uri} permanent
+   	reverse_proxy findintern-web:3000
+   }
+   ```
+   `docker exec <caddy container> caddy reload --config /etc/caddy/Caddyfile`
+
+Two sites share about 1 GB, so watch `docker stats` after a launch. Each FindIntern service has a memory limit (`docker-compose.small.yml`): if it runs out, that service restarts, not the other site.
 
 ## Updating
 

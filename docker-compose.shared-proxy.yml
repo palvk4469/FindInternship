@@ -1,0 +1,16 @@
+# For a server where another site's Caddy already uses ports 80 and 443 (docs/deploy-azure.md,
+# "Sharing the server with another site"). FindIntern then runs without its own Caddy, and the
+# other Caddy reaches the web app as `findintern-web:3000` on the shared `edge` network.
+# Use on top of docker-compose.yml, docker-compose.prod.yml and docker-compose.small.yml.
+services:
+  caddy:
+    profiles: ["own-proxy"] # never started in this setup
+  web:
+    networks:
+      default:
+      edge:
+        aliases: [findintern-web]
+
+networks:
+  edge:
+    external: true

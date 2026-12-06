@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import ColumnElement, distinct, func, or_, select
 
 from app.config import get_settings
@@ -63,7 +63,9 @@ def _to_out(row: SupportAction, *, viewer_id: uuid.UUID | None) -> SupportAction
 
 
 @router.get("", dependencies=[Depends(limit("support_get", per_ip=(300, 3600)))])
-async def support_summary(session: SessionDep, viewer: OptionalUser) -> SupportSummaryOut:
+async def support_summary(
+    response: Response, session: SessionDep, viewer: OptionalUser
+) -> SupportSummaryOut:
     counted = await session.execute(
         select(SupportAction.kind, func.count()).group_by(SupportAction.kind)
     )
@@ -83,6 +85,9 @@ async def support_summary(session: SessionDep, viewer: OptionalUser) -> SupportS
         my_kinds = sorted(await session.scalars(
             select(SupportAction.kind).where(SupportAction.user_id == viewer_id).distinct()
         ))  # fmt: skip
+
+    if viewer is None:
+        response.headers["Cache-Control"] = "public, max-age=30"
 
     return SupportSummaryOut(
         channels=_channels(),
