@@ -28,6 +28,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - "Forgot your password?" in Settings, next to both password fields: it emails a reset code to your address, and resetting keeps you signed in on this device.
 
 ### Fixed
+- `docker-compose.small.yml` sets `MALLOC_ARENA_MAX=2` for the API and worker, so threaded Python uses much less memory on a 1 GB server.
 - On small servers, a student's own jobs (their first matches, a Codeforces sync, emails) no longer wait behind an hourly harvest, which could take several minutes. Heavy jobs (harvests, matching everyone, reading forms in a browser) run one at a time, and `docker-compose.small.yml` now allows three jobs at once.
 - Pages load faster: the WebGL glass (about 200 KB) now loads after the page appears, with the CSS look shown until then, and the mono font is no longer preloaded everywhere.
 - Groq's default model is now `openai/gpt-oss-120b`; Llama 3.3 70B was retired.
