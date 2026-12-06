@@ -13,7 +13,8 @@ type Options = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   json?: unknown;
   form?: FormData;
-  query?: Record<string, string>;
+  /** A list sends the parameter once per value: ?workplace=remote&workplace=hybrid. */
+  query?: Record<string, string | string[]>;
 };
 
 function messageFrom(detail: unknown): string {
@@ -32,7 +33,10 @@ function messageFrom(detail: unknown): string {
 /** Calls the FastAPI backend through the same-origin `/api` proxy. */
 export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   const url = new URL(`/api${path}`, window.location.origin);
-  for (const [k, v] of Object.entries(opts.query ?? {})) url.searchParams.set(k, v);
+  for (const [k, v] of Object.entries(opts.query ?? {})) {
+    if (Array.isArray(v)) for (const item of v) url.searchParams.append(k, item);
+    else url.searchParams.set(k, v);
+  }
   let res: Response;
   try {
     res = await fetch(url, {

@@ -226,7 +226,7 @@ export default function Home() {
             <div>
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border glass px-3.5 py-1 text-xs font-medium text-label-2">
                 <span className="size-1.5 rounded-full bg-emerald-500" />
-                <span>Free and open source · Built for Indian students</span>
+                <span>Free and open source · For students everywhere</span>
               </div>
 
               <h1 className="text-4xl leading-[1.06] font-bold tracking-[-0.03em] text-zinc-900 sm:text-5xl lg:text-[3.5rem] dark:text-white">

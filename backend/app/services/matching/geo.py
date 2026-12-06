@@ -29,11 +29,62 @@ _OTHER_REGIONS = re.compile(
 )
 
 
+# "Anywhere" means the student can work or relocate to any country.
+ANYWHERE = "anywhere"
+
+# Other names and big cities listings use for a country, so "Remote (USA)" and
+# "San Francisco, CA" both count for "United States".
+COUNTRY_ALIASES: dict[str, tuple[str, ...]] = {
+    "united states": ("united states", "usa", "u.s.", "us", "america", "new york", "san francisco",
+                      "seattle", "austin", "boston", "chicago", "los angeles", "bay area",
+                      "mountain view", "palo alto", "menlo park", "denver", "atlanta"),
+    "united kingdom": ("united kingdom", "uk", "u.k.", "england", "scotland", "wales", "london",
+                       "manchester", "edinburgh", "cambridge", "oxford"),
+    "canada": ("canada", "toronto", "vancouver", "montreal", "ottawa", "waterloo"),
+    "germany": ("germany", "deutschland", "berlin", "munich", "münchen", "hamburg", "frankfurt"),
+    "netherlands": ("netherlands", "amsterdam", "rotterdam", "utrecht", "eindhoven"),
+    "france": ("france", "paris", "lyon"),
+    "ireland": ("ireland", "dublin"),
+    "singapore": ("singapore",),
+    "united arab emirates": ("united arab emirates", "uae", "dubai", "abu dhabi"),
+    "australia": ("australia", "sydney", "melbourne", "brisbane"),
+    "japan": ("japan", "tokyo", "osaka"),
+    "switzerland": ("switzerland", "zurich", "zürich", "geneva", "lausanne"),
+    "spain": ("spain", "madrid", "barcelona"),
+    "poland": ("poland", "warsaw", "krakow", "kraków", "wroclaw"),
+    "sweden": ("sweden", "stockholm"),
+    "israel": ("israel", "tel aviv"),
+    "bangladesh": ("bangladesh", "dhaka"),
+    "pakistan": ("pakistan", "karachi", "lahore", "islamabad"),
+    "nepal": ("nepal", "kathmandu"),
+    "sri lanka": ("sri lanka", "colombo"),
+    "indonesia": ("indonesia", "jakarta"),
+    "philippines": ("philippines", "manila"),
+    "nigeria": ("nigeria", "lagos"),
+    "kenya": ("kenya", "nairobi"),
+}  # fmt: skip
+
+
+def countries(country: str) -> list[str]:
+    """The preference may list several countries: "India, Singapore"."""
+    return [c.strip().lower() for c in re.split(r"[,;/]", country) if c.strip()]
+
+
+def is_anywhere(country: str) -> bool:
+    return not countries(country) or ANYWHERE in countries(country)
+
+
+def _mentions_one(low: str, country: str) -> bool:
+    if country == "india":
+        places: tuple[str, ...] = INDIA_PLACES
+    else:
+        places = COUNTRY_ALIASES.get(country, (country,))
+    return any(re.search(rf"(?<!\w){re.escape(place)}(?!\w)", low) for place in places)
+
+
 def mentions_country(location: str, country: str) -> bool:
     low = location.lower()
-    if country.lower() == "india":
-        return any(re.search(rf"\b{re.escape(place)}\b", low) for place in INDIA_PLACES)
-    return country.lower() in low
+    return any(_mentions_one(low, c) for c in countries(country))
 
 
 def onsite_ok(location: str, country: str, preferred: list[str]) -> bool:
@@ -44,11 +95,16 @@ def onsite_ok(location: str, country: str, preferred: list[str]) -> bool:
             p.lower() in ("bangalore", "bengaluru") and ("bangalore" in low or "bengaluru" in low)
             for p in preferred
         )
-    return mentions_country(location, country) or not location.strip()
+    return is_anywhere(country) or mentions_country(location, country) or not location.strip()
 
 
 def remote_ok(location: str, country: str) -> bool:
     """Remote jobs restricted to other regions ("Remote - US") don't count."""
-    if not location.strip() or mentions_country(location, country) or _OPEN_REMOTE.search(location):
+    if (
+        is_anywhere(country)
+        or not location.strip()
+        or mentions_country(location, country)
+        or _OPEN_REMOTE.search(location)
+    ):
         return True
     return not _OTHER_REGIONS.search(location)

@@ -308,3 +308,33 @@ async def test_matches_carry_an_eligibility_answer(user_client: AsyncClient) -> 
     assert strict["eligibility"]["status"] == "no"
     assert any("9.5" in w for w in strict["warnings"])  # shown as a warning, job not hidden
     assert silent["eligibility"]["status"] == "unknown"
+
+
+async def test_match_filters_and_sorting(user_client: AsyncClient) -> None:
+    user = await setup_student(user_client)
+    await seed(
+        make_job(role="Backend Intern", company="Acme Labs", workplace="onsite", location="Pune",
+                 stipend_min=10000, stipend_max=12000),
+        make_job(role="Backend Intern", company="Remote Co", workplace="remote", location="Remote",
+                 source="greenhouse", stipend_min=30000, stipend_max=40000),
+        make_job(role="Backend Intern", company="Hybrid Inc", workplace="hybrid", location="Bengaluru",
+                 stipend_min=None, stipend_max=None, skills=["Go"]),
+    )  # fmt: skip
+    await match(user)
+
+    async def companies(**params: object) -> list[str]:
+        page = (await user_client.get("/api/matches", params={"min_score": 0, **params})).json()
+        return [m["job"]["company"] for m in page["items"]]
+
+    assert set(await companies()) == {"Acme Labs", "Remote Co", "Hybrid Inc"}
+    assert set(await companies(workplace=["remote", "hybrid"])) == {"Remote Co", "Hybrid Inc"}
+    assert await companies(source="greenhouse") == ["Remote Co"]
+    assert await companies(location="pune") == ["Acme Labs"]
+    # A minimum stipend leaves out listings that don't state one.
+    assert await companies(min_stipend=20000) == ["Remote Co"]
+    assert await companies(q="hybrid") == ["Hybrid Inc"]
+    assert await companies(q="go") == ["Hybrid Inc"]  # matches skills
+    assert await companies(q="50%_") == []  # LIKE wildcards are literal
+    assert (await companies(sort="stipend"))[:2] == ["Remote Co", "Acme Labs"]
+    bad = await user_client.get("/api/matches", params={"workplace": "space"})
+    assert bad.status_code == 422

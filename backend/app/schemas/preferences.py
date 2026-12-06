@@ -28,8 +28,9 @@ class PreferencesData(BaseModel):
     excluded_keywords: list[str] = Field(default_factory=list, max_length=50)
     excluded_companies: list[str] = Field(default_factory=list, max_length=200)
     locations: list[str] = Field(default_factory=list, max_length=30)
-    # On-site jobs must be in this country (or in `locations`); remote jobs must be open to it.
-    country: str = Field(default="India", max_length=60)
+    # Where the student can work: one country, several ("India, Singapore") or "Anywhere".
+    # On-site jobs must be there (or in `locations`); remote jobs must be open to it.
+    country: str = Field(default="India", max_length=200)
     remote_ok: bool = True
     onsite_ok: bool = True
     job_types: list[JobType] = Field(default_factory=_default_job_types, min_length=1)

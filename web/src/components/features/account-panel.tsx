@@ -6,10 +6,12 @@ import { Download, KeyRound, LogOut, ShieldAlert, Trash2 } from "lucide-react";
 
 import { Alert, Button, Card, Input, useAction } from "@/components/ui";
 import { api } from "@/lib/api";
+import { PENDING_EMAIL_KEY, useAuth } from "@/lib/auth";
 import type { Message } from "@/lib/types";
 
 export function AccountPanel() {
   const router = useRouter();
+  const { user } = useAuth();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [deletePassword, setDeletePassword] = useState("");
@@ -17,6 +19,28 @@ export function AccountPanel() {
   const del = useAction();
   const everywhere = useAction();
   const exporting = useAction();
+  const forgot = useAction();
+
+  /** No current password? Email a reset code; resetting keeps this browser signed in. */
+  async function resetByEmail() {
+    if (!user) return;
+    const sent = await forgot.run(() => api("/auth/password/forgot", { json: { email: user.email } }));
+    if (sent !== undefined) {
+      sessionStorage.setItem(PENDING_EMAIL_KEY, user.email.trim().toLowerCase());
+      router.push("/reset");
+    }
+  }
+
+  const forgotLink = (
+    <button
+      type="button"
+      onClick={resetByEmail}
+      disabled={forgot.pending}
+      className="text-[13px] font-medium text-tint hover:underline disabled:opacity-60"
+    >
+      {forgot.pending ? "Sending a code…" : "Forgot your password? Get a reset code by email"}
+    </button>
+  );
 
   async function exportData() {
     const data = await exporting.run(() => api<unknown>("/account/export"));
@@ -77,11 +101,17 @@ export function AccountPanel() {
               <Alert tone="success">{change.success}</Alert>
             </div>
           )}
-          <div className="sm:col-span-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:col-span-2">
             <Button type="submit" variant="secondary" loading={change.pending}>
               Update password
             </Button>
+            {forgotLink}
           </div>
+          {forgot.error && (
+            <div className="sm:col-span-2">
+              <Alert tone="error">{forgot.error}</Alert>
+            </div>
+          )}
         </form>
 
         {/* Data & Sessions */}
@@ -141,6 +171,7 @@ export function AccountPanel() {
               onChange={(e) => setDeletePassword(e.target.value)}
             />
           </div>
+          <div>{forgotLink}</div>
           {del.error && <Alert tone="error">{del.error}</Alert>}
           <div className="pt-1">
             <Button

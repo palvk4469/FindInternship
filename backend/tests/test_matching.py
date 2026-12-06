@@ -101,3 +101,24 @@ def test_cover_letter_template_grammar() -> None:
         _as_sentence("In my project X", "Real-time chat for 500+ students")
         == "In my project X: real-time chat for 500+ students."
     )
+
+
+def test_international_students_and_jobs_abroad() -> None:
+    def left_out(country: str, location: str, workplace: str = "onsite") -> str | None:
+        prefs = PreferencesData(country=country, job_types=["internship"])
+        return hard_filter(make_job(location=location, workplace=workplace), prefs)
+
+    # India stays the default and keeps its city list.
+    assert left_out("India", "Bengaluru") is None
+    assert left_out("India", "San Francisco, CA") == "location"
+    # Other countries understand common names and big cities.
+    assert left_out("United States", "San Francisco, CA") is None
+    assert left_out("United States", "Remote (USA)", "remote") is None
+    assert left_out("United Kingdom", "London, England") is None
+    assert left_out("United Kingdom", "Bengaluru") == "location"
+    # Several countries, and "Anywhere" for students who can relocate.
+    assert left_out("India, Singapore", "Singapore") is None
+    assert left_out("Anywhere", "Zurich, Switzerland") is None
+    assert left_out("Anywhere", "Remote - US only", "remote") is None
+    # "us" is a whole word, not part of "Austin" or "business".
+    assert left_out("United States", "Business Bay, Dubai") == "location"
