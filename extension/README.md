@@ -7,8 +7,10 @@ Fills the answers FindIntern prepared, plus your tailored resume, into the appli
 1. Download `findintern-extension.zip` from FindIntern (**Settings → Extension**, or `/findintern-extension.zip` on your FindIntern address) and unzip it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the unzipped `findintern-extension` folder.
-4. In FindIntern, go to **Settings → Extension** and create a token.
-5. Click the FindIntern icon in your browser toolbar (pin it from the puzzle-piece menu), check the address (`https://findintern.tech` is filled in; change it if you run your own) and paste the token.
+4. Reload FindIntern's **Settings → Extension** page and press **Connect the extension**. That's it: the page hands the extension a token for your account.
+5. Pin the FindIntern icon from the puzzle-piece menu so it stays in your toolbar.
+
+To connect by hand instead (for example to a FindIntern on another address), create a token on the same page, click the FindIntern icon, enter the address and paste the token.
 
 After changing anything in this folder, run `scripts/pack-extension.sh` to rebuild the download.
 
@@ -31,6 +33,7 @@ The extension asks LeetCode for your own solved counts, topics, contest rating a
 
 ## Privacy
 
+- On the FindIntern site only, `connect.js` tells the page the extension is installed and accepts a token from that same page when you press **Connect the extension**. It doesn't read or change anything on the page.
 - The token is stored in the extension's local storage and sent only to your FindIntern address. Revoke it any time in Settings.
 - The extension reads the page only when you click **Fill this form** or **Save my LeetCode stats**, and only on the tab you're on. On LeetCode it reads only your own stats.
 - `extract_form.js` is the same field reader the FindIntern server uses (the tests keep the two identical).

@@ -156,7 +156,7 @@ export function SetupNudge({
             steps={[
               { text: <>In <strong>Settings → Extension</strong>, press <strong>Download the extension</strong> and unzip it.</> },
               { text: <>Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, click <strong>Load unpacked</strong> and pick the folder.</> },
-              { text: <>Generate a token on the same page and paste it into the FindIntern icon in your toolbar.</> },
+              { text: <>Reload the Settings page and press <strong>Connect the extension</strong>. Done.</> },
             ]}
             action="Get the extension"
             href="/settings#extension"
