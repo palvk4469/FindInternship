@@ -17,6 +17,7 @@ from app.models import Job, Match, MatchRun, Preferences, Profile, Resume, User
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
 from app.services.llm import LLMError, LLMProvider, LLMQuotaError, is_shared
+from app.services.matching import checkpoint
 from app.services.matching.assess import assess
 from app.services.matching.eligibility import check_eligibility
 from app.services.matching.filters import BLOCKING_FLAGS, hard_filter
@@ -81,22 +82,26 @@ async def run_matching(
     phash = profile_hash(facts, prefs, resumes)
     # Only ids and warning flags here: a full job (its description) is loaded only when it needs
     # scoring, so an hourly run over thousands of unchanged jobs stays small.
-    open_flags: dict[uuid.UUID, list[Any]] = dict(
-        (
-            await session.execute(
-                select(Job.id, Job.flags).where(
-                    Job.status == "open",
-                    Job.duplicate_of.is_(None),
-                    func.coalesce(Job.posted_at, Job.first_seen) > now - MAX_JOB_AGE,
-                )
+    rows = (
+        await session.execute(
+            select(Job.id, Job.flags, Job.first_seen).where(
+                Job.status == "open",
+                Job.duplicate_of.is_(None),
+                func.coalesce(Job.posted_at, Job.first_seen) > now - MAX_JOB_AGE,
             )
-        ).all()
-    )
+        )
+    ).all()
+    open_flags: dict[uuid.UUID, list[Any]] = {job_id: flags for job_id, flags, _ in rows}
+    first_seen: dict[uuid.UUID, datetime] = {job_id: seen for job_id, _, seen in rows}
     open_ids = set(open_flags)
+    # Jobs without a match that were already checked for this profile were filtered out then.
+    mark = await checkpoint.load(user.id, phash)
+    since = mark.checked_at - checkpoint.SLACK if mark else None
     existing = {
         m.job_id: m for m in await session.scalars(select(Match).where(Match.user_id == user.id))
     }
-    filtered: Counter[str] = Counter()
+    filtered: Counter[str] = Counter()  # this run's view, for the status page
+    newly_filtered: Counter[str] = Counter(mark.filtered if mark else {})  # kept between runs
     passing: set[object] = set()
     unscored_ids: list[object] = []
     for job_id in open_ids:
@@ -108,6 +113,8 @@ async def run_matching(
                 filtered["risky"] += 1
             else:
                 passing.add(job_id)
+        elif match is None and since is not None and first_seen[job_id] < since:
+            continue  # checked at the last full check (or since) and filtered out then
         else:
             unscored_ids.append(job_id)
 
@@ -128,7 +135,9 @@ async def run_matching(
         for job in jobs:
             reason = hard_filter(job, prefs)
             if reason:
-                filtered[reason] += 1
+                # Jobs in the SLACK window were counted at the last check already.
+                if mark is None or first_seen[job.id] >= mark.checked_at:
+                    newly_filtered[reason] += 1
                 session.expunge(job)
                 continue
             passing.add(job.id)
@@ -194,7 +203,9 @@ async def run_matching(
             run.llm_scored += 1
 
     run.considered, run.passed = len(open_ids), len(passing)
-    run.filtered = dict(filtered)
+    run.filtered = dict(filtered + newly_filtered)
     run.finished_at = datetime.now(UTC)
     await session.commit()
+    # Only once the matches are saved: a job skipped later as "checked" must really have been.
+    await checkpoint.save(user.id, phash, now, dict(newly_filtered), fresh=mark is None)
     return run

@@ -1,5 +1,5 @@
 import io
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import AsyncClient
@@ -383,3 +383,41 @@ async def test_rerun_skips_unchanged_jobs_but_drops_ones_flagged_risky(
     assert matched[0].job_id not in left and len(left) == 2
     status = (await user_client.get("/api/matches/status")).json()
     assert status["last_run"]["passed"] == 2 and status["last_run"]["filtered"]["risky"] == 1
+
+
+async def test_hourly_runs_check_only_new_jobs_until_the_daily_full_check(
+    user_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services.matching import checkpoint, engine
+
+    user = await setup_student(user_client)
+    await seed(*jobs())
+    await match(user)
+    first = (await user_client.get("/api/matches/status")).json()["last_run"]
+    assert first["filtered"] == {"remote_region": 1, "batch": 1}
+
+    loaded: list[int] = []
+    real_filter = engine.hard_filter
+
+    def counting_filter(job: Job, prefs: object) -> str | None:
+        loaded.append(1)
+        return real_filter(job, prefs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(engine, "hard_filter", counting_filter)
+    # No slack window, so the listings seeded before the first run count as checked.
+    monkeypatch.setattr(checkpoint, "SLACK", timedelta(0))
+    async with SessionLocal() as s:
+        new = make_job(role="Backend Engineering Intern")
+        new.external_id, new.canonical_key, new.posted_at = "new-1", "k-new", datetime.now(UTC)
+        s.add(new)
+        await s.commit()
+    await match(user)
+    assert len(loaded) == 1  # only the new listing was loaded and filtered
+    second = (await user_client.get("/api/matches/status")).json()["last_run"]
+    assert second["passed"] == 4 and second["filtered"] == {"remote_region": 1, "batch": 1}
+
+    # A changed profile checks every job again.
+    loaded.clear()
+    await user_client.put("/api/preferences", json={**PREFS, "remote_ok": False})
+    await match(user)
+    assert len(loaded) == 6
