@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>{{ name }} – Resume</title>
+<meta name="author" content="{{ name }}">
+{% if skills %}<meta name="keywords" content="{{ skills[:20] | join(', ') }}">{% endif %}
 <style>
   /* CMU Serif (Computer Modern, the LaTeX typeface), bundled under the SIL OFL in ../fonts (see OFL.txt). */
   @font-face { font-family: "CMU Serif"; src: url("fonts/cmu-serif-500-roman.ttf"); font-weight: 400; font-style: normal; }
@@ -16,7 +18,7 @@
   body { font-family: "CMU Serif", "DejaVu Serif", serif; font-size: 9.9pt; line-height: 1.18; color: #000; margin: 0;
          font-kerning: none; font-variant-ligatures: none; font-feature-settings: "kern" 0, "liga" 0; }
   a { color: #1a3d8f; text-decoration: none; }
-  h1 { font-size: 25pt; font-weight: 700; text-align: center; margin: 0 0 3pt; line-height: 1.05; }
+  h1 { font-size: 25pt; font-weight: 700; text-align: center; margin: 0 0 8pt; line-height: 1.05; }
   .contact { text-align: center; font-size: 9pt; margin-bottom: 3pt; }
   .contact .sep { margin: 0 4pt; }
   h2 { font-size: 12.5pt; font-weight: 700; margin: 6pt 0 2.5pt; padding-bottom: 1pt; border-bottom: 0.6pt solid #000;

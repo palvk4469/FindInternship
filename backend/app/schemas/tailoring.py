@@ -46,12 +46,31 @@ class GuardIssue(BaseModel):
     action: str
 
 
+class AtsCheckOut(BaseModel):
+    label: str
+    ok: bool
+    tip: str = ""
+
+
+class AtsReportOut(BaseModel):
+    """How an applicant tracking system is likely to read the PDF (see services/resume/ats.py)."""
+
+    score: int
+    keyword_score: int | None
+    title_score: int
+    matched: list[str]
+    missing: list[str]  # the listing asks for these and they aren't in the student's facts
+    added: list[str]  # the student's own skills FindIntern added because the job asks for them
+    checks: list[AtsCheckOut]
+
+
 class TailoredOut(BaseModel):
     id: uuid.UUID
     method: str
     content: TailoredContent
     cover_letter: str
     issues: list[GuardIssue]
+    ats: AtsReportOut | None = None  # None for resumes tailored before the check existed
     pdf_ready: bool
     stale: bool  # facts changed since this was generated
     updated_at: datetime

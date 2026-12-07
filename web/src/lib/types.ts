@@ -303,7 +303,7 @@ export type Source = {
 
 export type CompanyBoard = {
   id: string;
-  provider: "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "recruitee";
+  provider: "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "recruitee" | "workable" | "breezy";
   token: string;
   company: string;
   enabled: boolean;
@@ -381,6 +381,16 @@ export type TailoredBullet = { source_id: string; text: string };
 export type TailoredItem = { source_id: string; bullets: TailoredBullet[] };
 export type GuardIssue = { where: string; problem: string; action: string };
 
+export type AtsReport = {
+  score: number;
+  keyword_score: number | null;
+  title_score: number;
+  matched: string[];
+  missing: string[];
+  added: string[];
+  checks: { label: string; ok: boolean; tip: string }[];
+};
+
 export type Tailored = {
   id: string;
   method: string;
@@ -395,6 +405,7 @@ export type Tailored = {
   };
   cover_letter: string;
   issues: GuardIssue[];
+  ats: AtsReport | null;
   pdf_ready: boolean;
   stale: boolean;
   updated_at: string;

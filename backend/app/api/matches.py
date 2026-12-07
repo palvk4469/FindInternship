@@ -32,11 +32,18 @@ from app.schemas.matching import (
 )
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
-from app.schemas.tailoring import CoverLetterUpdate, GuardIssue, TailoredContent, TailoredOut
+from app.schemas.tailoring import (
+    AtsReportOut,
+    CoverLetterUpdate,
+    GuardIssue,
+    TailoredContent,
+    TailoredOut,
+)
 from app.services.llm import for_user, get_llm, llm_available, shared_ai_status
 from app.services.matching.effort import effort_rank_sql
 from app.services.matching.filters import REASONS
 from app.services.matching.visibility import visible_clause
+from app.services.resume.ats import check_pdf
 from app.services.resume.render import RenderError, render_pdf
 from app.services.resume.tailor import facts_hash, tailor
 from app.storage import resolve, save_bytes
@@ -291,6 +298,7 @@ def _tailored_out(row: TailoredResume, current_hash: str) -> TailoredOut:
         content=TailoredContent.model_validate(row.content),
         cover_letter=row.cover_letter,
         issues=[GuardIssue.model_validate(i) for i in row.guard_report.get("issues", [])],
+        ats=AtsReportOut.model_validate(ats) if (ats := row.guard_report.get("ats")) else None,
         pdf_ready=bool(row.pdf_path),
         stale=row.facts_hash != current_hash,
         updated_at=row.updated_at,
@@ -318,6 +326,7 @@ async def tailor_match(match_id: uuid.UUID, user: VerifiedUser, session: Session
         pdf = await render_pdf(profile, facts, result.content, user.email)
     except RenderError as exc:
         raise HTTPException(500, str(exc)) from None
+    ats = await check_pdf(pdf, job, facts, result.added_skills)
     path = save_bytes(user.id, "tailored", f"{job.id}.pdf", pdf)
     row = await session.scalar(
         select(TailoredResume).where(
@@ -330,7 +339,7 @@ async def tailor_match(match_id: uuid.UUID, user: VerifiedUser, session: Session
     row.method = result.method
     row.content = result.content.model_dump()
     row.cover_letter = result.cover_letter
-    row.guard_report = {"issues": [i.model_dump() for i in result.issues]}
+    row.guard_report = {"issues": [i.model_dump() for i in result.issues], "ats": ats.as_dict()}
     row.pdf_path = path
     row.facts_hash = facts_hash(facts)
     await session.commit()
