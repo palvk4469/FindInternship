@@ -144,3 +144,26 @@ async def test_sweep_clears_a_run_its_worker_left_behind() -> None:
         assert (await s.get(HarvestRun, live_id)).status == "running"  # type: ignore[union-attr]
         state = await s.get(SourceState, "lever")
         assert state is not None and state.last_run_at == state.last_success_at  # due again
+
+
+async def test_heartbeat_survives_a_failed_write() -> None:
+    """One Redis timeout used to end the heartbeat for good, so the main server ran every heavy
+    job itself until the offload worker restarted."""
+
+    class FlakyRedis(FakeRedis):
+        calls = 0
+
+        async def set(self, key: str, value: str, ex: int | None = None) -> None:
+            self.calls += 1
+            if self.calls == 1:
+                raise ConnectionError("timed out")
+            await super().set(key, value, ex)
+
+    redis = FlakyRedis()
+    beat = asyncio.create_task(worker._beat(redis, every=0.01))  # type: ignore[arg-type]
+    for _ in range(50):
+        await asyncio.sleep(0.01)
+        if OFFLOAD_HEARTBEAT_KEY in redis.keys:
+            break
+    beat.cancel()
+    assert OFFLOAD_HEARTBEAT_KEY in redis.keys and redis.calls >= 2

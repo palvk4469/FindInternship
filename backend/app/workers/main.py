@@ -112,10 +112,18 @@ async def _after_new_jobs(ctx: dict[str, Any]) -> None:
         await _match_everyone(ctx)  # already inside a heavy job
 
 
-async def _beat(redis: ArqRedis) -> None:
+async def _beat(redis: ArqRedis, every: float = OFFLOAD_BEAT_SECONDS) -> None:
+    """Keep the offload worker's heartbeat fresh. A failed write (Redis is reached over the
+    tailnet, and a busy main server can stall it) must not end the loop: without the heartbeat
+    the main server quietly runs every heavy job itself."""
     while True:
-        await redis.set(OFFLOAD_HEARTBEAT_KEY, datetime.now(UTC).isoformat(), ex=OFFLOAD_BEAT_TTL)
-        await asyncio.sleep(OFFLOAD_BEAT_SECONDS)
+        try:
+            await redis.set(
+                OFFLOAD_HEARTBEAT_KEY, datetime.now(UTC).isoformat(), ex=OFFLOAD_BEAT_TTL
+            )
+        except Exception:
+            log.warning("Offload heartbeat write failed; retrying", exc_info=True)
+        await asyncio.sleep(every)
 
 
 async def cleanup_interrupted_harvests(stale_after: timedelta = timedelta(minutes=30)) -> int:
