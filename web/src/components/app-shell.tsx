@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ViewTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
+  Activity,
   BarChart3,
   Bell,
   Briefcase,
@@ -66,6 +67,7 @@ const CANDIDATE_NAV: NavItem[] = [
 ];
 
 const ADMIN_NAV: NavItem[] = [
+  { href: "/insights", label: "Insights", icon: Activity, tile: "bg-[#5856d6]" },
   { href: "/sources", label: "Sources", icon: Database, tile: "bg-[#a2845e]" },
   { href: "/system", label: "System", icon: Server, tile: "bg-[#48484a]" },
 ];

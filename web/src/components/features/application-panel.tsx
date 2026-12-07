@@ -15,11 +15,18 @@ import {
 } from "lucide-react";
 
 import { FormKit } from "@/components/features/form-kit";
-import { Alert, Badge, Button, Input, Toggle, useAction } from "@/components/ui";
+import { Alert, Badge, Button, Input, Toggle, cx, useAction } from "@/components/ui";
 import { api } from "@/lib/api";
 import { APPLICATIONS_CHANGED, STATUS_LABEL, STATUS_TONE } from "@/lib/applications";
 import { safeHref } from "@/lib/format";
-import type { Application, ApplicationDetail } from "@/lib/types";
+import type { Application, ApplicationDetail, ApplicationResult } from "@/lib/types";
+
+const RESULTS: { value: Exclude<ApplicationResult, "">; label: string; on: string }[] = [
+  { value: "interview", label: "Interview", on: "border-indigo-500 bg-indigo-500/12 text-indigo-700 dark:text-indigo-300" },
+  { value: "offer", label: "Offer", on: "border-emerald-500 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" },
+  { value: "accepted", label: "Accepted", on: "border-emerald-600 bg-emerald-600/15 text-emerald-800 dark:text-emerald-200" },
+  { value: "rejected", label: "Rejected", on: "border-zinc-400 bg-fill-strong text-label-2" },
+];
 
 export function ApplicationPanel({ application, onChange }: { application: Application; onChange: (a: Application) => void }) {
   const [app, setApp] = useState(application);
@@ -59,6 +66,11 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
 
   const mark = (action: "applied" | "skip" | "withdraw" | "reopen") =>
     act.run(() => api<Application>(`/applications/${app.id}/mark`, { json: { action } })).then((a) => a && update(a));
+
+  const setResult = (result: ApplicationResult) =>
+    act
+      .run(() => api<Application>(`/applications/${app.id}/result`, { method: "PUT", json: { result } }))
+      .then((a) => a && update(a));
 
   const pdfUrl = app.match_id ? `/api/matches/${app.match_id}/tailored/pdf` : null;
   const cooldown = app.warnings.some((w) => w.includes("days"));
@@ -104,6 +116,30 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
           )}
         </div>
       </div>
+
+      {["submitted", "replied"].includes(app.status) && (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="What came of this application">
+          <span className="text-xs font-medium text-label-2">What came of it?</span>
+          {RESULTS.map((r) => (
+            <button
+              key={r.value}
+              type="button"
+              aria-pressed={app.result === r.value}
+              disabled={act.pending}
+              onClick={() => setResult(app.result === r.value ? "" : r.value)}
+              className={cx(
+                "pressable rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                app.result === r.value ? r.on : "border-separator text-label-2 hover:border-tint/50",
+              )}
+            >
+              {r.label}
+            </button>
+          ))}
+          {(app.result === "offer" || app.result === "accepted") && (
+            <span className="text-xs text-emerald-700 dark:text-emerald-400">Congratulations!</span>
+          )}
+        </div>
+      )}
 
       {app.action_reason && app.status === "needs_action" && (
         <Alert tone="warning">{app.action_reason}</Alert>

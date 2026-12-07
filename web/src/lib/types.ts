@@ -415,9 +415,13 @@ export type ApplicationStatus =
   | "preparing"
   | "ready" | "queued" | "submitting" | "submitted" | "replied" | "needs_action" | "skipped" | "failed" | "withdrawn";
 
+export type ApplicationResult = "" | "interview" | "offer" | "accepted" | "rejected";
+
 export type Application = {
   id: string;
   status: ApplicationStatus;
+  result: ApplicationResult;
+  result_at: string | null;
   channel: "email" | "form" | "handoff";
   auto: boolean;
   to_address: string;
