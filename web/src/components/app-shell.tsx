@@ -32,6 +32,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { api } from "@/lib/api";
 import { FeedbackPrompt } from "@/components/features/feedback-prompt";
 import { SetupNudge } from "@/components/features/setup-nudge";
+import { BrandMark } from "@/components/site-chrome";
 import { APPLICATIONS_CHANGED } from "@/lib/applications";
 import { useAuth } from "@/lib/auth";
 import { REPO_URL } from "@/lib/site";
@@ -209,9 +210,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="sticky top-0 hidden h-screen w-[288px] shrink-0 p-3 lg:block">
         <div className="glass flex h-full flex-col rounded-[28px] border px-3 py-4">
           <Link href="/dashboard" className="mb-5 flex items-center gap-2.5 px-2">
-            <span className="flex size-8 items-center justify-center rounded-[9px] bg-gradient-to-b from-[#3d9bff] to-[#0062e6] text-[12px] font-bold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_2px_6px_rgb(0_98_230/0.35)]">
-              FI
-            </span>
+            <BrandMark className="size-8 rounded-[9px] text-[12px]" />
             <span className="text-[17px] font-semibold text-label">FindIntern</span>
           </Link>
 

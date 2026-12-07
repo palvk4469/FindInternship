@@ -18,6 +18,14 @@ All notable changes to this project are documented here. The format follows [Kee
   - Applications open as a list.
   - The matches page leads with the matches.
 - The favicon uses the same blue mark as the site header.
+- The home page was rewritten around the product:
+  - A short headline over real screenshots of the app, in light and dark (pre-sized WebP files, so the server does no image work).
+  - Four plain sections on what it does.
+  - A full-width "Try it" band.
+  - The rest of the features as a simple list.
+  - A note on who built it.
+  - Gone: the feature-tile grid, mock window cards, the terminal block and the comparison table.
+- One FindIntern mark is shared by the site header, the app sidebar, the favicon, the app icons and a new link-preview image. Solid cards use a new `surface` colour (white, or dark grey in dark mode).
 
 ### Fixed
 - A job site that stopped answering mid-request could hold the hourly harvest until the worker's 30-minute limit, so every source after it was skipped. Each request now has a hard deadline (twice the timeout) and is retried like any other network error.
