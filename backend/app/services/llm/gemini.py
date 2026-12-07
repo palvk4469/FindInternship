@@ -15,6 +15,9 @@ DEFAULT_MODEL = "gemini-3.5-flash"
 FALLBACK_MODEL = "gemini-3.5-flash-lite"
 RETRY_DELAYS = (2.0, 5.0)  # seconds; Google's "high demand" errors usually pass quickly
 BUSY_CODES = {500, 502, 503, 504}
+# A model under heavy demand can also just hang. Give each attempt this long, then go to the
+# lite model (or fail, so the next shared provider can answer) instead of keeping a student waiting.
+REQUEST_TIMEOUT = 45.0
 QUOTA_MESSAGE = "Your Gemini key's quota is used up for now. Try again later or use another key."
 
 
@@ -38,10 +41,18 @@ class GeminiProvider:
         while attempt < len(models):
             model = models[attempt]
             try:
-                response = await self._client.aio.models.generate_content(
-                    model=model, contents=prompt, config=config
+                response = await asyncio.wait_for(
+                    self._client.aio.models.generate_content(
+                        model=model, contents=prompt, config=config
+                    ),
+                    REQUEST_TIMEOUT,
                 )
                 break
+            except TimeoutError as exc:
+                if model == models[-1]:
+                    raise LLMError("Gemini didn't answer in time. Try again shortly.") from exc
+                log.warning("Gemini %s didn't answer in time, using %s", model, models[-1])
+                attempt = len(models) - 1
             except errors.APIError as exc:
                 if exc.code == 429:
                     raise LLMQuotaError(QUOTA_MESSAGE) from exc

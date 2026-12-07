@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+- A Gemini model under heavy demand could hang for minutes. Each attempt now gets 45 seconds, then the lite model takes over (or the next shared provider does), so students aren't left waiting.
+
 ### Changed
 - `LLM_FALLBACK_PROVIDER` takes a list (for example `gemini,openrouter`). Each provider is tried in order when the one before is busy or out of quota, and a provider that ran out of quota is skipped for five minutes, so students don't wait on a call that will fail.
 - The offload worker also checks students' inboxes for replies and syncs coding profiles. Matching stays on the main server: it reads every open job, which is about five times slower across the tunnel.
