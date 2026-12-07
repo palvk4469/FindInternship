@@ -7,6 +7,7 @@ from app.config import get_settings
 from app.models import UserSettings
 from app.schemas.profile import ExtractionResult
 from app.security import encrypt_secret
+from app.services import llm as llm_module
 from app.services.llm import (
     LLMError,
     LLMQuotaError,
@@ -134,16 +135,18 @@ async def test_shared_key_falls_back_to_second_provider(monkeypatch: pytest.Monk
     monkeypatch.setenv("GROQ_API_KEY", "shared-groq-key")
     monkeypatch.setenv("LLM_FALLBACK_PROVIDER", "groq")
     get_settings.cache_clear()
+    monkeypatch.setattr(llm_module, "_cooling", {})
     try:
         shared = get_llm(None, user_id=uuid.uuid4())
-        assert shared is not None and shared._fallback.name == "groq"  # type: ignore[union-attr]
+        assert shared is not None
+        assert [p.name for p in shared._fallbacks] == ["groq"]  # type: ignore[union-attr]
         monkeypatch.setattr(shared, "_inner", _Failing(LLMQuotaError("gemini quota")))
-        monkeypatch.setattr(shared, "_fallback", FakeLLM())
+        monkeypatch.setattr(shared, "_fallbacks", [FakeLLM()])
         result = await shared.generate_json(system="s", prompt="p", schema=ExtractionResult)
         assert isinstance(result, ExtractionResult)
 
         # Both out of quota: the student sees the shared-quota message.
-        monkeypatch.setattr(shared, "_fallback", _Failing(LLMQuotaError("groq quota")))
+        monkeypatch.setattr(shared, "_fallbacks", [_Failing(LLMQuotaError("groq quota"))])
         with pytest.raises(LLMQuotaError, match="shared AI quota"):
             await shared.generate_json(system="s", prompt="p", schema=ExtractionResult)
 
@@ -154,8 +157,60 @@ async def test_shared_key_falls_back_to_second_provider(monkeypatch: pytest.Monk
             llm_model="",
             llm_api_key_enc=encrypt_secret("user-own-key"),
         )
-        assert not hasattr(get_llm(own_row), "_fallback")
+        assert not hasattr(get_llm(own_row), "_fallbacks")
     finally:
+        get_settings.cache_clear()
+
+
+class _Named:
+    """A fake provider that answers, or fails with a quota error, and counts its calls."""
+
+    def __init__(self, name: str, *, quota: bool = False) -> None:
+        self.name, self.model, self.quota, self.calls = name, "m", quota, 0
+
+    async def generate_json(self, **_: object) -> BaseModel:
+        self.calls += 1
+        if self.quota:
+            raise LLMQuotaError(f"{self.name} quota")
+        return await FakeLLM().generate_json(system="s", prompt="p", schema=ExtractionResult)
+
+
+async def test_shared_key_tries_every_server_provider_and_rests_spent_ones(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reset_for_tests()
+    for var in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"):
+        monkeypatch.setenv(var, "shared-key")
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.setenv("OPENROUTER_MODEL", "some/model:free")
+    monkeypatch.setenv("LLM_FALLBACK_PROVIDER", "gemini, openrouter, groq")
+    get_settings.cache_clear()
+    monkeypatch.setattr(llm_module, "_cooling", {})
+    try:
+        shared = get_llm(None, user_id=uuid.uuid4())
+        assert shared is not None
+        names = [p.name for p in shared._fallbacks]  # type: ignore[union-attr]
+        assert names == ["gemini", "openrouter"]
+        groq, gemini, openrouter = (_Named("groq", quota=True), _Named("gemini", quota=True),
+                                    _Named("openrouter"))  # fmt: skip
+        monkeypatch.setattr(shared, "_inner", groq)
+        monkeypatch.setattr(shared, "_fallbacks", [gemini, openrouter])
+        for _ in range(2):
+            await shared.generate_json(system="s", prompt="p", schema=ExtractionResult)
+        # The spent providers were tried once, then skipped while they rest.
+        assert (groq.calls, gemini.calls, openrouter.calls) == (1, 1, 2)
+    finally:
+        get_settings.cache_clear()
+
+
+def test_unknown_fallback_provider_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_FALLBACK_PROVIDER", "gemini,chatgpt")
+    get_settings.cache_clear()
+    try:
+        with pytest.raises(ValueError, match="chatgpt"):
+            get_settings()
+    finally:
+        monkeypatch.delenv("LLM_FALLBACK_PROVIDER")
         get_settings.cache_clear()
 
 

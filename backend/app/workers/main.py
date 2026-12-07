@@ -65,13 +65,15 @@ def heavy[**P, R](
         finally:
             _heavy_running = False
 
+    setattr(run, "heavy", True)  # noqa: B010 (copied by functools.wraps onto outer wrappers)
     return run
 
 
-# A second machine (WORKER_ROLE=offload) can take the heavy jobs that need no uploaded files:
-# harvests, board mining and hiring signals. It says it's online through a heartbeat; while the
-# heartbeat is fresh, the main worker passes those jobs to its queue instead of running them.
-# When it goes quiet, the main worker runs them itself, as before.
+# A second machine (WORKER_ROLE=offload) can take the jobs that need no uploaded files: harvests,
+# board mining, hiring signals, scoring matches, reading students' inboxes for replies and coding
+# profiles. Auto-apply and alerts, which may attach a student's files, stay here. It says it's
+# online through a heartbeat; while the heartbeat is fresh, the main worker passes those jobs to
+# its queue instead of running them. When it goes quiet, the main worker runs them itself.
 OFFLOAD_BEAT_SECONDS = 30
 OFFLOAD_BEAT_TTL = 90
 
@@ -81,8 +83,10 @@ def offloadable(
 ) -> Callable[..., Coroutine[Any, Any, Any]]:
     @functools.wraps(fn)
     async def run(ctx: dict[str, Any], *args: Any) -> Any:
-        redis: ArqRedis = ctx["redis"]
-        if get_settings().worker_role == "main" and await redis.exists(OFFLOAD_HEARTBEAT_KEY):
+        redis: ArqRedis | None = ctx.get("redis")
+        offload_online = redis is not None and await redis.exists(OFFLOAD_HEARTBEAT_KEY)
+        if get_settings().worker_role == "main" and offload_online:
+            assert redis is not None
             await redis.enqueue_job(
                 fn.__name__,
                 *args,
@@ -96,15 +100,8 @@ def offloadable(
 
 
 async def _after_new_jobs(ctx: dict[str, Any]) -> None:
-    """Score new jobs for everyone. Matching can apply and so needs students' files, which only
-    the main server has: an offload worker hands it back to the main queue."""
-    if get_settings().worker_role == "offload":
-        redis: ArqRedis = ctx["redis"]
-        await redis.enqueue_job(
-            "match_all", _job_id="match_all:after-harvest", _queue_name=default_queue_name
-        )
-    else:
-        await _match_everyone(ctx)  # already inside a heavy job
+    """Score new jobs for everyone (already inside a heavy job, on either machine)."""
+    await _match_everyone(ctx)
 
 
 async def _beat(redis: ArqRedis) -> None:
@@ -169,19 +166,38 @@ async def sweep_jobs(ctx: dict[str, Any]) -> dict[str, int]:
         return await sweep_stale_jobs(session)
 
 
+@offloadable
 async def match_user(ctx: dict[str, Any], user_id: str) -> str:
+    """Score a student's matches, then auto-apply and send alerts. Scoring needs no files, so the
+    offload worker can do it; it then hands the rest to the main server, which has the files."""
     async with SessionLocal() as session:
         user = await session.get(User, uuid.UUID(user_id))
         if user is None or not user.is_active:
             return "skipped"
         llm = get_matching_llm(await session.get(UserSettings, user.id))
         run = await run_matching(session, user, llm)
+    scored = (
+        f"{user_id}: passed={run.passed}/{run.considered} llm={run.llm_scored} {run.error[:100]}"
+    )
+    if get_settings().worker_role == "offload":
+        redis: ArqRedis = ctx["redis"]
+        await redis.enqueue_job(
+            "apply_and_alert", user_id, _job_id=f"apply_and_alert:{user_id}",
+            _queue_name=default_queue_name,
+        )  # fmt: skip
+        return f"{scored} (apply and alerts on the main server)"
+    return f"{scored} {await apply_and_alert(ctx, user_id)}"
+
+
+async def apply_and_alert(ctx: dict[str, Any], user_id: str) -> str:
+    """After scoring: auto-apply where the student turned it on, and send alerts."""
+    async with SessionLocal() as session:
+        user = await session.get(User, uuid.UUID(user_id))
+        if user is None or not user.is_active:
+            return "skipped"
         auto = await auto_apply(session, user)
         alerted = await send_alerts(session, user)
-    return (
-        f"{user_id}: passed={run.passed}/{run.considered} llm={run.llm_scored} auto={auto} "
-        f"alerted={alerted} {run.error[:100]}"
-    )
+    return f"auto={auto} alerted={alerted}"
 
 
 async def dispatch(ctx: dict[str, Any]) -> dict[str, int]:
@@ -204,6 +220,7 @@ async def outreach_followups(ctx: dict[str, Any]) -> int:
         return await followup.prepare_due(session, datetime.now(UTC))
 
 
+@offloadable
 async def mail_sync(ctx: dict[str, Any]) -> int:
     """Every 10 minutes: notice replies to emails sent for students with reply tracking on."""
     async with SessionLocal() as session:
@@ -236,6 +253,7 @@ async def sync_coding_profile(ctx: dict[str, Any], profile_id: str) -> str:
         return profile.sync_error or "ok"
 
 
+@offloadable
 async def coding_due(ctx: dict[str, Any]) -> int:
     """Hourly: coding profiles not read in the last 20 hours."""
     async with SessionLocal() as session:
@@ -302,6 +320,7 @@ async def digests(ctx: dict[str, Any]) -> int:
         return await send_due_digests(session)
 
 
+@offloadable
 @heavy
 async def match_all(ctx: dict[str, Any]) -> int:
     """Hourly, after harvesting: rescore everyone who has set preferences."""
@@ -324,7 +343,7 @@ async def _match_everyone(ctx: dict[str, Any]) -> int:
 
 class WorkerSettings:
     functions = [
-        harvest_source, harvest_due, match_user, match_all, dispatch, digests,
+        harvest_source, harvest_due, match_user, apply_and_alert, match_all, dispatch, digests,
         analyze_application, cleanup, telegram_poll, program_reminders, signals_due,
         outreach_followups, mail_sync, daily_picks, check_suggestion, mine_boards,
         sync_coding_profile, coding_due, sweep_jobs,
@@ -355,9 +374,13 @@ class WorkerSettings:
 
 class OffloadWorkerSettings:
     """The worker on a second machine: `arq app.workers.main.OffloadWorkerSettings` with
-    WORKER_ROLE=offload. Only file-free heavy jobs; schedules stay on the main worker."""
+    WORKER_ROLE=offload. Only jobs that need no uploaded files; schedules stay on the main
+    worker."""
 
-    functions = [harvest_source, harvest_due, mine_boards, signals_due]
+    functions = [
+        harvest_source, harvest_due, mine_boards, signals_due, match_user, match_all, mail_sync,
+        coding_due,
+    ]  # fmt: skip
     queue_name = OFFLOAD_QUEUE
     on_startup = offload_startup
     on_shutdown = offload_shutdown

@@ -1,11 +1,12 @@
 """Pick an LLM provider for a user: their own settings first, then the server defaults."""
 
 import logging
+import time
 import uuid
 
 from pydantic import BaseModel
 
-from app.config import get_settings
+from app.config import get_settings, llm_fallbacks
 from app.models import UserSettings
 from app.security import decrypt_secret
 from app.services.llm.base import LLMError, LLMProvider, LLMQuotaError, strict_json_schema
@@ -31,8 +32,25 @@ SHARED_QUOTA_MESSAGE = (
 )
 
 
+# A shared provider that ran out of quota is skipped for a while, so students don't wait on a
+# call that is sure to fail before the next provider gets it. Per process; quotas reset on their
+# own, so nothing needs to persist.
+QUOTA_COOLDOWN_SECONDS = 300
+_cooling: dict[str, float] = {}
+
+
+def _cool(name: str) -> None:
+    _cooling[name] = time.monotonic() + QUOTA_COOLDOWN_SECONDS
+
+
+def _is_cooling(name: str) -> bool:
+    return _cooling.get(name, 0.0) > time.monotonic()
+
+
 class _SharedKey:
-    """A provider running on the server's key, shared by everyone without their own."""
+    """A provider running on the server's key, shared by everyone without their own. When it is
+    busy or out of quota, the server's other providers (LLM_FALLBACK_PROVIDER) are tried in order.
+    """
 
     def __init__(
         self,
@@ -40,10 +58,10 @@ class _SharedKey:
         *,
         user_id: uuid.UUID | None = None,
         metered: bool = True,
-        fallback: LLMProvider | None = None,
+        fallbacks: list[LLMProvider] | None = None,
     ) -> None:
         self._inner = inner
-        self._fallback = fallback
+        self._fallbacks = fallbacks or []
         self._user_id = user_id
         # Background matching has its own per-run and per-day budget, so it isn't metered here.
         self.metered = metered
@@ -53,18 +71,24 @@ class _SharedKey:
     async def generate_json[T: BaseModel](self, *, system: str, prompt: str, schema: type[T]) -> T:
         if self.metered and self._user_id is not None:
             await consume_shared_quota(self._user_id)
-        try:
-            return await self._inner.generate_json(system=system, prompt=prompt, schema=schema)
-        except LLMError as exc:
-            if self._fallback is None:
+        chain = [self._inner, *self._fallbacks]
+        # Skip providers that just ran out of quota, unless every one of them did.
+        ready = [p for p in chain if not _is_cooling(p.name)] or chain
+        last: LLMError | None = None
+        for i, provider in enumerate(ready):
+            try:
+                return await provider.generate_json(system=system, prompt=prompt, schema=schema)
+            except LLMError as exc:
+                last = exc
                 if isinstance(exc, LLMQuotaError):
-                    raise LLMQuotaError(SHARED_QUOTA_MESSAGE) from exc
-                raise
-            log.warning("shared %s failed (%s), trying %s", self.name, exc, self._fallback.name)
-        try:
-            return await self._fallback.generate_json(system=system, prompt=prompt, schema=schema)
-        except LLMQuotaError as exc:
-            raise LLMQuotaError(SHARED_QUOTA_MESSAGE) from exc
+                    _cool(provider.name)
+                if i + 1 < len(ready):
+                    log.warning("shared %s failed (%s), trying %s",
+                                provider.name, exc, ready[i + 1].name)  # fmt: skip
+        assert last is not None
+        if isinstance(last, LLMQuotaError):
+            raise LLMQuotaError(SHARED_QUOTA_MESSAGE) from last
+        raise last
 
 
 def _server_key(provider: str) -> str:
@@ -134,14 +158,19 @@ def get_llm(
     if provider is None or has_own_key or provider.name == "ollama":
         return provider
     uid = user_id if user_id is not None else (user_settings.user_id if user_settings else None)
-    return _SharedKey(provider, user_id=uid, fallback=_shared_fallback(provider.name))
+    return _SharedKey(provider, user_id=uid, fallbacks=_shared_fallbacks(provider.name))
 
 
-def _shared_fallback(primary: str) -> LLMProvider | None:
-    name = get_settings().llm_fallback_provider
-    if not name or name == primary or name == "ollama":
-        return None
-    return _build_provider(None, provider_name=name)
+def _shared_fallbacks(primary: str) -> list[LLMProvider]:
+    """The server's other providers, in order, that have a key."""
+    out = []
+    for name in llm_fallbacks():
+        if name in (primary, "ollama"):
+            continue
+        provider = _build_provider(None, provider_name=name)
+        if provider is not None:
+            out.append(provider)
+    return out
 
 
 def get_matching_llm(
