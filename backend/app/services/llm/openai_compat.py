@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from app.services.llm.base import (
     INVALID_OUTPUT,
+    LLMBusyError,
     LLMError,
     LLMQuotaError,
     parse_json_output,
@@ -41,8 +42,14 @@ class OpenAICompatProvider:
         if name == "ollama":
             base_url = base_url.rstrip("/") + "/v1"
             api_key = api_key or "ollama"  # Ollama ignores the key but the SDK requires one
+        # The SDK retries 429s itself, waiting as long as the server asks. OpenRouter's free
+        # hosts can stay rate-limited for minutes, so fail at once and let the next provider in the
+        # chain answer instead of keeping a student waiting.
         self._client = openai.AsyncOpenAI(
-            api_key=api_key, base_url=base_url or BASE_URLS.get(name), timeout=120
+            api_key=api_key,
+            base_url=base_url or BASE_URLS.get(name),
+            timeout=120,
+            max_retries=0 if name == "openrouter" else 2,
         )
 
     def _extra_body(self) -> dict[str, object] | None:
@@ -93,7 +100,9 @@ class OpenAICompatProvider:
         except openai.APIStatusError as exc:
             if self.name == "openrouter" and exc.status_code == 429 and not _daily_limit(exc):
                 # The model's host is busy; the key's own quota is fine.
-                raise LLMError("The free AI models are busy right now. Try again shortly.") from exc
+                raise LLMBusyError(
+                    "The free AI models are busy right now. Try again shortly."
+                ) from exc
             if exc.status_code in (402, 429):
                 raise LLMQuotaError(
                     f"Your {self.name} key's quota is used up for now. "

@@ -275,3 +275,42 @@ def test_llm_available_matches_get_llm(
         assert has_own_llm(row) is own
     finally:
         get_settings.cache_clear()
+
+
+async def test_busy_openrouter_rests_and_matching_can_start_elsewhere(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services.llm import LLMBusyError
+
+    reset_for_tests()
+    for var in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"):
+        monkeypatch.setenv(var, "shared-key")
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.setenv("LLM_FALLBACK_PROVIDER", "openrouter,gemini")
+    monkeypatch.setenv("LLM_MATCHING_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    get_settings.cache_clear()
+    monkeypatch.setattr(llm_module, "_cooling", {})
+    try:
+        # Background scoring starts with Gemini (the server's chosen model), then the rest.
+        matching = get_matching_llm(None)
+        assert matching is not None and matching.name == "gemini"
+        assert matching.model == "gemini-3.5-flash-lite"
+        assert [p.name for p in matching._fallbacks] == ["groq", "openrouter"]  # type: ignore[attr-defined]
+        # Students' requests still start with LLM_PROVIDER.
+        shared = get_llm(None, user_id=uuid.uuid4())
+        assert shared is not None and shared.name == "groq"
+
+        class Busy(_Named):
+            async def generate_json(self, **_: object) -> BaseModel:
+                self.calls += 1
+                raise LLMBusyError("busy upstream")
+
+        groq, openrouter, gemini = _Named("groq", quota=True), Busy("openrouter"), _Named("gemini")
+        monkeypatch.setattr(shared, "_inner", groq)
+        monkeypatch.setattr(shared, "_fallbacks", [openrouter, gemini])
+        for _ in range(2):
+            await shared.generate_json(system="s", prompt="p", schema=ExtractionResult)
+        assert (groq.calls, openrouter.calls, gemini.calls) == (1, 1, 2)  # busy one rests too
+    finally:
+        get_settings.cache_clear()
