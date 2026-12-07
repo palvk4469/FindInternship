@@ -1,5 +1,6 @@
 """Run a source: fetch listings, store them, link duplicates and close stale ones."""
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -94,9 +95,23 @@ class _Stats:
     updated: int = 0
 
 
+def _prepare(source: Source, raws: list[RawJob]) -> dict[str, dict[str, Any]]:
+    """Each listing's stored fields, for the first copy of each id (as `_store` uses)."""
+    out: dict[str, dict[str, Any]] = {}
+    for r in raws:
+        if r.external_id not in out and not r.touch_only and safe_url(r.url):
+            out[r.external_id] = job_fields(source, r)
+    return out
+
+
 async def _store(
-    session: AsyncSession, source: Source, raws: list[RawJob], now: datetime
+    session: AsyncSession,
+    source: Source,
+    raws: list[RawJob],
+    now: datetime,
+    prepared: dict[str, dict[str, Any]],
 ) -> tuple[_Stats, list[Job], set[str]]:
+    """`prepared` comes from `_prepare`, run before any transaction is open."""
     stats = _Stats(found=len(raws))
     ids = [r.external_id for r in raws]
     existing = {
@@ -116,7 +131,7 @@ async def _store(
             if job is not None:
                 job.last_seen, job.missed_runs = now, 0
             continue
-        fields = job_fields(source, raw)
+        fields = prepared[raw.external_id]
         if job is None:
             job = Job(source=source.name, external_id=raw.external_id, first_seen=now,
                       last_seen=now, status="open", **fields)  # fmt: skip
@@ -215,6 +230,10 @@ async def run_source(
         if own_fetcher:
             await fetcher.__aexit__(None, None, None)
 
+    # Normalising thousands of descriptions takes minutes of CPU on a big run: do it before the
+    # session is touched again, off the event loop, so no transaction is open meanwhile.
+    prepared = await asyncio.to_thread(_prepare, source, raws)
+
     if source.uses_boards:
         for b in boards:
             if b.token in ctx.board_errors:
@@ -222,7 +241,7 @@ async def run_source(
             elif b.token in ctx.board_counts:  # read, even if only partly (very large boards)
                 b.last_error, b.job_count = "", ctx.board_counts[b.token]
 
-    stats, touched, seen = await _store(session, source, raws, now)
+    stats, touched, seen = await _store(session, source, raws, now, prepared)
     run.found, run.new, run.updated = stats.found, stats.new, stats.updated
     run.duplicates = await link_duplicates(session, touched)
     await openings.record(session, touched, now)

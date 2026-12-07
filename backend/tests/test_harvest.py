@@ -1,7 +1,9 @@
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlalchemy import func, select
 
+import app.services.harvest as harvest_service
 from app.db import SessionLocal
 from app.models import CompanyBoard, Job, SourceState
 from app.services.harvest import is_due, run_source
@@ -187,14 +189,25 @@ def test_bare_date_deadline_lasts_the_whole_day() -> None:
     assert parse_deadline("2026-12-03T10:00:00Z").hour == 10  # type: ignore[union-attr]
 
 
-async def test_no_transaction_is_open_while_fetching() -> None:
+async def test_no_transaction_is_open_while_fetching_or_preparing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     await add_board("greenhouse", "examplecorp", "Example Corp")
     seen: list[bool] = []
+    prepared: list[bool] = []
 
     def route(request):  # type: ignore[no-untyped-def]
         seen.append(session.in_transaction())
         return default_routes()(request)
 
+    real = harvest_service.job_fields
+
+    def job_fields(source, raw):  # type: ignore[no-untyped-def]
+        prepared.append(session.in_transaction())
+        return real(source, raw)
+
+    monkeypatch.setattr(harvest_service, "job_fields", job_fields)
     async with SessionLocal() as session, make_fetcher(route) as fetcher:
         run = await run_source(session, "greenhouse", fetcher=fetcher, now=NOW)
-    assert run.status == "ok" and seen and not any(seen)
+    assert run.status == "ok" and run.new == 3
+    assert seen and not any(seen) and prepared and not any(prepared)
