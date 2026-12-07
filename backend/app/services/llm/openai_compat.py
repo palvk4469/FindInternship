@@ -6,6 +6,7 @@ import logging
 import openai
 from pydantic import BaseModel
 
+from app.db import release_idle_connection
 from app.services.llm.base import (
     INVALID_OUTPUT,
     LLMBusyError,
@@ -62,6 +63,7 @@ class OpenAICompatProvider:
         return body
 
     async def generate_json[T: BaseModel](self, *, system: str, prompt: str, schema: type[T]) -> T:
+        await release_idle_connection()  # the call can take a minute
         # Free models sometimes return unusable output, such as the schema instead of the data.
         try:
             return parse_json_output(await self._complete(system, prompt, schema), schema)

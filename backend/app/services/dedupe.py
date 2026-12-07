@@ -15,10 +15,15 @@ import uuid
 from rapidfuzz import fuzz
 from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import defer
 
 from app.models import Job
 
 FUZZY_THRESHOLD = 92
+# Listings whose candidates are loaded with one query: one query per listing took minutes for a
+# big board source over a slow link (the offload worker is ~120 ms from the database).
+CHUNK = 500
+MAX_CANDIDATES = 100
 _BOARD_SOURCES = {"greenhouse", "lever", "ashby"}
 
 
@@ -49,31 +54,53 @@ def is_duplicate(job: Job, other: Job) -> bool:
 async def link_duplicates(session: AsyncSession, jobs: list[Job]) -> int:
     """Attach each job to an existing root if it duplicates one. Returns links made."""
     linked = 0
-    for job in sorted(jobs, key=lambda j: j.first_seen):
-        if job.status != "open":
+    ordered = sorted(jobs, key=lambda j: j.first_seen)
+    for start in range(0, len(ordered), CHUNK):
+        chunk = [j for j in ordered[start : start + CHUNK] if j.status == "open"]
+        if not chunk:
             continue
-        conditions = [Job.canonical_key == job.canonical_key, Job.company_norm == job.company_norm]
-        if job.apply_key:
-            conditions.append(Job.apply_key == job.apply_key)
-        candidates = await session.scalars(
-            select(Job)
-            .where(Job.id != job.id, Job.status == "open", Job.duplicate_of.is_(None))
-            .where(or_(*conditions))
-            .order_by(Job.first_seen)
-            .limit(100)
-        )
-        root = next((c for c in candidates if is_duplicate(job, c)), None)
-        if root is None or job.duplicate_of == root.id:
-            continue
-        if root.first_seen > job.first_seen:
-            continue  # the older listing stays root; it will claim this one when processed
-        if job.duplicate_of is None:
-            # job may itself have been a root; move its group under the new root
-            await session.execute(
-                update(Job).where(Job.duplicate_of == job.id).values(duplicate_of=root.id)
+        conditions = [
+            Job.canonical_key.in_({j.canonical_key for j in chunk}),
+            Job.company_norm.in_({j.company_norm for j in chunk}),
+        ]
+        if apply_keys := {j.apply_key for j in chunk if j.apply_key}:
+            conditions.append(Job.apply_key.in_(apply_keys))
+        # Every root any listing in the chunk could join. They are the session's own objects, so
+        # links made below (and groups moved under a new root) show in this list straight away.
+        pool = list(
+            await session.scalars(
+                select(Job)
+                .options(defer(Job.description), defer(Job.raw))
+                .where(Job.status == "open", Job.duplicate_of.is_(None))
+                .where(or_(*conditions))
+                .order_by(Job.first_seen)
             )
-        job.duplicate_of = root.id
-        linked += 1
+        )
+        for job in chunk:
+            candidates = [
+                c
+                for c in pool
+                if c.id != job.id
+                and c.status == "open"
+                and c.duplicate_of is None
+                and (
+                    c.canonical_key == job.canonical_key
+                    or c.company_norm == job.company_norm
+                    or (job.apply_key and c.apply_key == job.apply_key)
+                )
+            ][:MAX_CANDIDATES]
+            root = next((c for c in candidates if is_duplicate(job, c)), None)
+            if root is None or job.duplicate_of == root.id:
+                continue
+            if root.first_seen > job.first_seen:
+                continue  # the older listing stays root; it will claim this one when processed
+            if job.duplicate_of is None:
+                # job may itself have been a root; move its group under the new root
+                await session.execute(
+                    update(Job).where(Job.duplicate_of == job.id).values(duplicate_of=root.id)
+                )
+            job.duplicate_of = root.id
+            linked += 1
     return linked
 
 

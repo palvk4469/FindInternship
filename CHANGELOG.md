@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - `SHARED_AI_MATCHING_PER_DAY` (default 15): with the shared key, AI scores each student's best matches up to this many a day, so matches get AI notes without using up the quota tailoring needs.
 
 ### Fixed
+- Requests no longer keep a database connection while they wait on an AI provider or the mail server. The API has six connections on a small server, so a handful of students tailoring resumes (or signing up) at once used to stall every other page until they finished.
+- Linking duplicate listings loads candidates in batches instead of one query per listing. On the offload worker, about 120 ms from the database, a big board harvest spent minutes on these queries.
 - Locations with a missing part no longer show a gap ("Bursa, , Türkiye" now reads "Bursa, Türkiye").
 - A busy free OpenRouter model now hands over to the next shared provider at once (and rests for five minutes) instead of the request waiting while it retries.
 - Hourly matching checks only listings that are new since the last check. Jobs a student's filters left out aren't loaded again until the daily full check, or at once when their profile or preferences change.

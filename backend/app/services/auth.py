@@ -62,6 +62,9 @@ async def issue_otp(session: AsyncSession, user: User, purpose: Purpose) -> bool
             created_at=t,
         )
     )
+    # Save the code before sending: the send can take seconds, and an open transaction would hold
+    # one of the API's few database connections all that time. A failed send needs a new code.
+    await session.commit()
     subject, intro = _COPY[purpose]
     text, html = render("otp", code=code, intro=intro, minutes=int(OTP_TTL.total_seconds() // 60))
     await send_email(

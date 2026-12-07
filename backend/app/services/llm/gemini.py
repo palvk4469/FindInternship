@@ -5,6 +5,7 @@ from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel
 
+from app.db import release_idle_connection
 from app.services.llm.base import LLMError, LLMQuotaError, parse_json_output, strict_json_schema
 
 log = logging.getLogger(__name__)
@@ -29,6 +30,7 @@ class GeminiProvider:
         self._client = genai.Client(api_key=api_key)
 
     async def generate_json[T: BaseModel](self, *, system: str, prompt: str, schema: type[T]) -> T:
+        await release_idle_connection()  # the call can take a minute
         config = types.GenerateContentConfig(
             system_instruction=system,
             response_mime_type="application/json",
