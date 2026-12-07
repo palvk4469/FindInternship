@@ -337,7 +337,7 @@ export function JobCard({
 
   if (list) {
     return (
-      <li className="glass glass-interactive flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-start sm:gap-4">
+      <li className="glass glass-interactive flex min-w-0 flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-start sm:gap-4">
         <CompanyMark name={job.company} size="md" />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -362,7 +362,7 @@ export function JobCard({
   }
 
   return (
-    <li className="glass glass-interactive flex flex-col gap-3.5 rounded-2xl border p-4">
+    <li className="glass glass-interactive flex min-w-0 flex-col gap-3.5 rounded-2xl border p-4">
       <div className="flex items-start gap-3">
         <CompanyMark name={job.company} size="sm" />
         <div className="min-w-0 flex-1">
@@ -422,7 +422,7 @@ export function CardAction({
 
 export function JobGrid({ layout, children }: { layout: Layout; children: React.ReactNode }) {
   return (
-    <ul className={cx("grid gap-3", layout === "grid" ? "sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-1")}>{children}</ul>
+    <ul className={cx("grid grid-cols-1 gap-3", layout === "grid" && "sm:grid-cols-2 lg:grid-cols-3")}>{children}</ul>
   );
 }
 
