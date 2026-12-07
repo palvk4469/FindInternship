@@ -185,3 +185,16 @@ def test_bare_date_deadline_lasts_the_whole_day() -> None:
     end = parse_deadline("2026-12-03")
     assert end is not None and (end.hour, end.minute) == (23, 59)
     assert parse_deadline("2026-12-03T10:00:00Z").hour == 10  # type: ignore[union-attr]
+
+
+async def test_no_transaction_is_open_while_fetching() -> None:
+    await add_board("greenhouse", "examplecorp", "Example Corp")
+    seen: list[bool] = []
+
+    def route(request):  # type: ignore[no-untyped-def]
+        seen.append(session.in_transaction())
+        return default_routes()(request)
+
+    async with SessionLocal() as session, make_fetcher(route) as fetcher:
+        run = await run_source(session, "greenhouse", fetcher=fetcher, now=NOW)
+    assert run.status == "ok" and seen and not any(seen)

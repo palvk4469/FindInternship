@@ -195,6 +195,9 @@ async def run_source(
             select(Job.external_id).where(Job.source == name, Job.status == "open")
         )
     )
+    # End the transaction before fetching: a large harvest spends minutes on the network, and an
+    # open transaction would hold its locks all that time (blocking migrations and vacuum).
+    await session.commit()
     own_fetcher = fetcher is None
     fetcher = fetcher or HttpFetcher(min_interval=source.min_interval)
     ctx = HarvestContext(
