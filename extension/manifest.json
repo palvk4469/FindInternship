@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FindIntern Autofill",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Fills your FindIntern-prepared answers and resume into job application forms (you review and press Submit), and saves your own LeetCode stats to FindIntern.",
   "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": [
@@ -10,6 +10,7 @@
     "https://job-boards.eu.greenhouse.io/*",
     "https://boards.greenhouse.io/*",
     "https://jobs.ashbyhq.com/*",
+    "https://findintern.tech/*",
     "http://localhost/*",
     "http://127.0.0.1/*"
   ],

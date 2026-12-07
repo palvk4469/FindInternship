@@ -345,3 +345,20 @@ async def test_match_filters_and_sorting(user_client: AsyncClient) -> None:
     assert set(await companies(sort="effort")) == {"Acme Labs", "Remote Co", "Hybrid Inc"}
     bad = await user_client.get("/api/matches", params={"workplace": "space"})
     assert bad.status_code == 422
+
+
+async def test_shared_key_scores_only_a_few_best_matches_a_day(
+    user_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.config import get_settings
+    from app.services.llm import _SharedKey
+
+    monkeypatch.setattr(get_settings(), "shared_ai_matching_per_day", 1)
+    user = await setup_student(user_client)
+    await seed(*jobs())
+    fake = FakeLLM()
+    await match(user, _SharedKey(fake, metered=False))  # type: ignore[arg-type]
+    assert fake.calls == 1  # three pass the filters; the shared key scores only the best one
+    own = FakeLLM()
+    await match(user, own)
+    assert own.calls == 0  # nothing changed since, so nothing is scored again

@@ -54,3 +54,4 @@ class UserOut(BaseModel):
     created_at: datetime
     onboarding: dict[str, bool]
     own_llm: bool = False  # their own AI key or Ollama, not the shared key
+    has_extension: bool = False  # created a browser extension token that isn't revoked

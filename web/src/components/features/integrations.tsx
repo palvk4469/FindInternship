@@ -6,6 +6,7 @@ import {
   Bot,
   Check,
   Copy,
+  Download,
   FileQuestion,
   Key,
   Inbox,
@@ -592,17 +593,36 @@ export function ExtensionTokens() {
 
   return (
     <Card
-      title="Browser Extension Token"
-      description="Lets the FindIntern browser extension fill in your prepared answers and attach your resume. You always submit the form yourself."
+      title="Browser extension"
+      description="Free. On Greenhouse, Lever and Ashby forms it types your prepared answers and attaches your tailored resume in one click, so forms with CAPTCHAs take seconds. It also saves your LeetCode stats to Practice. You always press Submit yourself."
       icon={<Key className="size-5 text-zinc-500" />}
     >
       <div className="flex flex-col gap-4 text-xs leading-relaxed">
+        <a
+          href="/findintern-extension.zip"
+          download
+          className="pressable inline-flex h-9 w-fit items-center gap-2 rounded-full bg-tint px-4 text-[13px] font-semibold text-white hover:bg-tint-hover"
+        >
+          <Download className="size-4" />
+          Download the extension
+        </a>
         <ol className="list-decimal pl-5 text-zinc-600 dark:text-zinc-400 space-y-1">
+          <li>Unzip the download. You get a folder called <strong>findintern-extension</strong>.</li>
           <li>
-            In Chrome, Brave, or Edge, visit <code>chrome://extensions</code>, enable Developer mode, and click &ldquo;Load unpacked&rdquo; selecting the <code>extension/</code> folder.
+            In Chrome, Edge or Brave, open <code>chrome://extensions</code> (paste it in the address bar) and turn on{" "}
+            <strong>Developer mode</strong> at the top right.
           </li>
           <li>
-            Generate a token below and copy it into the extension along with this server&apos;s address ({typeof window !== "undefined" ? window.location.origin : ""}).
+            Click <strong>Load unpacked</strong> and choose the <strong>findintern-extension</strong> folder. Pin it from
+            the puzzle-piece menu so the FindIntern icon stays in your toolbar.
+          </li>
+          <li>
+            Press <strong>Generate extension token</strong> below, copy it, then click the FindIntern icon and paste it.
+            The address is filled in already
+            {typeof window !== "undefined" && window.location.origin !== "https://findintern.tech"
+              ? ` (change it to ${window.location.origin})`
+              : ""}
+            .
           </li>
         </ol>
 
@@ -644,7 +664,7 @@ export function ExtensionTokens() {
               }
             }}
           >
-            Generate Extension Token
+            Generate extension token
           </Button>
         </div>
 
