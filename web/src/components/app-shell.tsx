@@ -29,6 +29,7 @@ import {
 import { cx } from "@/components/ui";
 import { api } from "@/lib/api";
 import { FeedbackPrompt } from "@/components/features/feedback-prompt";
+import { SetupNudge } from "@/components/features/setup-nudge";
 import { APPLICATIONS_CHANGED } from "@/lib/applications";
 import { useAuth } from "@/lib/auth";
 import { REPO_URL } from "@/lib/site";
@@ -284,6 +285,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </ViewTransition>
         </main>
         <FeedbackPrompt enabled={!!user?.verified && !pathname.startsWith("/onboarding")} />
+        <SetupNudge
+          enabled={!!user?.verified && !pathname.startsWith("/onboarding") && !pathname.startsWith("/settings")}
+          needsAI={!!user && !user.own_llm}
+          needsEmail={!!user && !user.onboarding.email}
+        />
       </div>
 
       {/* Tab bar (phones): a floating capsule with a lens that slides to the selected tab. */}

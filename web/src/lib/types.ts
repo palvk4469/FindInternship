@@ -14,6 +14,7 @@ export type User = {
   is_admin: boolean;
   created_at: string;
   onboarding: Onboarding;
+  own_llm: boolean;
 };
 
 export type Bullet = { id: string; text: string };

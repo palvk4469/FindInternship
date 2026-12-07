@@ -174,19 +174,24 @@ async def test_no_fallback_keeps_errors_as_they_were(monkeypatch: pytest.MonkeyP
 
 
 @pytest.mark.parametrize(
-    ("server_key", "provider", "own_key", "expected"),
+    ("server_key", "provider", "own_key", "expected", "own"),
     [
-        ("", "", "", False),  # nothing configured
-        ("srv", "", "", True),  # server's shared key
-        ("", "gemini", "mine", True),  # the student's own key
-        ("", "ollama", "", True),  # the student's own Ollama
-        ("srv", "openai", "", False),  # server key is for Gemini, student picked OpenAI
+        ("", "", "", False, False),  # nothing configured
+        ("srv", "", "", True, False),  # server's shared key
+        ("", "gemini", "mine", True, True),  # the student's own key
+        ("", "ollama", "", True, True),  # the student's own Ollama
+        ("srv", "openai", "", False, False),  # server key is for Gemini, student picked OpenAI
     ],
 )
 def test_llm_available_matches_get_llm(
-    monkeypatch: pytest.MonkeyPatch, server_key: str, provider: str, own_key: str, expected: bool
+    monkeypatch: pytest.MonkeyPatch,
+    server_key: str,
+    provider: str,
+    own_key: str,
+    expected: bool,
+    own: bool,
 ) -> None:
-    from app.services.llm import llm_available
+    from app.services.llm import has_own_llm, llm_available
 
     monkeypatch.setenv("LLM_PROVIDER", "gemini")
     monkeypatch.setenv("GEMINI_API_KEY", server_key)
@@ -200,5 +205,6 @@ def test_llm_available_matches_get_llm(
         )
         assert llm_available(row) is expected
         assert (get_llm(row) is not None) is expected
+        assert has_own_llm(row) is own
     finally:
         get_settings.cache_clear()

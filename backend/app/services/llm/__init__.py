@@ -120,6 +120,11 @@ def llm_available(user_settings: UserSettings | None) -> bool:
     return _resolve(user_settings) != ""
 
 
+def has_own_llm(user_settings: UserSettings | None) -> bool:
+    """Whether the student set up their own AI (a key, or Ollama) rather than the shared key."""
+    return _resolve(user_settings) == "own"
+
+
 def get_llm(
     user_settings: UserSettings | None = None, *, user_id: uuid.UUID | None = None
 ) -> LLMProvider | None:

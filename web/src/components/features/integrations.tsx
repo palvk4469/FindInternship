@@ -68,6 +68,7 @@ export function EmailSettings({ onVerified }: { onVerified?: () => void }) {
   }
 
   return (
+    <div id="email" className="scroll-mt-20">
     <Card
       title="Your email account"
       description="Applications are sent from your own address, so recruiters reply straight to you. Your password is stored encrypted."
@@ -196,6 +197,7 @@ export function EmailSettings({ onVerified }: { onVerified?: () => void }) {
         </div>
       </form>
     </Card>
+    </div>
   );
 }
 
