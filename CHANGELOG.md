@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- An optional second worker for a machine that is not always online (`WORKER_ROLE=offload`, `arq app.workers.main.OffloadWorkerSettings`). While it checks in, the main worker hands it harvests, board mining and hiring signals; when it goes quiet, the main worker runs them itself. Matching stays on the main server, which has students' files. System shows whether it is online.
 - A two-question feedback pop-up for signed-in students: what gets in their way most, then (optionally) what to build or fix next. It appears only after a second day of use, "Not now" hides it for two weeks, and an answer stops it for two months. Admins read the answers on System.
 
 ### Removed

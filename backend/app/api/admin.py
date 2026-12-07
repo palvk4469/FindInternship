@@ -15,19 +15,32 @@ from app.models import Application, EmailLog, HarvestRun, Job, Match, User
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 HEARTBEAT_KEY = "findintern:worker:heartbeat"
+OFFLOAD_HEARTBEAT_KEY = "findintern:worker:offload:heartbeat"
+OFFLOAD_QUEUE = "findintern:offload"
 
 
 async def worker_status() -> dict[str, Any]:
     if get_settings().env == "test":
-        return {"heartbeat": None, "queued": 0}
+        return {"heartbeat": None, "queued": 0, "offload_heartbeat": None, "offload_queued": 0}
     try:
         redis = Redis.from_url(get_settings().redis_url)
-        beat = await redis.get(HEARTBEAT_KEY)
+        beat, offload_beat = await redis.mget(HEARTBEAT_KEY, OFFLOAD_HEARTBEAT_KEY)
         queued = await redis.zcard("arq:queue")
+        offload_queued = await redis.zcard(OFFLOAD_QUEUE)
         await redis.aclose()
     except Exception:  # noqa: BLE001
-        return {"heartbeat": None, "queued": None}
-    return {"heartbeat": beat.decode() if beat else None, "queued": queued}
+        return {
+            "heartbeat": None,
+            "queued": None,
+            "offload_heartbeat": None,
+            "offload_queued": None,
+        }
+    return {
+        "heartbeat": beat.decode() if beat else None,
+        "queued": queued,
+        "offload_heartbeat": offload_beat.decode() if offload_beat else None,
+        "offload_queued": offload_queued,
+    }
 
 
 async def usage_metrics(session: SessionDep) -> dict[str, Any]:

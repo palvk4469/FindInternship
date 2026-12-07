@@ -285,6 +285,7 @@ async def test_board_sources_are_hourly() -> None:
 async def test_new_jobs_trigger_matching_now(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.models import HarvestRun
     from app.workers import main as worker
+    from tests.test_worker_offload import FakeRedis
 
     calls: list[str] = []
 
@@ -298,11 +299,12 @@ async def test_new_jobs_trigger_matching_now(monkeypatch: pytest.MonkeyPatch) ->
 
     monkeypatch.setattr(worker, "_harvest", fake_harvest)
     monkeypatch.setattr(worker, "_match_everyone", fake_match_all)
-    assert (await worker.harvest_source({}, "greenhouse")).startswith("greenhouse: ok")
+    ctx: dict[str, Any] = {"redis": FakeRedis()}  # no offload worker online
+    assert (await worker.harvest_source(ctx, "greenhouse")).startswith("greenhouse: ok")
     assert calls == []
-    await worker.harvest_source({}, "lever")
+    await worker.harvest_source(ctx, "lever")
     assert calls == ["match_all"]
-    await worker.harvest_due({})  # nothing has run yet, so every source is due
+    await worker.harvest_due(ctx)  # nothing has run yet, so every source is due
     assert calls == ["match_all", "match_all"]
 
 
