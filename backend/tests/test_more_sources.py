@@ -51,6 +51,16 @@ async def test_smartrecruiters_closes_removed_postings() -> None:
     assert statuses == {"Associate Data Analyst": "closed", "Software Engineering Intern": "open"}
 
 
+def test_smartrecruiters_location_drops_empty_parts() -> None:
+    from app.sources.smartrecruiters import _location
+
+    assert _location({"fullLocation": "Bursa, , Türkiye"}) == ("Bursa, Türkiye", "")
+    assert _location({"city": "Pune", "country": "India", "remote": True}) == (
+        "Pune, India",
+        "remote",
+    )
+
+
 def test_recruitee_parser() -> None:
     data = json.loads(fixture("recruitee/offers.json"))
     intern, sales = SOURCES["recruitee"].parse(Board("exampleorg", "Example Org"), data)  # type: ignore[attr-defined]

@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles, Star, ThumbsUp, Undo2, X } from "lucide-react";
 
+import { JobCard, JobGrid, JobGridSkeleton } from "@/components/features/job-list";
 import { ReviewCard, StarRow } from "@/components/features/reviews-board";
 import { GlassButton, GlassCard } from "@/components/liquid-glass";
 import { Badge, ScoreGauge } from "@/components/ui";
 import { api } from "@/lib/api";
 import { REPO_URL } from "@/lib/site";
-import type { ReviewSummary } from "@/lib/types";
+import type { Job, ReviewSummary } from "@/lib/types";
 
 export function HeroActions() {
   return (
@@ -198,6 +199,51 @@ export function LiveStats() {
         </div>
       ))}
     </dl>
+  );
+}
+
+// The same filters as the /internships default, so both share one cached answer on the server.
+const FRESH_QUERY = { job_type: "internship", max_age_days: "30", paid_only: "true" };
+
+/** Six of the newest, one per company first, so one big board's batch doesn't fill the strip. */
+function varied(jobs: Job[]): Job[] {
+  const seen = new Set<string>();
+  const first = jobs.filter((j) => !seen.has(j.company) && seen.add(j.company));
+  return [...first, ...jobs.filter((j) => !first.includes(j))].slice(0, 6);
+}
+
+/** The newest internships, straight from the public list. Hidden if it can't load. */
+export function FreshOpenings({ heading }: { heading: React.ReactNode }) {
+  const [data, setData] = useState<{ items: Job[]; total: number } | null | "failed">(null);
+  useEffect(() => {
+    api<{ items: Job[]; total: number }>("/public/jobs", { query: FRESH_QUERY })
+      .then((page) => setData(page.items.length ? page : "failed"))
+      .catch(() => setData("failed"));
+  }, []);
+  if (data === "failed") return null;
+  return (
+    <section id="openings" aria-label="Fresh internships" className="mx-auto max-w-6xl scroll-mt-20 px-5 pt-20">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        {heading}
+        <Link
+          href="/internships"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-tint hover:underline"
+        >
+          {data ? `See all ${data.total.toLocaleString("en-IN")}` : "See all"} <ArrowRight className="size-4" />
+        </Link>
+      </div>
+      <div className="mt-8 max-sm:[&_li:nth-child(n+4)]:hidden">
+        {data ? (
+          <JobGrid layout="grid">
+            {varied(data.items).map((job) => (
+              <JobCard key={job.id} job={job} layout="grid" />
+            ))}
+          </JobGrid>
+        ) : (
+          <JobGridSkeleton layout="grid" />
+        )}
+      </div>
+    </section>
   );
 }
 

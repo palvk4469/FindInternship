@@ -38,6 +38,8 @@ def _location(loc: dict[str, Any]) -> tuple[str, str]:
     place = loc.get("fullLocation") or ", ".join(
         p for p in (loc.get("city"), loc.get("region"), loc.get("country")) if p
     )
+    # Their fullLocation leaves a gap for a missing region: "Bursa, , Türkiye".
+    place = ", ".join(part.strip() for part in place.split(",") if part.strip())
     workplace = "remote" if loc.get("remote") else "hybrid" if loc.get("hybrid") else ""
     return place, workplace
 
