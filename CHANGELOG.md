@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- `THIRD_PARTY_NOTICES.md`, plus the MIT license of the bundled liquid-glass code next to it. `.github/CODEOWNERS` and `.editorconfig` are new. `.gitignore` and the Docker ignore files now keep keys, `.env` files, backups, dumps and logs out of commits and images.
 - The home page shows six of the newest internships (one per company first, three on phones), with a link to the full list. It reuses the public list's cached answer and disappears if the list can't load.
 - A light/dark theme toggle in the site header, the app's top bar and the sign-in pages. It starts light (whatever the device uses) until a student picks dark, remembers the choice, applies it before the page paints (no flash), and recolours the glass effects and the phone's browser bar to match.
 - The browser extension can be downloaded from the site (Settings → Extension), with step-by-step install instructions. It comes set up for findintern.tech, so students only paste a token.
@@ -13,6 +14,9 @@ All notable changes to this project are documented here. The format follows [Kee
 - Students without the extension are told about it: in the "Get better results" pop-up, and on any application form they fill on the company's site.
 - `GEMINI_MODEL` picks the Gemini model for the server's shared key (for example `gemini-3.5-flash-lite` while the main model is overloaded), and `LLM_MATCHING_PROVIDER` lets background match scoring start with another provider, so it doesn't use the per-minute allowance that students' tailoring waits on.
 - `SHARED_AI_MATCHING_PER_DAY` (default 15): with the shared key, AI scores each student's best matches up to this many a day, so matches get AI notes without using up the quota tailoring needs.
+
+### Removed
+- The unused support backend (`/api/support`, the `support_actions` table and the `SUPPORT_*` payment-link settings). The support page has listed only free ways to help since #61. A migration drops the table, which held no rows.
 
 ### Fixed
 - Requests no longer keep a database connection while they wait on an AI provider or the mail server. The API has six connections on a small server, so a handful of students tailoring resumes (or signing up) at once used to stall every other page until they finished.

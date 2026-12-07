@@ -87,13 +87,6 @@ class Settings(BaseSettings):
     # Optional Bearer token protecting internal /metrics scraping (Prometheus / Grafana Cloud).
     metrics_token: str = ""
 
-    # Optional voluntary support / gateway links (personal UPI handles are never exposed).
-    support_github_sponsors_url: str = ""
-    support_razorpay_url: str = ""
-    support_buymeacoffee_url: str = ""
-    support_stripe_url: str = ""
-    support_message: str = ""
-
     # Extra hosts the form browser may open, beyond the built-in ATS list (tests use 127.0.0.1).
     form_hosts_extra: list[str] = Field(default_factory=list)
 
@@ -116,7 +109,7 @@ class Settings(BaseSettings):
     # server keeps these low (docker-compose.small.yml): async requests share a few connections.
     db_pool_size: int = 5
     db_max_overflow: int = 10
-    allowed_email_domains: list[str] = Field(default_factory=list)  # e.g. ["nitap.ac.in"]
+    allowed_email_domains: list[str] = Field(default_factory=list)  # empty: every address
     # The accounts that are admins, comma-separated. Empty: the first account to verify its email.
     admin_email: str = ""
     # Student mail settings may point at private addresses (default: everywhere but prod).

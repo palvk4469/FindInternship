@@ -497,47 +497,6 @@ export type ReviewSummary = {
   page_size: number;
 };
 
-export type SupportKind = "github_star" | "shared" | "contributed" | "tip";
-export type SupportChannel = "" | "github_sponsors" | "razorpay" | "buymeacoffee" | "stripe";
-export type SupportPurpose = "" | "general" | "hosting" | "ai_credits" | "domain";
-export type SupportMilestone =
-  | ""
-  | "Landed internship"
-  | "Landed full-time job"
-  | "Got interviews"
-  | "Saved hours";
-
-export type SupportAction = {
-  id: string;
-  supporter_name: string;
-  kind: SupportKind;
-  channel: SupportChannel;
-  purpose: SupportPurpose;
-  amount_inr: number | null;
-  milestone: SupportMilestone;
-  note: string;
-  is_mine: boolean;
-  created_at: string;
-};
-
-export type SupportSummary = {
-  channels: {
-    github_sponsors_url: string;
-    razorpay_url: string;
-    buymeacoffee_url: string;
-    stripe_url: string;
-    message: string;
-  };
-  counts: {
-    total_supporters: number;
-    stars_logged: number;
-    shares_logged: number;
-    tips_logged: number;
-  };
-  my_kinds: SupportKind[];
-  wall: SupportAction[];
-};
-
 export type FeedbackTopic =
   | "too_few_jobs"
   | "no_replies"

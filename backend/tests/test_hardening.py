@@ -51,11 +51,11 @@ async def test_closed_and_restricted_signups(
     client: AsyncClient, outbox: MemoryTransport, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = get_settings()
-    monkeypatch.setattr(settings, "allowed_email_domains", ["nitap.ac.in"])
+    monkeypatch.setattr(settings, "allowed_email_domains", ["example.edu"])
     resp = await client.post(
         "/api/auth/signup", json={"email": "x@gmail.com", "password": PASSWORD}
     )
-    assert resp.status_code == 403 and "@nitap.ac.in" in resp.json()["detail"]
+    assert resp.status_code == 403 and "@example.edu" in resp.json()["detail"]
     monkeypatch.setattr(settings, "allowed_email_domains", [])
     monkeypatch.setattr(settings, "signups_open", False)
     await signup_verified(

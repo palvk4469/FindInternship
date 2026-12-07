@@ -100,7 +100,7 @@ async def test_google_oauth_domain_and_unverified_checks(
 ) -> None:
     _enable_google(monkeypatch)
     settings = get_settings()
-    monkeypatch.setattr(settings, "allowed_email_domains", ["nitap.ac.in"])
+    monkeypatch.setattr(settings, "allowed_email_domains", ["example.edu"])
 
     start = await client.get("/api/auth/google/start", follow_redirects=False)
     state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
@@ -109,7 +109,7 @@ async def test_google_oauth_domain_and_unverified_checks(
         return {"access_token": "tok"}
 
     async def unverified_user(access_token: str) -> dict[str, object]:
-        return {"email": "a@nitap.ac.in", "email_verified": False}
+        return {"email": "a@example.edu", "email_verified": False}
 
     monkeypatch.setattr(auth_api, "_exchange_google_code", fake_exchange)
     monkeypatch.setattr(auth_api, "_fetch_google_userinfo", unverified_user)
@@ -130,7 +130,7 @@ async def test_google_oauth_domain_and_unverified_checks(
         f"/api/auth/google/callback?code=x&state={state2}", follow_redirects=False
     )
     assert res2.status_code == 302
-    assert "nitap.ac.in" in res2.headers["location"]
+    assert "example.edu" in res2.headers["location"]
 
     # Existing verified account signs in even when SIGNUPS_OPEN=false.
     monkeypatch.setattr(settings, "allowed_email_domains", [])

@@ -1,2 +1,10 @@
 node_modules
 .next
+# Never bake secrets or local output into an image
+.env
+.env.*
+*.pem
+*.key
+*.log
+playwright-report
+test-results
