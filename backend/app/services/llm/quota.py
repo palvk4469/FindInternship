@@ -83,6 +83,15 @@ async def used_today(user_id: uuid.UUID) -> int:
         return 0
 
 
+async def ensure_shared_quota(user_id: uuid.UUID) -> None:
+    """Raise LLMQuotaError if the user has already reached today's shared AI limit."""
+    limit = get_settings().shared_ai_daily_limit
+    if limit <= 0:
+        return
+    if await used_today(user_id) >= limit:
+        raise LLMQuotaError(quota_message(limit))
+
+
 async def consume_shared_quota(user_id: uuid.UUID) -> tuple[int, int]:
     limit = get_settings().shared_ai_daily_limit
     if limit <= 0:

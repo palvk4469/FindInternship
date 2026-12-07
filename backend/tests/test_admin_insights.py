@@ -5,7 +5,7 @@ from httpx import AsyncClient
 
 from app.config import get_settings
 from app.services.mail import MemoryTransport
-from tests.conftest import signup_verified
+from tests.conftest import PASSWORD, signup_verified
 from tests.matching_helpers import make_job
 from tests.test_applications import add_jobs, match_ids, setup
 
@@ -82,5 +82,18 @@ async def test_admin_email_takes_several_addresses(
             await signup_verified(client, outbox, email)
             assert (await client.get("/api/auth/me")).json()["is_admin"] is admin, email
             await client.post("/api/auth/logout")
+
+        # Updating ADMIN_EMAIL syncs existing accounts on their next login.
+        monkeypatch.setenv("ADMIN_EMAIL", "owner@example.com, student@example.com")
+        get_settings.cache_clear()
+        await client.post(
+            "/api/auth/login", json={"email": "student@example.com", "password": PASSWORD}
+        )
+        assert (await client.get("/api/auth/me")).json()["is_admin"] is True
+        await client.post("/api/auth/logout")
+        await client.post(
+            "/api/auth/login", json={"email": "mailer@example.com", "password": PASSWORD}
+        )
+        assert (await client.get("/api/auth/me")).json()["is_admin"] is False
     finally:
         get_settings.cache_clear()

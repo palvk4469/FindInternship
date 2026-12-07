@@ -6,13 +6,13 @@ import functools
 import logging
 import uuid
 from collections.abc import Callable, Coroutine
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from arq import Retry, cron
 from arq.connections import ArqRedis, RedisSettings
 from arq.constants import default_queue_name
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.api.admin import HEARTBEAT_KEY, OFFLOAD_HEARTBEAT_KEY, OFFLOAD_QUEUE
 from app.config import get_settings
@@ -118,7 +118,36 @@ async def _beat(redis: ArqRedis) -> None:
         await asyncio.sleep(OFFLOAD_BEAT_SECONDS)
 
 
+async def cleanup_interrupted_harvests(stale_after: timedelta = timedelta(minutes=30)) -> int:
+    """Mark orphaned 'running' harvest_runs (from worker restarts during deploys) as failed."""
+    now = datetime.now(UTC)
+    async with SessionLocal() as session:
+        sources = list(
+            await session.scalars(
+                update(HarvestRun)
+                .where(HarvestRun.status == "running", HarvestRun.started_at < now - stale_after)
+                .values(status="failed", finished_at=now, error="Interrupted by worker restart")
+                .returning(HarvestRun.source)
+            )
+        )
+        if sources:
+            # The run set last_run_at when it started, so the source would wait a whole interval.
+            # Make it due again by going back to its last successful run.
+            await session.execute(
+                update(SourceState)
+                .where(SourceState.name.in_(set(sources)))
+                .values(last_run_at=SourceState.last_success_at)
+            )
+        await session.commit()
+        return len(sources)
+
+
+async def main_startup(ctx: dict[str, Any]) -> None:
+    await cleanup_interrupted_harvests()
+
+
 async def offload_startup(ctx: dict[str, Any]) -> None:
+    await cleanup_interrupted_harvests()
     ctx["beat"] = asyncio.create_task(_beat(ctx["redis"]))
 
 
@@ -322,6 +351,7 @@ async def _match_everyone(ctx: dict[str, Any]) -> int:
                 select(User.id)
                 .join(Preferences, Preferences.user_id == User.id)
                 .where(User.is_active)
+                .order_by(User.last_seen_at.desc().nulls_last())
             )
         )
     for user_id in ids:
@@ -353,6 +383,7 @@ class WorkerSettings:
         cron(sweep_jobs, minute={2, 17, 32, 47}, run_at_startup=True),
     ]
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
+    on_startup = main_startup
     job_timeout = 1800
     # Job ids stop duplicates while one is queued; a kept result would also block re-running it.
     keep_result = 0

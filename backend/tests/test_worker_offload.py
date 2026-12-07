@@ -85,3 +85,33 @@ def test_offload_worker_only_takes_file_free_jobs() -> None:
     assert not names & {"match_user", "match_all", "analyze_application", "dispatch", "digests"}
     assert worker.OffloadWorkerSettings.queue_name == OFFLOAD_QUEUE
     assert not hasattr(worker.OffloadWorkerSettings, "cron_jobs")
+
+
+async def test_cleanup_interrupted_harvests_marks_only_stale_running() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from app.db import SessionLocal
+    from app.models import HarvestRun, SourceState
+
+    now = datetime.now(UTC)
+    async with SessionLocal() as s:
+        s.add(SourceState(name="greenhouse", last_run_at=now - timedelta(hours=1),
+                          last_success_at=now - timedelta(hours=7)))  # fmt: skip
+        stale = HarvestRun(
+            source="greenhouse", status="running", started_at=now - timedelta(hours=1)
+        )
+        fresh = HarvestRun(source="ashby", status="running", started_at=now - timedelta(minutes=2))
+        s.add_all([stale, fresh])
+        await s.commit()
+        stale_id, fresh_id = stale.id, fresh.id
+
+    cleaned = await worker.cleanup_interrupted_harvests()
+    assert cleaned == 1
+
+    async with SessionLocal() as s:
+        stale_after = await s.get(HarvestRun, stale_id)
+        fresh_after = await s.get(HarvestRun, fresh_id)
+        assert stale_after is not None and stale_after.status == "failed"
+        assert fresh_after is not None and fresh_after.status == "running"
+        state = await s.get(SourceState, "greenhouse")
+        assert state is not None and state.last_run_at == state.last_success_at  # due again

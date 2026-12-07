@@ -150,6 +150,18 @@ async def test_shared_key_falls_back_to_second_provider(monkeypatch: pytest.Monk
         with pytest.raises(LLMQuotaError, match="shared AI quota"):
             await shared.generate_json(system="s", prompt="p", schema=ExtractionResult)
 
+        # Outages across every shared provider don't burn the student's daily allowance.
+        uid2 = uuid.uuid4()
+        monkeypatch.setenv("SHARED_AI_DAILY_LIMIT", "2")
+        get_settings.cache_clear()
+        shared2 = get_llm(None, user_id=uid2)
+        assert shared2 is not None
+        monkeypatch.setattr(shared2, "_inner", _Failing(LLMError("upstream down")))
+        monkeypatch.setattr(shared2, "_fallbacks", [_Failing(LLMError("also down"))])
+        with pytest.raises(LLMError):
+            await shared2.generate_json(system="s", prompt="p", schema=ExtractionResult)
+        assert (await shared_ai_status(None, uid2))[1] == 0
+
         # Students' own keys never fall back to the server's.
         own_row = UserSettings(
             user_id=uuid.uuid4(),

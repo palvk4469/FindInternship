@@ -3,11 +3,14 @@
 import hashlib
 import json
 import logging
+import uuid
 from collections import Counter
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import defer
 
 from app.config import get_settings
 from app.models import Job, Match, MatchRun, Preferences, Profile, Resume, User
@@ -16,7 +19,7 @@ from app.schemas.profile import ProfileFacts
 from app.services.llm import LLMError, LLMProvider, LLMQuotaError, is_shared
 from app.services.matching.assess import assess
 from app.services.matching.eligibility import check_eligibility
-from app.services.matching.filters import hard_filter
+from app.services.matching.filters import BLOCKING_FLAGS, hard_filter
 from app.services.matching.keywords import KeywordResult, keyword_score
 
 log = logging.getLogger(__name__)
@@ -76,47 +79,84 @@ async def run_matching(
         return run
 
     phash = profile_hash(facts, prefs, resumes)
-    jobs = list(
-        await session.scalars(
-            select(Job).where(
-                Job.status == "open",
-                Job.duplicate_of.is_(None),
-                func.coalesce(Job.posted_at, Job.first_seen) > now - MAX_JOB_AGE,
+    # Only ids and warning flags here: a full job (its description) is loaded only when it needs
+    # scoring, so an hourly run over thousands of unchanged jobs stays small.
+    open_flags: dict[uuid.UUID, list[Any]] = dict(
+        (
+            await session.execute(
+                select(Job.id, Job.flags).where(
+                    Job.status == "open",
+                    Job.duplicate_of.is_(None),
+                    func.coalesce(Job.posted_at, Job.first_seen) > now - MAX_JOB_AGE,
+                )
             )
-        )
+        ).all()
     )
+    open_ids = set(open_flags)
     existing = {
         m.job_id: m for m in await session.scalars(select(Match).where(Match.user_id == user.id))
     }
     filtered: Counter[str] = Counter()
     passing: set[object] = set()
-    to_assess: list[tuple[Match, Job]] = []
-    for job in jobs:
-        reason = hard_filter(job, prefs)
-        if reason:
-            filtered[reason] += 1
-            continue
-        passing.add(job.id)
-        match = existing.get(job.id)
+    unscored_ids: list[object] = []
+    for job_id in open_ids:
+        match = existing.get(job_id)
         if match is not None and match.profile_hash == phash:
-            continue
-        kw = keyword_score(job, facts, prefs, resumes)
-        if match is None:
-            match = Match(user_id=user.id, job_id=job.id, decision="new")
-            session.add(match)
-        match.keyword_score = match.score = kw.score
-        match.method, match.reasons = "keyword", keyword_reasons(kw)
-        eligibility = check_eligibility(job.description, facts, prefs)
-        match.reasons["eligibility"] = eligibility.to_dict()
-        match.resume_id, match.profile_hash = kw.resume_id, phash
-        warnings = [*job.flags, *(eligibility.notes if eligibility.status == "no" else [])]
-        if warnings:
-            match.reasons["warnings"] = warnings
-        to_assess.append((match, job))
+            # The student's side is unchanged since this job passed hard_filter. A listing can
+            # still be flagged as risky later (a harvest re-reads it), so check that cheaply.
+            if any(flag in BLOCKING_FLAGS for flag in open_flags[job_id] or []):
+                filtered["risky"] += 1
+            else:
+                passing.add(job_id)
+        else:
+            unscored_ids.append(job_id)
+
+    budget = 0
+    if llm is not None:
+        per_day = LLM_PER_DAY
+        if is_shared(llm):
+            per_day = min(per_day, get_settings().shared_ai_matching_per_day)
+        budget = max(0, min(LLM_PER_RUN, per_day - await _llm_used_today(session, user.id, now)))
+
+    to_assess: list[tuple[Match, Job]] = []
+    chunk_size = 500
+    for i in range(0, len(unscored_ids), chunk_size):
+        chunk = unscored_ids[i : i + chunk_size]
+        jobs = list(
+            await session.scalars(select(Job).options(defer(Job.raw)).where(Job.id.in_(chunk)))
+        )
+        for job in jobs:
+            reason = hard_filter(job, prefs)
+            if reason:
+                filtered[reason] += 1
+                session.expunge(job)
+                continue
+            passing.add(job.id)
+            match = existing.get(job.id)
+            kw = keyword_score(job, facts, prefs, resumes)
+            if match is None:
+                match = Match(user_id=user.id, job_id=job.id, decision="new")
+                session.add(match)
+            match.keyword_score = match.score = kw.score
+            match.method, match.reasons = "keyword", keyword_reasons(kw)
+            eligibility = check_eligibility(job.description, facts, prefs)
+            match.reasons["eligibility"] = eligibility.to_dict()
+            match.resume_id, match.profile_hash = kw.resume_id, phash
+            warnings = [*job.flags, *(eligibility.notes if eligibility.status == "no" else [])]
+            if warnings:
+                match.reasons["warnings"] = warnings
+            if budget > 0 and kw.score >= LLM_MIN_KEYWORD_SCORE:
+                to_assess.append((match, job))
+            else:
+                session.expunge(job)
+        if len(to_assess) > budget:
+            to_assess.sort(key=lambda pair: pair[0].keyword_score, reverse=True)
+            for _, dropped_job in to_assess[budget:]:
+                session.expunge(dropped_job)
+            to_assess = to_assess[:budget]
 
     # Open jobs that no longer pass the filters (preferences changed) drop out unless
     # shortlisted. Matches for closed jobs are kept as history; listings hide them.
-    open_ids = {j.id for j in jobs}
     stale = [
         m.id
         for job_id, m in existing.items()
@@ -125,16 +165,10 @@ async def run_matching(
     if stale:
         await session.execute(delete(Match).where(Match.id.in_(stale)))
 
-    if llm is not None:
-        per_day = LLM_PER_DAY
-        if is_shared(llm):
-            per_day = min(per_day, get_settings().shared_ai_matching_per_day)
-        budget = min(LLM_PER_RUN, per_day - await _llm_used_today(session, user.id, now))
-        candidates = sorted(
-            (pair for pair in to_assess if pair[0].keyword_score >= LLM_MIN_KEYWORD_SCORE),
-            key=lambda pair: pair[0].keyword_score,
-            reverse=True,
-        )[: max(budget, 0)]
+    if llm is not None and to_assess:
+        candidates = sorted(to_assess, key=lambda pair: pair[0].keyword_score, reverse=True)[
+            :budget
+        ]
         errors = 0
         for match, job in candidates:
             try:
@@ -159,7 +193,7 @@ async def run_matching(
                 match.resume_id = resumes[result.best_resume_index].id
             run.llm_scored += 1
 
-    run.considered, run.passed = len(jobs), len(passing)
+    run.considered, run.passed = len(open_ids), len(passing)
     run.filtered = dict(filtered)
     run.finished_at = datetime.now(UTC)
     await session.commit()
