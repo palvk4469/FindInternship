@@ -893,7 +893,7 @@ export function surfaceColorOf(el: Element | null): string {
     const c = getComputedStyle(a).backgroundColor
     if (isVisibleColor(c) && alphaOf(c) >= 0.5) return c
   }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'black' : 'white'
+  return document.documentElement.classList.contains('dark') ? 'black' : 'white'
 }
 
 /** The lens is designed 120 units tall; every optic below is in those units. */
@@ -3118,6 +3118,7 @@ function createEngine(): GlassEngine | null {
   })
   new MutationObserver(invalidateAll).observe(document.body, { attributes: true, attributeFilter: ['data-theme'], subtree: true })
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', invalidateAll)
+  window.addEventListener('fi-theme-change', invalidateAll) // the site's own theme toggle
   // A radial bend scales with the viewport.
   window.addEventListener('resize', invalidateAll, { passive: true })
   glCanvas.addEventListener('webglcontextlost', () => {

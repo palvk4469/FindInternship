@@ -7,6 +7,7 @@ import { Menu, Star, X } from "lucide-react";
 
 import { GlassButton } from "@/components/liquid-glass";
 import { OperatorNote } from "@/components/operator-note";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { REPO_URL } from "@/lib/site";
 
 const NAV_LINKS = [
@@ -57,6 +58,7 @@ export function SiteHeader() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          <ThemeToggle />
           <a
             href={REPO_URL}
             target="_blank"

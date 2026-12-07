@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 
 import { cx } from "@/components/ui";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { api } from "@/lib/api";
 import { FeedbackPrompt } from "@/components/features/feedback-prompt";
 import { SetupNudge } from "@/components/features/setup-nudge";
@@ -269,15 +270,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               {title || "Dashboard"}
             </span>
-            {waiting > 0 && (
-              <Link
-                href="/applications"
-                className="pressable inline-flex items-center gap-2 rounded-full bg-amber-500/14 px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-amber-700 hover:bg-amber-500/22 dark:text-amber-300"
-              >
-                <span className="size-1.5 animate-pulse rounded-full bg-amber-500" />
-                {waiting} waiting for you
-              </Link>
-            )}
+            <div className="flex items-center gap-2">
+              {waiting > 0 && (
+                <Link
+                  href="/applications"
+                  className="pressable inline-flex items-center gap-2 rounded-full bg-amber-500/14 px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-amber-700 hover:bg-amber-500/22 dark:text-amber-300"
+                >
+                  <span className="size-1.5 animate-pulse rounded-full bg-amber-500" />
+                  {waiting} waiting for you
+                </Link>
+              )}
+              <ThemeToggle className="glass border" />
+            </div>
           </div>
         </header>
 

@@ -1,8 +1,13 @@
 import Link from "next/link";
 
+import { ThemeToggle } from "@/components/theme-toggle";
+
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-fill px-4 py-12">
+      <div className="absolute top-4 right-4 z-20">
+        <ThemeToggle className="glass border" />
+      </div>
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-grid" />
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-spotlight" />
 
