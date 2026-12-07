@@ -29,6 +29,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - "Forgot your password?" in Settings, next to both password fields: it emails a reset code to your address, and resetting keeps you signed in on this device.
 
 ### Fixed
+- Jobs past their deadline no longer stay on lists until their source's next successful harvest: every 15 minutes, all sources' jobs past their deadline are marked expired, and jobs no harvest has seen for 21 days are closed. A bare closing date now lasts the whole day instead of ending at midnight before it.
+- Careerlift listings are read again after the site changed its page data.
 - Every page loads faster under load: checking whether AI is set up (for the signed-in user, Settings and Matches) no longer builds AI clients, which cost about 36 ms of CPU each on a small server.
 - `docker-compose.small.yml` sets `MALLOC_ARENA_MAX=2` for the API and worker, so threaded Python uses much less memory on a 1 GB server.
 - On small servers, a student's own jobs (their first matches, a Codeforces sync, emails) no longer wait behind an hourly harvest, which could take several minutes. Heavy jobs (harvests, matching everyone, reading forms in a browser) run one at a time, and `docker-compose.small.yml` now allows three jobs at once.

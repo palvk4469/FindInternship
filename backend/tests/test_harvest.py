@@ -152,3 +152,36 @@ def test_shared_recruiter_email_is_not_a_duplicate() -> None:
     c = Job(role_norm="brand lead", canonical_key="c", **{**base, "source": "internshala"})
     assert not is_duplicate(a, b)
     assert is_duplicate(a, c)
+
+
+async def test_sweep_expires_and_closes_stale_jobs_for_every_source() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import select
+
+    from app.db import SessionLocal
+    from app.models import Job
+    from app.services.harvest import sweep_stale_jobs
+    from tests.matching_helpers import make_job
+
+    now = datetime.now(UTC)
+    async with SessionLocal() as s:
+        s.add_all([
+            make_job(external_id="past-deadline", deadline=now - timedelta(hours=1), last_seen=now),
+            make_job(external_id="not-seen", last_seen=now - timedelta(days=30)),
+            make_job(external_id="fine", deadline=now + timedelta(days=3), last_seen=now),
+            make_job(external_id="closed-already", status="closed", last_seen=now - timedelta(days=90)),
+        ])  # fmt: skip
+        await s.commit()
+        assert await sweep_stale_jobs(s, now) == {"expired": 1, "closed": 1}
+        statuses = dict((await s.execute(select(Job.external_id, Job.status))).all())
+    assert statuses == {"past-deadline": "expired", "not-seen": "closed", "fine": "open",
+                        "closed-already": "closed"}  # fmt: skip
+
+
+def test_bare_date_deadline_lasts_the_whole_day() -> None:
+    from app.sources.normalize import parse_deadline
+
+    end = parse_deadline("2026-12-03")
+    assert end is not None and (end.hour, end.minute) == (23, 59)
+    assert parse_deadline("2026-12-03T10:00:00Z").hour == 10  # type: ignore[union-attr]

@@ -5,7 +5,7 @@ from typing import Any
 
 from app.sources.base import BOARD_RUN_EVERY, Board, HarvestContext, RawJob, Source
 from app.sources.boards import iter_boards
-from app.sources.normalize import parse_datetime, text_from_html
+from app.sources.normalize import parse_datetime, parse_deadline, text_from_html
 
 
 class Greenhouse(Source):
@@ -42,7 +42,7 @@ class Greenhouse(Source):
                     job_type_hint=meta,
                     description=text_from_html(j.get("content", ""), unescape_first=True),
                     posted_at=parse_datetime(j.get("first_published") or j.get("updated_at")),
-                    deadline=parse_datetime(j.get("application_deadline")),
+                    deadline=parse_deadline(j.get("application_deadline")),
                     raw={"departments": [d.get("name") for d in j.get("departments") or []]},
                 )
             )

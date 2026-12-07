@@ -154,6 +154,15 @@ def parse_duration_months(text: str) -> int | None:
     return n if m.group(2) == "month" else max(1, round(n / 4.33))
 
 
+def parse_deadline(value: str | int | float | None) -> datetime | None:
+    """A closing date. A bare date ("2026-12-03") means applications are open all that day,
+    so it becomes its last second, not its first (which would hide the job a day early)."""
+    if isinstance(value, str) and re.fullmatch(r"\s*\d{4}-\d{2}-\d{2}\s*", value):
+        day = parse_datetime(value.strip())
+        return day.replace(hour=23, minute=59, second=59) if day else None
+    return parse_datetime(value)
+
+
 def parse_datetime(value: str | int | float | None) -> datetime | None:
     if value in (None, ""):
         return None

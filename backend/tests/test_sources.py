@@ -88,3 +88,17 @@ async def test_bot_challenge_is_blocked() -> None:
         with pytest.raises(BlockedError):
             async for _ in SOURCES["careerlift"].discover(HarvestContext(fetcher=fetcher)):
                 pass
+
+
+def test_careerlift_listing_when_cards_start_with_another_key() -> None:
+    """In December 2026 Careerlift's cards began with "dedupe_key" instead of "slug"."""
+    import json
+
+    card = {"dedupe_key": "acme|intern", "job_hash": "ab12", "slug": "acme-intern-remote-ab12",
+            "company": "Acme", "role": "Intern", "location": "Remote", "stipend": "10k",
+            "job_type": "Internship"}  # fmt: skip
+    text = '46:["$","$L47",null,{"entries":[{"kind":"job","job":' + json.dumps(card) + "}]}]"
+    html = f"<script>self.__next_f.push([1,{json.dumps(text)}])</script>"
+    cards = parse_listing(html)
+    assert [c["slug"] for c in cards] == ["acme-intern-remote-ab12"]
+    assert cards[0]["company"] == "Acme"

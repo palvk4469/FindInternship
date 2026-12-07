@@ -23,7 +23,7 @@ from app.services.applying.dispatch import dispatch_due
 from app.services.coding import codeforces
 from app.services.coding import sync as coding_sync
 from app.services.contacts import collect as collect_contacts
-from app.services.harvest import is_due, run_source
+from app.services.harvest import is_due, run_source, sweep_stale_jobs
 from app.services.llm import get_matching_llm
 from app.services.matching.engine import run_matching
 from app.services.outreach import dispatch_due as dispatch_outreach
@@ -100,6 +100,12 @@ async def harvest_due(ctx: dict[str, Any]) -> list[str]:
     if any(r.new for r in runs):
         await _match_everyone(ctx)  # already inside this heavy job
     return [_summary(r) for r in runs]
+
+
+async def sweep_jobs(ctx: dict[str, Any]) -> dict[str, int]:
+    """Every 15 minutes: expire jobs past their deadline and close ones no harvest still sees."""
+    async with SessionLocal() as session:
+        return await sweep_stale_jobs(session)
 
 
 async def match_user(ctx: dict[str, Any], user_id: str) -> str:
@@ -258,7 +264,7 @@ class WorkerSettings:
         harvest_source, harvest_due, match_user, match_all, dispatch, digests,
         analyze_application, cleanup, telegram_poll, program_reminders, signals_due,
         outreach_followups, mail_sync, daily_picks, check_suggestion, mine_boards,
-        sync_coding_profile, coding_due,
+        sync_coding_profile, coding_due, sweep_jobs,
     ]  # fmt: skip
     cron_jobs = [
         cron(harvest_due, minute=7, run_at_startup=True),
@@ -274,6 +280,7 @@ class WorkerSettings:
         cron(cleanup, hour=3, minute=40),
         cron(mine_boards, hour=4, minute=17),
         cron(coding_due, minute=27),
+        cron(sweep_jobs, minute={2, 17, 32, 47}, run_at_startup=True),
     ]
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     job_timeout = 1800
