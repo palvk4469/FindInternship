@@ -291,6 +291,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           enabled={!!user?.verified && !pathname.startsWith("/onboarding") && !pathname.startsWith("/settings")}
           needsAI={!!user && !user.own_llm}
           needsEmail={!!user && !user.onboarding.email}
+          needsExtension={!!user && !user.has_extension}
         />
       </div>
 

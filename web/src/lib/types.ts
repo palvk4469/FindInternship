@@ -9,6 +9,7 @@ export type Onboarding = {
 
 export type User = {
   id: string;
+  has_extension: boolean;
   email: string;
   verified: boolean;
   is_admin: boolean;

@@ -18,7 +18,7 @@ from sqlalchemy import func, select
 
 from app.config import admin_emails, get_settings
 from app.deps import CurrentUser, SessionDep, clear_session_cookie, set_session_cookie
-from app.models import Preferences, Profile, Resume, User, UserSettings
+from app.models import PersonalToken, Preferences, Profile, Resume, User, UserSettings
 from app.ratelimit import limit
 from app.schemas.auth import (
     ChangePasswordRequest,
@@ -74,6 +74,13 @@ async def user_out(session: SessionDep, user: User) -> UserOut:
     resume_count = (
         await session.scalar(select(func.count()).where(Resume.user_id == user.id))
     ) or 0
+    has_extension = (
+        await session.scalar(
+            select(func.count()).where(
+                PersonalToken.user_id == user.id, PersonalToken.revoked_at.is_(None)
+            )
+        )
+    ) or 0
     return UserOut(
         id=user.id,
         email=user.email,
@@ -89,6 +96,7 @@ async def user_out(session: SessionDep, user: User) -> UserOut:
             "llm": llm_available(settings),
         },
         own_llm=has_own_llm(settings),
+        has_extension=has_extension > 0,
     )
 
 

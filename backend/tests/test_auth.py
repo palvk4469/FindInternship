@@ -23,7 +23,7 @@ async def test_signup_verify_and_me(client: AsyncClient, outbox: MemoryTransport
         "email": False,
         "llm": False,
     }
-    assert me["own_llm"] is False
+    assert me["own_llm"] is False and me["has_extension"] is False
     # The code was sent as both plain text and HTML.
     assert outbox.outbox[0].get_body(preferencelist=("html",)) is not None
 

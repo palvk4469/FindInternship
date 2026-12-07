@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     # Scoring makes many AI calls per student. Turn this off when a shared key has a small quota:
     # matches then use keyword scoring unless the student has added their own key.
     shared_ai_matching: bool = True
+    # With the shared key, AI scores at most this many of a student's best matches a day (their
+    # own key allows more). Keeps the shared quota for tailoring while matches still get AI notes.
+    shared_ai_matching_per_day: int = 15
     # Daily calls a student without their own key may make using the server's shared AI key.
     # 0 = unlimited. Non-AI features (job browsing, tracker, Practice, Referrals) never count.
     shared_ai_daily_limit: int = 25

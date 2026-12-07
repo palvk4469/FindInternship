@@ -4,10 +4,13 @@ Fills the answers FindIntern prepared, plus your tailored resume, into the appli
 
 ## Install (Chrome, Edge, Brave)
 
-1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked** and choose this `extension/` folder.
-3. In FindIntern, go to **Settings → Browser extension** and create a token.
-4. Click the FindIntern icon in your browser toolbar, enter your FindIntern address (e.g. `http://localhost:3000`) and the token.
+1. Download `findintern-extension.zip` from FindIntern (**Settings → Extension**, or `/findintern-extension.zip` on your FindIntern address) and unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the unzipped `findintern-extension` folder.
+4. In FindIntern, go to **Settings → Extension** and create a token.
+5. Click the FindIntern icon in your browser toolbar (pin it from the puzzle-piece menu), check the address (`https://findintern.tech` is filled in; change it if you run your own) and paste the token.
+
+After changing anything in this folder, run `scripts/pack-extension.sh` to rebuild the download.
 
 ## Use
 

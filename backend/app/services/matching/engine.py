@@ -9,10 +9,11 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.models import Job, Match, MatchRun, Preferences, Profile, Resume, User
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
-from app.services.llm import LLMError, LLMProvider, LLMQuotaError
+from app.services.llm import LLMError, LLMProvider, LLMQuotaError, is_shared
 from app.services.matching.assess import assess
 from app.services.matching.eligibility import check_eligibility
 from app.services.matching.filters import hard_filter
@@ -125,7 +126,10 @@ async def run_matching(
         await session.execute(delete(Match).where(Match.id.in_(stale)))
 
     if llm is not None:
-        budget = min(LLM_PER_RUN, LLM_PER_DAY - await _llm_used_today(session, user.id, now))
+        per_day = LLM_PER_DAY
+        if is_shared(llm):
+            per_day = min(per_day, get_settings().shared_ai_matching_per_day)
+        budget = min(LLM_PER_RUN, per_day - await _llm_used_today(session, user.id, now))
         candidates = sorted(
             (pair for pair in to_assess if pair[0].keyword_score >= LLM_MIN_KEYWORD_SCORE),
             key=lambda pair: pair[0].keyword_score,

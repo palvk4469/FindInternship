@@ -14,6 +14,7 @@ import {
   Send,
 } from "lucide-react";
 
+import { ExtensionTip } from "@/components/features/extension-tip";
 import { FormKit } from "@/components/features/form-kit";
 import { Alert, Badge, Button, Input, Toggle, cx, useAction } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -219,6 +220,7 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
       ) : app.channel === "form" ? (
         <div className="flex flex-col gap-3">
           <FormKit app={app} onChange={update} />
+          {["ready", "needs_action"].includes(app.status) && <ExtensionTip />}
           {app.status === "ready" && !app.student_submits && (
             <div className="flex flex-wrap items-center gap-3">
               <Button

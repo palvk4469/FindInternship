@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ExternalLink, Key, Mail } from "lucide-react";
+import { ExternalLink, Key, Mail, Puzzle } from "lucide-react";
 
 import { Modal } from "@/components/ui";
 import { claimPopup, recallJSON, rememberJSON } from "@/lib/popups";
@@ -74,22 +74,35 @@ function Out({ href, children }: { href: string; children: React.ReactNode }) {
   );
 }
 
+const COUNT = ["", "One free thing", "Two free things", "Three free things"];
+
 /**
- * Every few days, for students still on the shared AI key or the server's mailbox: how to add
- * their own (both free), and why it gives better results. Gone once both are set up.
+ * Every few days, for students still on the shared AI key, the server's mailbox or without the
+ * browser extension: how to set each up (all free), and why it helps. Gone once all are done.
  */
-export function SetupNudge({ enabled, needsAI, needsEmail }: { enabled: boolean; needsAI: boolean; needsEmail: boolean }) {
+export function SetupNudge({
+  enabled,
+  needsAI,
+  needsEmail,
+  needsExtension,
+}: {
+  enabled: boolean;
+  needsAI: boolean;
+  needsEmail: boolean;
+  needsExtension: boolean;
+}) {
   const [open, setOpen] = useState(false);
+  const count = [needsAI, needsEmail, needsExtension].filter(Boolean).length;
 
   useEffect(() => {
-    if (!enabled || !(needsAI || needsEmail)) return;
+    if (!enabled || count === 0) return;
     const memory = recallJSON<{ snoozedUntil?: number }>(STORAGE_KEY);
     if ((memory.snoozedUntil ?? 0) > Date.now()) return;
     const timer = window.setTimeout(() => {
       if (claimPopup()) setOpen(true);
     }, DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [enabled, needsAI, needsEmail]);
+  }, [enabled, count]);
 
   function later() {
     rememberJSON(STORAGE_KEY, { snoozedUntil: Date.now() + SNOOZE_DAYS * DAY });
@@ -100,7 +113,7 @@ export function SetupNudge({ enabled, needsAI, needsEmail }: { enabled: boolean;
     <Modal isOpen={open} onClose={later} title="Get better results">
       <div className="mx-auto flex max-w-lg flex-col gap-4 pb-1">
         <p className="text-center text-[14px] text-label-2">
-          Two free things, a couple of minutes each, that make FindIntern work much better for you.
+          {COUNT[count]}, a couple of minutes each, that make{count === 1 ? "s" : ""} FindIntern work much better for you.
         </p>
         {needsAI && (
           <Section
@@ -131,6 +144,22 @@ export function SetupNudge({ enabled, needsAI, needsEmail }: { enabled: boolean;
             ]}
             action="Connect my email"
             href="/settings#email"
+            onGo={later}
+          />
+        )}
+        {needsExtension && (
+          <Section
+            icon={Puzzle}
+            tile="bg-emerald-500/15 text-emerald-600"
+            title="Add the browser extension"
+            why="On company application forms it types your prepared answers and attaches your tailored resume in one click. It also saves your LeetCode stats."
+            steps={[
+              { text: <>In <strong>Settings → Extension</strong>, press <strong>Download the extension</strong> and unzip it.</> },
+              { text: <>Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, click <strong>Load unpacked</strong> and pick the folder.</> },
+              { text: <>Generate a token on the same page and paste it into the FindIntern icon in your toolbar.</> },
+            ]}
+            action="Get the extension"
+            href="/settings#extension"
             onGo={later}
           />
         )}

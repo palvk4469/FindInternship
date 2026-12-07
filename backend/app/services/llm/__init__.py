@@ -173,6 +173,11 @@ def _shared_fallbacks(primary: str) -> list[LLMProvider]:
     return out
 
 
+def is_shared(llm: LLMProvider | None) -> bool:
+    """Whether this provider runs on the server's shared key."""
+    return isinstance(llm, _SharedKey)
+
+
 def get_matching_llm(
     user_settings: UserSettings | None = None, *, user_id: uuid.UUID | None = None
 ) -> LLMProvider | None:
