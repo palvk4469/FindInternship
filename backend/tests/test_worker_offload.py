@@ -115,3 +115,32 @@ async def test_cleanup_interrupted_harvests_marks_only_stale_running() -> None:
         assert fresh_after is not None and fresh_after.status == "running"
         state = await s.get(SourceState, "greenhouse")
         assert state is not None and state.last_run_at == state.last_success_at  # due again
+
+
+async def test_sweep_clears_a_run_its_worker_left_behind() -> None:
+    """A worker stopped right after a harvest began: no restart is needed to free the source."""
+    from datetime import UTC, datetime, timedelta
+
+    from app.db import SessionLocal
+    from app.models import HarvestRun, SourceState
+
+    now = datetime.now(UTC)
+    async with SessionLocal() as s:
+        s.add(SourceState(name="lever", last_run_at=now - timedelta(minutes=40),
+                          last_success_at=now - timedelta(hours=7)))  # fmt: skip
+        orphan = HarvestRun(
+            source="lever", status="running", started_at=now - timedelta(minutes=40)
+        )
+        live = HarvestRun(source="ashby", status="running", started_at=now - timedelta(minutes=20))
+        s.add_all([orphan, live])
+        await s.commit()
+        orphan_id, live_id = orphan.id, live.id
+
+    result = await worker.sweep_jobs({})
+    assert result["interrupted"] == 1
+
+    async with SessionLocal() as s:
+        assert (await s.get(HarvestRun, orphan_id)).status == "failed"  # type: ignore[union-attr]
+        assert (await s.get(HarvestRun, live_id)).status == "running"  # type: ignore[union-attr]
+        state = await s.get(SourceState, "lever")
+        assert state is not None and state.last_run_at == state.last_success_at  # due again

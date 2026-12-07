@@ -19,6 +19,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The unused support backend (`/api/support`, the `support_actions` table and the `SUPPORT_*` payment-link settings). The support page has listed only free ways to help since #61. A migration drops the table, which held no rows.
 
 ### Fixed
+- A harvest interrupted soon after it began (for example by a deploy) no longer stays "running" until the next worker restart, which kept its source from running again. The 15-minute sweep now clears any run older than the job timeout.
 - Requests no longer keep a database connection while they wait on an AI provider or the mail server. The API has six connections on a small server, so a handful of students tailoring resumes (or signing up) at once used to stall every other page until they finished.
 - Linking duplicate listings loads candidates in batches instead of one query per listing. On the offload worker, about 120 ms from the database, a big board harvest spent minutes on these queries.
 - Locations with a missing part no longer show a gap ("Bursa, , Türkiye" now reads "Bursa, Türkiye").
