@@ -13,7 +13,7 @@ export default function InternshipsPage() {
   return (
     <div className="flex flex-1 flex-col bg-fill">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-12">
         <p className="mb-2 text-[15px] font-semibold text-tint">
           Live directory
         </p>

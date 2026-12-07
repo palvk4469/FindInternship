@@ -2,21 +2,23 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, BellRing, ExternalLink, Search } from "lucide-react";
+import { BellRing, Search } from "lucide-react";
 
-import { EffortBadge } from "@/components/features/effort-badge";
-import { SignalChip } from "@/components/features/signal-chip";
-import { Alert, Badge, Button, EmptyState, Select, Skeleton, Toggle } from "@/components/ui";
-import { api, errorMessage } from "@/lib/api";
 import {
-  FLAG_LABELS,
-  JOB_SORT_OPTIONS,
-  POSTED_WITHIN_OPTIONS,
-  SOURCE_NAMES,
-  formatPay,
-  safeHref,
-  timeAgo,
-} from "@/lib/format";
+  JobCard,
+  JobGrid,
+  JobGridSkeleton,
+  LayoutToggle,
+  POSTED_PILLS,
+  Pager,
+  Segmented,
+  ToolbarSelect,
+  ToolbarToggle,
+  useLayout,
+} from "@/components/features/job-list";
+import { Alert, Button, EmptyState } from "@/components/ui";
+import { api, errorMessage } from "@/lib/api";
+import { JOB_SORT_OPTIONS } from "@/lib/format";
 import type { Job } from "@/lib/types";
 
 type Page = { items: Job[]; total: number; page: number; page_size: number };
@@ -60,9 +62,12 @@ export function PublicJobs() {
   const [data, setData] = useState<Page | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [layout, setLayout] = useLayout("findintern:internships-layout");
 
   const load = useCallback(async () => {
     setError(null);
+    setLoading(true);
     try {
       const params: Record<string, string> = { page: String(page) };
       for (const [k, v] of Object.entries(filters)) {
@@ -75,6 +80,8 @@ export function PublicJobs() {
       setData(await api<Page>("/public/jobs", { query: params }));
     } catch (err) {
       setError(errorMessage(err));
+    } finally {
+      setLoading(false);
     }
   }, [filters, page]);
 
@@ -92,27 +99,44 @@ export function PublicJobs() {
   };
   const pages = data ? Math.min(MAX_PAGE, Math.max(1, Math.ceil(data.total / data.page_size))) : 1;
 
+  const goTo = (p: number) => {
+    setPage(p);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const posted = POSTED_PILLS.some((o) => o.value === filters.max_age_days) ? filters.max_age_days : "";
+
   return (
     <div className="flex flex-col gap-5">
       {stats && (
-        <p className="tabular-nums text-xs text-zinc-500 dark:text-zinc-400">
-          {stats.internships.toLocaleString("en-IN")} open internships · {stats.companies.toLocaleString("en-IN")} companies ·{" "}
-          {stats.new_today.toLocaleString("en-IN")} new in the last day · {stats.sources} sources
-        </p>
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {(
+            [
+              ["Open internships", stats.internships],
+              ["Companies", stats.companies],
+              ["New today", stats.new_today],
+              ["Sources", stats.sources],
+            ] as const
+          ).map(([label, n]) => (
+            <div key={label} className="glass rounded-2xl border px-4 py-3">
+              <dt className="text-[12px] font-medium text-label-3">{label}</dt>
+              <dd className="mt-0.5 text-xl font-semibold tracking-tight text-label tabular-nums">{n.toLocaleString("en-IN")}</dd>
+            </div>
+          ))}
+        </dl>
       )}
 
       <form
-        className="flex flex-col gap-3 rounded-2xl border border-separator p-4"
+        className="glass flex flex-col gap-3 rounded-2xl border p-3 sm:p-4"
         onSubmit={(e) => {
           e.preventDefault();
           set({ q: query.trim() });
         }}
       >
         <div className="relative flex items-center">
-          <Search className="absolute left-3.5 size-4 text-zinc-500" />
+          <Search className="absolute left-3.5 size-4 text-label-3" />
           <input
             aria-label="Search internships"
-            className="w-full rounded-xl border field py-2.5 pl-10 pr-24 text-sm outline-none"
+            className="field h-11 w-full rounded-full border pr-24 pl-10 text-sm outline-none"
             placeholder="Role, company or skill (e.g. react, data, Bengaluru)…"
             maxLength={100}
             value={query}
@@ -120,56 +144,46 @@ export function PublicJobs() {
           />
           <div className="absolute right-1.5"><Button type="submit" size="sm">Search</Button></div>
         </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="w-40">
-            <Select label="Type" value={filters.job_type} onChange={(e) => set({ job_type: e.target.value })}>
-              <option value="internship">Internships</option>
-              <option value="">Any type</option>
-              <option value="full_time">Full-time</option>
-            </Select>
-          </div>
-          <div className="w-36">
-            <Select label="Where" value={filters.workplace} onChange={(e) => set({ workplace: e.target.value })}>
-              <option value="">Anywhere</option>
-              <option value="remote">Remote</option>
-              <option value="hybrid">Hybrid</option>
-              <option value="onsite">On-site</option>
-            </Select>
-          </div>
-          <div className="w-40">
-            <Select
-              label="Posted within"
-              value={filters.max_age_days}
-              onChange={(e) => set({ max_age_days: e.target.value })}
-            >
-              {POSTED_WITHIN_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </Select>
-          </div>
-          <div className="w-40">
-            <Select
-              label="Sort by"
-              value={filters.sort}
-              onChange={(e) => set({ sort: e.target.value as Filters["sort"] })}
-            >
-              {JOB_SORT_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </Select>
-          </div>
-          <Toggle label="Hide unpaid" checked={filters.paid_only} onChange={(paid_only) => set({ paid_only })} />
+        <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+          <ToolbarSelect label="Type" value={filters.job_type} onChange={(e) => set({ job_type: e.target.value })}>
+            <option value="internship">Internships</option>
+            <option value="">Any type</option>
+            <option value="full_time">Full-time</option>
+          </ToolbarSelect>
+          <ToolbarSelect label="Where" value={filters.workplace} onChange={(e) => set({ workplace: e.target.value })}>
+            <option value="">Anywhere</option>
+            <option value="remote">Remote</option>
+            <option value="hybrid">Hybrid</option>
+            <option value="onsite">On-site</option>
+          </ToolbarSelect>
+          <ToolbarToggle label="Paid only" checked={filters.paid_only} onChange={(paid_only) => set({ paid_only })} />
         </div>
       </form>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Segmented label="Posted within" options={POSTED_PILLS} value={posted} onChange={(max_age_days) => set({ max_age_days })} />
+        <div className="flex items-center gap-2">
+          <span className="mr-auto text-[13px] text-label-2 tabular-nums sm:mr-1" aria-live="polite">
+            {data && (
+              <>
+                <span className="font-semibold text-label">{data.total.toLocaleString("en-IN")}</span>{" "}
+                {data.total === 1 ? "listing" : "listings"}
+              </>
+            )}
+          </span>
+          <ToolbarSelect label="Sort by" value={filters.sort} onChange={(e) => set({ sort: e.target.value as Filters["sort"] })}>
+            {JOB_SORT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </ToolbarSelect>
+          <LayoutToggle layout={layout} onChange={setLayout} />
+        </div>
+      </div>
 
       {error && <Alert tone="error">{error}</Alert>}
 
       {!data && !error ? (
-        <div className="flex flex-col gap-3">
-          {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-28 rounded-2xl" />
-          ))}
-        </div>
+        <JobGridSkeleton layout={layout} />
       ) : data && data.total === 0 ? (
         <EmptyState
           icon={<Search className="size-5" />}
@@ -187,14 +201,7 @@ export function PublicJobs() {
                 variant="secondary"
                 onClick={() => {
                   setQuery("");
-                  setFilters({
-                    q: "",
-                    job_type: "internship",
-                    workplace: "",
-                    max_age_days: "",
-                    sort: "newest",
-                    paid_only: false,
-                  });
+                  setFilters({ q: "", job_type: "internship", workplace: "", max_age_days: "", sort: "newest", paid_only: false });
                   setPage(1);
                 }}
               >
@@ -203,59 +210,18 @@ export function PublicJobs() {
             </div>
           }
         />
-      ) : null}
-      <ul className="flex flex-col gap-3">
-        {data?.items.map((job, i) => {
-          const pay = formatPay(job);
-          return (
-            <li key={job.id} className="flex flex-col gap-3">
-              {i === 5 && page === 1 && <SignUpNudge />}
-              <div className="rounded-2xl border border-separator p-4">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h2 className="font-semibold text-zinc-900 dark:text-white">{job.role}</h2>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {[job.company, job.workplace === "remote" ? "Remote" : job.location].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
-                  <span className="tabular-nums text-xs text-zinc-500">{timeAgo(job.posted_at ?? job.first_seen)}</span>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-                  <EffortBadge effort={job.effort} />
-                  {pay && <Badge tone={job.stipend_min === 0 ? "warning" : "success"}>{pay}</Badge>}
-                  {job.duration_months && <Badge tone="neutral">{job.duration_months} mo</Badge>}
-                  {job.signal && <SignalChip signal={job.signal} />}
-                  {job.flags
-                    .filter((f) => f !== "unpaid")
-                    .map((f) => (
-                      <Badge key={f} tone="error">
-                        <AlertTriangle className="mr-1 inline size-3" /> {FLAG_LABELS[f] ?? f}
-                      </Badge>
-                    ))}
-                </div>
-                <div className="mt-3 flex flex-wrap gap-3 text-xs">
-                  <a href={safeHref(job.url)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-zinc-700 hover:text-zinc-900 dark:text-zinc-300">
-                    View on {SOURCE_NAMES[job.source] ?? job.source} <ExternalLink className="size-3" />
-                  </a>
-                  {job.also_on.map((a) => (
-                    <a key={a.url} href={safeHref(a.url)} target="_blank" rel="noreferrer" className="text-zinc-400 hover:underline">
-                      also on {SOURCE_NAMES[a.source] ?? a.source}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-
-      {data && pages > 1 && (
-        <div className="flex items-center justify-center gap-3">
-          <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-          <span className="tabular-nums text-xs text-zinc-500">Page {page} of {pages}</span>
-          <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</Button>
+      ) : (
+        <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
+          <JobGrid layout={layout}>
+            {data?.items.flatMap((job, i) => {
+              const card = <JobCard key={job.id} job={job} layout={layout} />;
+              return i === 6 && page === 1 ? [<li key="nudge" className="col-span-full list-none"><SignUpNudge /></li>, card] : [card];
+            })}
+          </JobGrid>
         </div>
       )}
+
+      {data && <Pager page={page} pages={pages} onPage={goTo} />}
       {data && page >= MAX_PAGE && <p className="text-center text-xs text-zinc-500">Search to see older listings.</p>}
       <SignUpNudge />
     </div>
