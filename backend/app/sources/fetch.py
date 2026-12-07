@@ -53,6 +53,10 @@ class HttpFetcher:
     ) -> None:
         self.min_interval = min_interval
         self.max_retries = max_retries
+        # httpx's timeout applies to each connect or read, so a server that stalls in between
+        # can hold a request open for good (one held a whole harvest for 30 minutes). This caps
+        # the whole request.
+        self.deadline = timeout * 2
         self._client = httpx.AsyncClient(
             headers={"User-Agent": USER_AGENT, "Accept-Language": "en-IN,en;q=0.9"},
             timeout=timeout,
@@ -103,10 +107,12 @@ class HttpFetcher:
         for attempt in range(self.max_retries + 1):
             await self._wait_turn(host)
             try:
-                resp = await self._client.request(method, url, json=json)
-            except httpx.TransportError as exc:
+                async with asyncio.timeout(self.deadline):
+                    resp = await self._client.request(method, url, json=json)
+            except (httpx.TransportError, TimeoutError) as exc:
                 if attempt == self.max_retries:
-                    raise SourceError(f"Network error for {host}: {exc}") from exc
+                    reason = str(exc) or f"no answer in {self.deadline:g}s"
+                    raise SourceError(f"Network error for {host}: {reason}") from exc
                 await asyncio.sleep(2**attempt)
                 continue
             if resp.status_code in (429, 500, 502, 503, 504) and attempt < self.max_retries:

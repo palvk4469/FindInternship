@@ -19,6 +19,9 @@ All notable changes to this project are documented here. The format follows [Kee
   - The matches page leads with the matches.
 - The favicon uses the same blue mark as the site header.
 
+### Fixed
+- A job site that stopped answering mid-request could hold the hourly harvest until the worker's 30-minute limit, so every source after it was skipped. Each request now has a hard deadline (twice the timeout) and is retried like any other network error.
+
 ## [0.1.0] - 2026-12-07
 
 The first public release: everything below is what FindIntern does today, hosted at findintern.tech and ready to self-host.
