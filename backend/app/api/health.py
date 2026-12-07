@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 from sqlalchemy import text
@@ -44,6 +44,7 @@ async def ready() -> JSONResponse:
 
 
 @router.get("/meta")
-async def meta() -> dict[str, str]:
+async def meta(response: Response) -> dict[str, str]:
     """Public facts about this copy, so one web build serves self-hosted and hosted alike."""
+    response.headers["Cache-Control"] = "public, max-age=60"
     return {"operator_contact": get_settings().operator_contact}
