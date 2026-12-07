@@ -225,6 +225,7 @@ async def login(body: Credentials, session: SessionDep, response: Response) -> U
         await issue_otp(session, user, "verify")
         await session.commit()
         raise HTTPException(403, "email_not_verified")
+    await _maybe_make_admin(session, user)
     await session.commit()
     set_session_cookie(response, user)
     return await user_out(session, user)
@@ -455,7 +456,7 @@ async def google_callback(
             user.password_hash = OAUTH_PASSWORD_SENTINEL
             user.token_version += 1
             user.verified_at = now()
-            await _maybe_make_admin(session, user)
+        await _maybe_make_admin(session, user)
         profile = await session.get(Profile, user.id)
         if profile is None:
             session.add(Profile(user_id=user.id, full_name=full_name))

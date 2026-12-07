@@ -1,5 +1,6 @@
 """Pick an LLM provider for a user: their own settings first, then the server defaults."""
 
+import contextlib
 import logging
 import time
 import uuid
@@ -10,7 +11,7 @@ from app.config import get_settings, llm_fallbacks
 from app.models import UserSettings
 from app.security import decrypt_secret
 from app.services.llm.base import LLMError, LLMProvider, LLMQuotaError, strict_json_schema
-from app.services.llm.quota import consume_shared_quota, used_today
+from app.services.llm.quota import consume_shared_quota, ensure_shared_quota, used_today
 
 log = logging.getLogger(__name__)
 
@@ -70,14 +71,14 @@ class _SharedKey:
 
     async def generate_json[T: BaseModel](self, *, system: str, prompt: str, schema: type[T]) -> T:
         if self.metered and self._user_id is not None:
-            await consume_shared_quota(self._user_id)
+            await ensure_shared_quota(self._user_id)
         chain = [self._inner, *self._fallbacks]
         # Skip providers that just ran out of quota, unless every one of them did.
         ready = [p for p in chain if not _is_cooling(p.name)] or chain
         last: LLMError | None = None
         for i, provider in enumerate(ready):
             try:
-                return await provider.generate_json(system=system, prompt=prompt, schema=schema)
+                result = await provider.generate_json(system=system, prompt=prompt, schema=schema)
             except LLMError as exc:
                 last = exc
                 if isinstance(exc, LLMQuotaError):
@@ -85,6 +86,13 @@ class _SharedKey:
                 if i + 1 < len(ready):
                     log.warning("shared %s failed (%s), trying %s",
                                 provider.name, exc, ready[i + 1].name)  # fmt: skip
+            else:
+                if self.metered and self._user_id is not None:
+                    # Count only answers. A request that raced past the limit still keeps its
+                    # answer: the check before the call is what stops the next one.
+                    with contextlib.suppress(LLMQuotaError):
+                        await consume_shared_quota(self._user_id)
+                return result
         assert last is not None
         if isinstance(last, LLMQuotaError):
             raise LLMQuotaError(SHARED_QUOTA_MESSAGE) from last

@@ -1,5 +1,6 @@
 """Admin-only system overview: is everything running, and what's failing?"""
 
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -93,8 +94,22 @@ async def usage_metrics(session: SessionDep) -> dict[str, Any]:
     }
 
 
+_SYSTEM_CACHE_TTL = 10.0
+_system_cache: tuple[float, dict[str, Any]] | None = None
+
+
 @router.get("/system")
 async def system(user: AdminUser, session: SessionDep) -> dict[str, Any]:
+    global _system_cache
+    now_mono = time.monotonic()
+    if (
+        get_settings().env != "test"
+        and _system_cache is not None
+        and now_mono - _system_cache[0] < _SYSTEM_CACHE_TTL
+    ):
+        cached = dict(_system_cache[1])
+        cached["http"] = metrics.snapshot()
+        return cached
     day_ago = datetime.now(UTC) - timedelta(days=1)
     by_status = dict(
         (await session.execute(
@@ -107,7 +122,7 @@ async def system(user: AdminUser, session: SessionDep) -> dict[str, Any]:
     runs = await session.scalars(
         select(HarvestRun).order_by(HarvestRun.started_at.desc()).limit(10)
     )
-    return {
+    payload = {
         "metrics": await usage_metrics(session),
         "http": metrics.snapshot(),
         "services": await dependency_status(),
@@ -128,6 +143,9 @@ async def system(user: AdminUser, session: SessionDep) -> dict[str, Any]:
             for r in runs
         ],  # fmt: skip
     }
+    if get_settings().env != "test":
+        _system_cache = (now_mono, payload)
+    return payload
 
 
 @router.get("/insights")

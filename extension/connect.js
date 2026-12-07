@@ -15,13 +15,15 @@ window.addEventListener("message", async (event) => {
     answer({ type: "connect-failed", error: "That isn't an extension token." });
     return;
   }
+  const prev = await chrome.storage.local.get(["baseUrl", "token"]);
   await chrome.storage.local.set({ baseUrl: location.origin, token: msg.token });
   try {
     const me = await chrome.runtime.sendMessage({ type: "ping" });
     if (!me || !me.ok) throw new Error((me && me.error) || "FindIntern didn't answer.");
     answer({ type: "connected", email: me.data.email });
   } catch (err) {
-    await chrome.storage.local.remove(["token"]);
+    if (prev.token) await chrome.storage.local.set(prev);
+    else await chrome.storage.local.remove(["baseUrl", "token"]);
     answer({ type: "connect-failed", error: String(err.message || err) });
   }
 });

@@ -362,3 +362,24 @@ async def test_shared_key_scores_only_a_few_best_matches_a_day(
     own = FakeLLM()
     await match(user, own)
     assert own.calls == 0  # nothing changed since, so nothing is scored again
+
+
+async def test_rerun_skips_unchanged_jobs_but_drops_ones_flagged_risky(
+    user_client: AsyncClient,
+) -> None:
+    user = await setup_student(user_client)
+    await seed(*jobs())
+    await match(user)
+    async with SessionLocal() as s:
+        matched = list(await s.scalars(select(Match).where(Match.user_id == user.id)))
+        assert len(matched) == 3
+        job = await s.get(Job, matched[0].job_id)
+        assert job is not None
+        job.flags = [*job.flags, "fee_required"]  # a later harvest found it asks for a fee
+        await s.commit()
+    await match(user)
+    async with SessionLocal() as s:
+        left = {m.job_id for m in await s.scalars(select(Match).where(Match.user_id == user.id))}
+    assert matched[0].job_id not in left and len(left) == 2
+    status = (await user_client.get("/api/matches/status")).json()
+    assert status["last_run"]["passed"] == 2 and status["last_run"]["filtered"]["risky"] == 1
