@@ -72,6 +72,8 @@ class Source(ABC):
     run_every: ClassVar[timedelta] = timedelta(hours=6)
     min_interval: ClassVar[float] = 1.0  # seconds between requests to one host
     terms_note: ClassVar[str] = ""
+    # False for a source that stays off until an admin turns it on (e.g. paused over its terms).
+    enabled_by_default: ClassVar[bool] = True
 
     @abstractmethod
     def discover(self, ctx: HarvestContext) -> AsyncIterator[RawJob]: ...

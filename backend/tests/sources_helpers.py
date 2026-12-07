@@ -60,6 +60,12 @@ def default_routes(overrides: dict[str, Any] | None = None) -> Route:
             return httpx.Response(404, text="")
         if ".recruitee.com/api/offers" in url:
             return httpx.Response(200, json=json.loads(fixture("recruitee/offers.json")))
+        if "apply.workable.com/api/v1/widget/accounts/examplelabs" in url:
+            return httpx.Response(200, json=json.loads(fixture("workable/board.json")))
+        if url.startswith("https://examplebreezy.breezy.hr/json"):
+            return httpx.Response(200, json=json.loads(fixture("breezy/jobs.json")))
+        if url.startswith("https://examplebreezy.breezy.hr/p/a1b2c3d4e5f6"):
+            return httpx.Response(200, text=fixture("breezy/page.html"))
         if url.rstrip("/").endswith("carrerlift.in/jobs"):
             return httpx.Response(200, text=fixture("careerlift/jobs.html"))
         if "carrerlift.in/jobs/acadza-ai-intern-remote-ad7306a3" in url:

@@ -9,6 +9,8 @@ export const SOURCE_NAMES: Record<string, string> = {
   ashby: "Ashby",
   smartrecruiters: "SmartRecruiters",
   recruitee: "Recruitee",
+  workable: "Workable",
+  breezy: "Breezy HR",
   careerlift: "Careerlift",
   internshala: "Internshala",
 };

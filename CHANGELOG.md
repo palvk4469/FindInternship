@@ -5,9 +5,13 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Changed
+- Careerlift is paused: its terms of use don't allow reusing its listings. The source is now off by default, its open listings are closed (an identical listing from another site takes over when there is one), and an admin can turn it back on only with Careerlift's permission.
+- Tailored resumes are built to get through applicant tracking systems: skills from the student's own profile that the job asks for are added to the resume if the AI left them out (nothing the student doesn't have), the summary names the kind of work and the listed tools the student really has, the name sits on its own line for parsers, and the PDF carries the author and skills as metadata.
 - Tailored resumes have a new look: the LaTeX typeface (CMU Serif, bundled), a centered name over a contact line with the student's email and tidy clickable links, ruled section headings, company and location over title and dates, an italic tech line under each project, justified bullets with figures in bold, and Education before Experience. Long resumes are tightened to fit one page. The text layer stays clean for applicant tracking systems.
 
 ### Added
+- An ATS check on every tailored resume, read from the PDF's own text: a score from keyword match with the listing, the job title's words and five format checks, which keywords it shows, which skills were added from the profile, and which ones the listing asks for that the student doesn't have (to learn, not to add).
+- Two more kinds of company boards: Workable (public jobs widget API) and Breezy HR (public careers feed). Both can be added on Sources and are found by board discovery.
 - A second SMTP account for system mail (`SMTP_FALLBACK_*`, for example Resend or Zoho). It sends when the first account fails, and goes first once the first one's daily allowance is used up. Routine mail pauses only when both allowances are nearly used.
 - A "Get better results" pop-up, every few days, for students still on the shared AI key or the server's mailbox, with the steps to add their own free Gemini key and to send from their own Gmail. It goes away once both are set up. Only one pop-up (this or the feedback question) shows per visit.
 - Link previews and search: a share image for X, Reddit and others, page titles and descriptions for social cards, a sitemap, and robots.txt that lists it and lets crawlers fetch the share image and page assets. Public pages (internships, try it, reviews, support) can be indexed.

@@ -184,6 +184,10 @@ async def test_basic_tailoring_and_pdf(user_client: AsyncClient) -> None:
     assert out["content"]["skills"][0] in ("Python", "FastAPI")  # job-relevant skills first
     assert out["cover_letter"].startswith("Dear Acme Labs hiring team")
     assert "Asha Verma" in out["cover_letter"]
+    ats = out["ats"]  # read from the PDF itself
+    assert "Python" in ats["matched"] and "FastAPI" in ats["matched"]
+    assert "SQL" in ats["missing"] and 0 < ats["score"] <= 100
+    assert {c["label"]: c["ok"] for c in ats["checks"]}["Fits on one page"] is True
 
     pdf = await user_client.get(f"/api/matches/{m['id']}/tailored/pdf")
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")

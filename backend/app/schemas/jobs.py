@@ -106,7 +106,9 @@ class BoardOut(BaseModel):
 class BoardIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    provider: Literal["greenhouse", "lever", "ashby", "smartrecruiters", "recruitee"]
+    provider: Literal[
+        "greenhouse", "lever", "ashby", "smartrecruiters", "recruitee", "workable", "breezy"
+    ]
     token: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_.-]+$")
     company: str = Field(default="", max_length=200)
 

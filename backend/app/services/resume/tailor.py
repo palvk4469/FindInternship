@@ -15,6 +15,7 @@ from app.schemas.tailoring import (
     TailorOutput,
 )
 from app.services.llm import LLMError, LLMProvider
+from app.services.resume.ats import add_matching_skills
 from app.services.resume.guard import guard_content, guard_cover_letter
 
 MAX_PROJECTS = 4
@@ -34,7 +35,11 @@ Resume:
   the same meaning, technologies and numbers. Start bullets with a strong verb. Keep bullets
   under 30 words.
 - `summary`: 2 sentences in first person without "I" (e.g. "Final-year CS student who ..."),
-  using only the facts.
+  using only the facts. Applicant tracking systems search for the job's field and tools, so
+  name the kind of work this job is (e.g. "backend development", "data analysis") when the facts
+  show it, and mention the listed technologies the student really has.
+- Where the student's facts and the listing mean the same thing, use the listing's words
+  (e.g. "REST APIs", "machine learning"), as long as the meaning doesn't change.
 - `education_ids`, `achievement_ids`, `certification_ids`: the ids to include, most relevant
   first.
 
@@ -154,6 +159,7 @@ class TailorResult:
     cover_letter: str
     issues: list[GuardIssue]
     method: str
+    added_skills: list[str]
 
 
 def _facts_for_prompt(facts: ProfileFacts) -> dict[str, object]:
@@ -193,6 +199,7 @@ async def tailor(
 
     content, content_issues = guard_content(content, facts, job.skills)
     issues += content_issues
+    added = add_matching_skills(content, facts, job)
     if paragraphs:
         paragraphs, letter_issues, removed = guard_cover_letter(
             paragraphs, facts, _job_text(job), job.skills
@@ -209,4 +216,5 @@ async def tailor(
             paragraphs = []
     if not paragraphs:
         paragraphs = template_cover_letter(facts, job)
-    return TailorResult(content, format_cover_letter(paragraphs, profile, job), issues, method)
+    letter = format_cover_letter(paragraphs, profile, job)
+    return TailorResult(content, letter, issues, method, added)

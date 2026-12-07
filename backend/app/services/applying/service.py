@@ -27,6 +27,7 @@ from app.schemas.profile import ProfileFacts
 from app.services.applying.state import transition
 from app.services.llm import for_user, get_llm
 from app.services.mail.sender import personal_smtp
+from app.services.resume.ats import check_pdf
 from app.services.resume.render import render_pdf
 from app.services.resume.tailor import facts_hash, tailor
 from app.sources import SOURCES
@@ -85,13 +86,14 @@ async def ensure_tailored(session: AsyncSession, user: User, job: Job) -> Tailor
     llm = for_user(get_llm(await session.get(UserSettings, user.id)), user.id)
     result = await tailor(facts, profile, job, llm)
     pdf = await render_pdf(profile, facts, result.content, user.email)
+    ats = await check_pdf(pdf, job, facts, result.added_skills)
     path = save_bytes(user.id, "tailored", f"{job.id}.pdf", pdf)
     if row is None:
         row = TailoredResume(user_id=user.id, job_id=job.id)
         session.add(row)
     row.method, row.content = result.method, result.content.model_dump()
     row.cover_letter = result.cover_letter
-    row.guard_report = {"issues": [i.model_dump() for i in result.issues]}
+    row.guard_report = {"issues": [i.model_dump() for i in result.issues], "ats": ats.as_dict()}
     row.pdf_path, row.facts_hash = path, facts_hash(facts)
     await session.flush()
     return row
