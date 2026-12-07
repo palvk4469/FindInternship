@@ -1,12 +1,13 @@
 import uuid
 from collections.abc import AsyncIterator
+from contextvars import ContextVar
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, MetaData, Uuid, func
+from sqlalchemy import JSON, DateTime, MetaData, Uuid, event, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, SessionTransaction, mapped_column
 from sqlalchemy.pool import NullPool
 
 from app.config import get_settings
@@ -55,6 +56,36 @@ engine = (
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 
+# The current request's session, so a slow wait inside the request can hand its connection back.
+_request_session: ContextVar[AsyncSession | None] = ContextVar("request_session", default=None)
+
+
+@event.listens_for(Session, "after_flush")
+def _mark_written(session: Session, _flush_context: object) -> None:
+    session.info["wrote"] = True
+
+
+@event.listens_for(Session, "after_transaction_end")
+def _clear_written(session: Session, transaction: SessionTransaction) -> None:
+    if transaction.parent is None:
+        session.info.pop("wrote", None)
+
+
+async def release_idle_connection() -> None:
+    """Return the request's database connection to the pool before a slow wait, such as an AI call
+    (up to a minute), if the request has only read so far. Otherwise a few students tailoring at
+    once would hold every connection and stall everyone else's pages. Loaded objects stay usable
+    (`expire_on_commit=False`); the next query opens a new transaction. A request that has written
+    keeps its transaction, so nothing half-done is ever committed."""
+    session = _request_session.get()
+    if session is None or not session.in_transaction():
+        return
+    if session.new or session.dirty or session.deleted or session.info.get("wrote"):
+        return
+    await session.commit()
+
+
 async def get_session() -> AsyncIterator[AsyncSession]:
     async with SessionLocal() as session:
+        _request_session.set(session)
         yield session

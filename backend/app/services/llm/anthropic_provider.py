@@ -1,6 +1,7 @@
 import anthropic
 from pydantic import BaseModel
 
+from app.db import release_idle_connection
 from app.services.llm.base import LLMError, LLMQuotaError, parse_json_output, strict_json_schema
 
 DEFAULT_MODEL = "claude-opus-5-5"
@@ -14,6 +15,7 @@ class AnthropicProvider:
         self._client = anthropic.AsyncAnthropic(api_key=api_key)
 
     async def generate_json[T: BaseModel](self, *, system: str, prompt: str, schema: type[T]) -> T:
+        await release_idle_connection()  # the call can take a minute
         try:
             response = await self._client.beta.messages.create(
                 model=self.model,

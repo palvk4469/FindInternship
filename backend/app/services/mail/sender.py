@@ -22,6 +22,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
+from app.db import release_idle_connection
 from app.models import EmailLog, UserSettings
 from app.security import decrypt_secret
 
@@ -248,6 +249,7 @@ async def send_email(
         user_id=user_id, kind=kind, to_address=email.to, subject=email.subject[:300], status="sent"
     )
     errors: list[str] = []
+    await release_idle_connection()  # sending can take seconds; don't hold a connection meanwhile
     for attempt in configs:
         msg = build_message(attempt, email)
         email.message_id = entry.message_id = str(msg["Message-ID"])
