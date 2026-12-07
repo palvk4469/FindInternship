@@ -28,6 +28,7 @@ import {
 
 import { cx } from "@/components/ui";
 import { api } from "@/lib/api";
+import { FeedbackPrompt } from "@/components/features/feedback-prompt";
 import { APPLICATIONS_CHANGED } from "@/lib/applications";
 import { useAuth } from "@/lib/auth";
 import { REPO_URL } from "@/lib/site";
@@ -282,6 +283,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div>{children}</div>
           </ViewTransition>
         </main>
+        <FeedbackPrompt enabled={!!user?.verified && !pathname.startsWith("/onboarding")} />
       </div>
 
       {/* Tab bar (phones): a floating capsule with a lens that slides to the selected tab. */}

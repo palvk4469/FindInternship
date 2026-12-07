@@ -4,6 +4,7 @@ from app.models.application import Application, ApplicationEvent, SavedAnswer
 from app.models.coding import CodingProfile, CodingSnapshot
 from app.models.contact import CompanyContact, ContactOptOut
 from app.models.email_log import EmailLog
+from app.models.feedback import Feedback
 from app.models.job import CompanyBoard, HarvestRun, Job, SourceState
 from app.models.match import Match, MatchRun, TailoredResume
 from app.models.outreach import Outreach
@@ -20,6 +21,7 @@ from app.models.watch import AlertLog, BoardSuggestion, CompanyOpening, ProgramR
 
 __all__ = [
     "AlertLog",
+    "Feedback",
     "Application",
     "ApplicationEvent",
     "BoardSuggestion",

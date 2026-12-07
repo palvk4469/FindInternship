@@ -520,3 +520,16 @@ export type SupportSummary = {
   my_kinds: SupportKind[];
   wall: SupportAction[];
 };
+
+export type FeedbackTopic =
+  | "too_few_jobs"
+  | "no_replies"
+  | "matches_off"
+  | "stale_listings"
+  | "slow_or_confusing"
+  | "something_else";
+
+export type FeedbackSummary = {
+  counts: Partial<Record<FeedbackTopic, number>>;
+  items: { id: string; topic: FeedbackTopic; note: string; page: string; email: string | null; created_at: string }[];
+};
