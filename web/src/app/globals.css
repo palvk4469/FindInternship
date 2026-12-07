@@ -123,6 +123,7 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", var(--font-inter), system-ui, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", var(--font-geist-mono), Menlo, monospace;
   --color-background: var(--background);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
   --color-tint: var(--tint);
   --color-tint-hover: var(--tint-hover);
@@ -137,6 +138,8 @@
 :root {
   color-scheme: light dark;
   --background: #f2f2f7;
+  /* Solid cards on the grouped background, as in iOS grouped lists. */
+  --surface: #fff;
   --foreground: #1d1d1f;
   --label: #1d1d1f;
   --label-2: rgb(60 60 67 / 0.72);
@@ -166,6 +169,7 @@
 
 :root.dark {
   --background: #000;
+  --surface: #1c1c1e;
   --foreground: #f5f5f7;
   --label: #f5f5f7;
   --label-2: rgb(235 235 245 / 0.66);

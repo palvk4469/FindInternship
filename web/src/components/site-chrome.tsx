@@ -19,12 +19,22 @@ const NAV_LINKS = [
   { href: "/reviews", label: "Reviews" },
 ];
 
+/** The FindIntern mark. The favicon, app icons and social image draw the same tile. */
+export function BrandMark({ className = "size-7 rounded-[8px] text-[11px]" }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={`flex shrink-0 items-center justify-center bg-gradient-to-b from-[#3d9bff] to-[#0062e6] font-bold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_2px_6px_rgb(0_98_230/0.3)] ${className}`}
+    >
+      FI
+    </span>
+  );
+}
+
 export function SiteLogo() {
   return (
     <Link href="/" className="pressable flex shrink-0 items-center gap-2.5 font-semibold text-label">
-      <span className="flex size-7 items-center justify-center rounded-[8px] bg-gradient-to-b from-[#3d9bff] to-[#0062e6] text-[11px] font-bold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_2px_6px_rgb(0_98_230/0.3)]">
-        FI
-      </span>
+      <BrandMark />
       <span className="text-[16px] whitespace-nowrap">FindIntern</span>
     </Link>
   );
