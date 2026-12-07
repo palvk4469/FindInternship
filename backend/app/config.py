@@ -94,6 +94,10 @@ class Settings(BaseSettings):
     # "offload" for a worker on a second machine that takes the heavy, file-free jobs
     # (harvests, board mining, hiring signals) off the main server while it is online.
     worker_role: Literal["main", "offload"] = "main"
+    # Database connections per process. Each one is a Postgres process of 10-25 MB, so a small
+    # server keeps these low (docker-compose.small.yml): async requests share a few connections.
+    db_pool_size: int = 5
+    db_max_overflow: int = 10
     allowed_email_domains: list[str] = Field(default_factory=list)  # e.g. ["nitap.ac.in"]
     # The account that becomes admin. Empty: the first account to verify its email.
     admin_email: str = ""
