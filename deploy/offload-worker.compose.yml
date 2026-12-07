@@ -10,6 +10,8 @@ services:
       ENV: prod
       WORKER_ROLE: offload
       WORKER_MAX_JOBS: "3"
+      DB_POOL_SIZE: "2" # its connections are Postgres processes on the main server
+      DB_MAX_OVERFLOW: "1"
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-findintern}:${POSTGRES_PASSWORD}@${MAIN_HOST:?set MAIN_HOST}:15432/${POSTGRES_DB:-findintern}
       REDIS_URL: redis://${MAIN_HOST:?set MAIN_HOST}:16379/0
     restart: unless-stopped

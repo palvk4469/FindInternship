@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from app.api.jobs import JobSort, filtered_jobs, job_order_by, job_outs
+from app.cache import TTLCache
 from app.config import get_settings
 from app.deps import SessionDep
 from app.ratelimit import limit
@@ -21,6 +22,15 @@ router = APIRouter(prefix="/public", tags=["public"])
 PAGE_SIZE = 20
 MAX_PAGE = 25  # the newest 500 jobs; search narrows the rest
 CACHE = "public, max-age=120"
+
+# Visitors mostly load the same few views (the default list, its first pages), so answers are kept
+# for 30 seconds: a burst of visitors costs the database one query, not hundreds.
+_pages: TTLCache["PublicJobPage"] = TTLCache(ttl=30)
+_stats: TTLCache["PublicStats"] = TTLCache(ttl=30)
+
+
+def _cached() -> bool:
+    return get_settings().env != "test"
 
 
 class PublicJobPage(BaseModel):
@@ -58,6 +68,10 @@ async def public_jobs(
     sort: JobSort = "newest",
     page: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 1,
 ) -> PublicJobPage:
+    response.headers["Cache-Control"] = CACHE
+    key = (q.strip().lower(), job_type, workplace, paid_only, max_age_days, sort, page)
+    if _cached() and (hit := _pages.get(key)) is not None:
+        return hit
     stmt = filtered_jobs(
         q,
         job_type=job_type,
@@ -72,8 +86,10 @@ async def public_jobs(
         )
     )
     items = await job_outs(session, rows)
-    response.headers["Cache-Control"] = CACHE
-    return PublicJobPage(items=items, total=total, page=page, page_size=PAGE_SIZE)
+    result = PublicJobPage(items=items, total=total, page=page, page_size=PAGE_SIZE)
+    if _cached():
+        _pages.set(key, result)
+    return result
 
 
 @router.get(
@@ -81,6 +97,9 @@ async def public_jobs(
     dependencies=[Depends(public_enabled), Depends(limit("public_stats", per_ip=(2000, 3600)))],
 )
 async def public_stats(response: Response, session: SessionDep) -> PublicStats:
+    response.headers["Cache-Control"] = CACHE
+    if _cached() and (hit := _stats.get("all")) is not None:
+        return hit
     open_roots = filtered_jobs().subquery()
     since = datetime.now(UTC) - timedelta(days=1)
     row = (
@@ -97,6 +116,8 @@ async def public_stats(response: Response, session: SessionDep) -> PublicStats:
             ).select_from(open_roots)
         )
     ).one()
-    response.headers["Cache-Control"] = CACHE
-    return PublicStats(open_jobs=row[0], internships=row[1], companies=row[2], new_today=row[3],
-                       sources=row[4])  # fmt: skip
+    stats = PublicStats(open_jobs=row[0], internships=row[1], companies=row[2], new_today=row[3],
+                        sources=row[4])  # fmt: skip
+    if _cached():
+        _stats.set("all", stats)
+    return stats

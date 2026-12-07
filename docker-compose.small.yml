@@ -4,12 +4,17 @@ services:
   api:
     environment:
       MALLOC_ARENA_MAX: "2" # fewer glibc arenas: much less memory for threaded Python
+      # Each database connection is a Postgres process of 10-25 MB: a few are enough for async.
+      DB_POOL_SIZE: "4"
+      DB_MAX_OVERFLOW: "2"
     deploy: { resources: { limits: { memory: 256m } } }
     memswap_limit: 768m
   worker:
     environment:
       WORKER_MAX_JOBS: "3" # heavy jobs (harvests, browsers) still run one at a time
       MALLOC_ARENA_MAX: "2"
+      DB_POOL_SIZE: "3"
+      DB_MAX_OVERFLOW: "1"
     deploy: { resources: { limits: { memory: 512m } } }
     memswap_limit: 1536m
   web:

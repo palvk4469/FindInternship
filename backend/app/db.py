@@ -45,7 +45,12 @@ _settings = get_settings()
 engine = (
     create_async_engine(_settings.database_url, poolclass=NullPool)
     if _settings.env == "test"
-    else create_async_engine(_settings.database_url, pool_pre_ping=True)
+    else create_async_engine(
+        _settings.database_url,
+        pool_pre_ping=True,
+        pool_size=_settings.db_pool_size,
+        max_overflow=_settings.db_max_overflow,
+    )
 )
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
