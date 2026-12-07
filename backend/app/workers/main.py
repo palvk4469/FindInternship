@@ -198,9 +198,17 @@ async def harvest_due(ctx: dict[str, Any]) -> list[str]:
 
 
 async def sweep_jobs(ctx: dict[str, Any]) -> dict[str, int]:
-    """Every 15 minutes: expire jobs past their deadline and close ones no harvest still sees."""
+    """Every 15 minutes: expire jobs past their deadline and close ones no harvest still sees.
+
+    Also clear harvest runs left "running" by a worker that was stopped: a run older than the job
+    timeout can't still be going. Startup only cleans up older runs, so one interrupted soon after
+    it began used to stay "running", and its source wasn't due again, until the next restart.
+    """
     async with SessionLocal() as session:
-        return await sweep_stale_jobs(session)
+        result = await sweep_stale_jobs(session)
+    stale_after = timedelta(seconds=WorkerSettings.job_timeout + 60)
+    result["interrupted"] = await cleanup_interrupted_harvests(stale_after)
+    return result
 
 
 async def match_user(ctx: dict[str, Any], user_id: str) -> str:
