@@ -207,10 +207,10 @@ Two sites share about 1 GB, so watch `docker stats` after a launch. Each FindInt
 ## Offload worker (optional)
 
 A second machine that is often but not always online (a lab or home server) can take the heaviest
-background jobs off a 1 GB server: harvests, board mining, hiring signals, scoring matches, checking
-students' inboxes for replies and syncing coding profiles. Auto-apply, alerts, reading application
-forms and sending applications stay on the main server, because they can attach students'
-uploaded files; after scoring, the second machine hands those back. While the
+background jobs off a 1 GB server: harvests, board mining, hiring signals, checking students'
+inboxes for replies and syncing coding profiles. Matching stays on the main server: it reads every
+open job (about five times slower across the tunnel) and can auto-apply with students' uploaded
+files. Reading application forms and sending applications stay there too. While the
 second machine's worker checks in (every 30 seconds), the main worker hands those jobs to it.
 When it goes quiet for 90 seconds, the main worker runs them itself again.
 

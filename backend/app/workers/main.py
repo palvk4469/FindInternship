@@ -69,9 +69,10 @@ def heavy[**P, R](
     return run
 
 
-# A second machine (WORKER_ROLE=offload) can take the jobs that need no uploaded files: harvests,
-# board mining, hiring signals, scoring matches, reading students' inboxes for replies and coding
-# profiles. Auto-apply and alerts, which may attach a student's files, stay here. It says it's
+# A second machine (WORKER_ROLE=offload) can take jobs that need no uploaded files and move little
+# data: harvests, board mining, hiring signals, reading students' inboxes for replies and coding
+# profiles. Matching stays here: it reads every open job, which is about five times slower across
+# the tunnel, and it can auto-apply with students' files. It says it's
 # online through a heartbeat; while the heartbeat is fresh, the main worker passes those jobs to
 # its queue instead of running them. When it goes quiet, the main worker runs them itself.
 OFFLOAD_BEAT_SECONDS = 30
@@ -100,8 +101,15 @@ def offloadable(
 
 
 async def _after_new_jobs(ctx: dict[str, Any]) -> None:
-    """Score new jobs for everyone (already inside a heavy job, on either machine)."""
-    await _match_everyone(ctx)
+    """Score new jobs for everyone. Matching runs on the main server (see above), so an offload
+    worker hands it back to the main queue."""
+    if get_settings().worker_role == "offload":
+        redis: ArqRedis = ctx["redis"]
+        await redis.enqueue_job(
+            "match_all", _job_id="match_all:after-harvest", _queue_name=default_queue_name
+        )
+    else:
+        await _match_everyone(ctx)  # already inside a heavy job
 
 
 async def _beat(redis: ArqRedis) -> None:
@@ -166,38 +174,19 @@ async def sweep_jobs(ctx: dict[str, Any]) -> dict[str, int]:
         return await sweep_stale_jobs(session)
 
 
-@offloadable
 async def match_user(ctx: dict[str, Any], user_id: str) -> str:
-    """Score a student's matches, then auto-apply and send alerts. Scoring needs no files, so the
-    offload worker can do it; it then hands the rest to the main server, which has the files."""
     async with SessionLocal() as session:
         user = await session.get(User, uuid.UUID(user_id))
         if user is None or not user.is_active:
             return "skipped"
         llm = get_matching_llm(await session.get(UserSettings, user.id))
         run = await run_matching(session, user, llm)
-    scored = (
-        f"{user_id}: passed={run.passed}/{run.considered} llm={run.llm_scored} {run.error[:100]}"
-    )
-    if get_settings().worker_role == "offload":
-        redis: ArqRedis = ctx["redis"]
-        await redis.enqueue_job(
-            "apply_and_alert", user_id, _job_id=f"apply_and_alert:{user_id}",
-            _queue_name=default_queue_name,
-        )  # fmt: skip
-        return f"{scored} (apply and alerts on the main server)"
-    return f"{scored} {await apply_and_alert(ctx, user_id)}"
-
-
-async def apply_and_alert(ctx: dict[str, Any], user_id: str) -> str:
-    """After scoring: auto-apply where the student turned it on, and send alerts."""
-    async with SessionLocal() as session:
-        user = await session.get(User, uuid.UUID(user_id))
-        if user is None or not user.is_active:
-            return "skipped"
         auto = await auto_apply(session, user)
         alerted = await send_alerts(session, user)
-    return f"auto={auto} alerted={alerted}"
+    return (
+        f"{user_id}: passed={run.passed}/{run.considered} llm={run.llm_scored} auto={auto} "
+        f"alerted={alerted} {run.error[:100]}"
+    )
 
 
 async def dispatch(ctx: dict[str, Any]) -> dict[str, int]:
@@ -320,7 +309,6 @@ async def digests(ctx: dict[str, Any]) -> int:
         return await send_due_digests(session)
 
 
-@offloadable
 @heavy
 async def match_all(ctx: dict[str, Any]) -> int:
     """Hourly, after harvesting: rescore everyone who has set preferences."""
@@ -343,7 +331,7 @@ async def _match_everyone(ctx: dict[str, Any]) -> int:
 
 class WorkerSettings:
     functions = [
-        harvest_source, harvest_due, match_user, apply_and_alert, match_all, dispatch, digests,
+        harvest_source, harvest_due, match_user, match_all, dispatch, digests,
         analyze_application, cleanup, telegram_poll, program_reminders, signals_due,
         outreach_followups, mail_sync, daily_picks, check_suggestion, mine_boards,
         sync_coding_profile, coding_due, sweep_jobs,
@@ -378,8 +366,7 @@ class OffloadWorkerSettings:
     worker."""
 
     functions = [
-        harvest_source, harvest_due, mine_boards, signals_due, match_user, match_all, mail_sync,
-        coding_due,
+        harvest_source, harvest_due, mine_boards, signals_due, mail_sync, coding_due,
     ]  # fmt: skip
     queue_name = OFFLOAD_QUEUE
     on_startup = offload_startup
