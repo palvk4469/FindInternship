@@ -45,7 +45,7 @@ def public_enabled() -> None:
 
 @router.get(
     "/jobs",
-    dependencies=[Depends(public_enabled), Depends(limit("public_jobs", per_ip=(300, 3600)))],
+    dependencies=[Depends(public_enabled), Depends(limit("public_jobs", per_ip=(2000, 3600)))],
 )
 async def public_jobs(
     response: Response,
@@ -78,7 +78,7 @@ async def public_jobs(
 
 @router.get(
     "/stats",
-    dependencies=[Depends(public_enabled), Depends(limit("public_stats", per_ip=(300, 3600)))],
+    dependencies=[Depends(public_enabled), Depends(limit("public_stats", per_ip=(2000, 3600)))],
 )
 async def public_stats(response: Response, session: SessionDep) -> PublicStats:
     open_roots = filtered_jobs().subquery()

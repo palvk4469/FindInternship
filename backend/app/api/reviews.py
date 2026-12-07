@@ -48,7 +48,7 @@ def _to_out(
     )
 
 
-@router.get("", dependencies=[Depends(limit("reviews_list", per_ip=(300, 3600)))])
+@router.get("", dependencies=[Depends(limit("reviews_list", per_ip=(2000, 3600)))])
 async def list_reviews(
     response: Response,
     session: SessionDep,

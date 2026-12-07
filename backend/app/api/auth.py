@@ -94,7 +94,7 @@ async def user_out(session: SessionDep, user: User) -> UserOut:
 @router.post(
     "/signup",
     status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[Depends(limit("signup", per_ip=(10, 3600), per_email=(3, 3600)))],
+    dependencies=[Depends(limit("signup", per_ip=(60, 3600), per_email=(3, 3600)))],
 )
 async def signup(body: Credentials, session: SessionDep) -> Message:
     _check_password_rules(body.email, body.password)
@@ -143,7 +143,7 @@ async def signup(body: Credentials, session: SessionDep) -> Message:
     return Message(message=CHECK_EMAIL)
 
 
-@router.post("/verify", dependencies=[Depends(limit("verify", per_ip=(30, 900)))])
+@router.post("/verify", dependencies=[Depends(limit("verify", per_ip=(120, 900)))])
 async def verify(body: VerifyRequest, session: SessionDep, response: Response) -> UserOut:
     user = await _user_by_email(session, body.email)
     if user is None or user.verified_at is not None:
@@ -175,7 +175,7 @@ async def _maybe_make_admin(session: SessionDep, user: User) -> None:
 @router.post(
     "/resend",
     status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[Depends(limit("resend", per_ip=(10, 3600), per_email=(5, 3600)))],
+    dependencies=[Depends(limit("resend", per_ip=(40, 3600), per_email=(5, 3600)))],
 )
 async def resend(body: EmailOnly, session: SessionDep) -> Message:
     user = await _user_by_email(session, body.email)
@@ -186,7 +186,7 @@ async def resend(body: EmailOnly, session: SessionDep) -> Message:
 
 
 @router.post(
-    "/login", dependencies=[Depends(limit("login", per_ip=(30, 900), per_email=(15, 900)))]
+    "/login", dependencies=[Depends(limit("login", per_ip=(120, 900), per_email=(15, 900)))]
 )
 async def login(body: Credentials, session: SessionDep, response: Response) -> UserOut:
     invalid = HTTPException(401, "Incorrect email or password.")
@@ -236,7 +236,7 @@ async def logout_all(user: CurrentUser, session: SessionDep, response: Response)
 @router.post(
     "/password/forgot",
     status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[Depends(limit("forgot", per_ip=(10, 3600), per_email=(3, 3600)))],
+    dependencies=[Depends(limit("forgot", per_ip=(40, 3600), per_email=(3, 3600)))],
 )
 async def forgot_password(body: EmailOnly, session: SessionDep) -> Message:
     user = await _user_by_email(session, body.email)
@@ -246,7 +246,7 @@ async def forgot_password(body: EmailOnly, session: SessionDep) -> Message:
     return Message(message=CHECK_EMAIL)
 
 
-@router.post("/password/reset", dependencies=[Depends(limit("reset", per_ip=(30, 900)))])
+@router.post("/password/reset", dependencies=[Depends(limit("reset", per_ip=(120, 900)))])
 async def reset_password(body: ResetRequest, session: SessionDep, response: Response) -> UserOut:
     _check_password_rules(body.email, body.new_password)
     user = await _user_by_email(session, body.email)
@@ -350,7 +350,7 @@ async def auth_providers(response: Response) -> dict[str, bool]:
 
 @router.get(
     "/google/start",
-    dependencies=[Depends(limit("google_start", per_ip=(30, 900)))],
+    dependencies=[Depends(limit("google_start", per_ip=(150, 900)))],
 )
 async def google_start(next: str = "/dashboard") -> RedirectResponse:
     if not _google_enabled():
@@ -388,7 +388,7 @@ async def google_start(next: str = "/dashboard") -> RedirectResponse:
 
 @router.get(
     "/google/callback",
-    dependencies=[Depends(limit("google_callback", per_ip=(30, 900)))],
+    dependencies=[Depends(limit("google_callback", per_ip=(150, 900)))],
 )
 async def google_callback(
     request: Request,
