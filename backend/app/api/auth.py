@@ -491,8 +491,10 @@ async def google_callback(
 
     await session.commit()
     out = await user_out(session, user)
-    done = all(out.onboarding.values())
-    dest = _safe_next(str(payload.get("next") or "")) if done else "/onboarding"
+    # Onboarding is only for students with nothing to match on yet; email and an AI key are
+    # optional and offered where they are needed.
+    started = out.onboarding["resumes"] or out.onboarding["preferences"]
+    dest = _safe_next(str(payload.get("next") or "")) if started else "/onboarding"
     response = RedirectResponse(dest, status_code=302)
     set_session_cookie(response, user)
     response.delete_cookie(GOOGLE_STATE_COOKIE, path="/api/auth/google")

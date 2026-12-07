@@ -9,6 +9,7 @@ import {
   Check,
   ExternalLink,
   Minus,
+  MoreHorizontal,
   RefreshCw,
   Send,
   Sparkles,
@@ -20,6 +21,7 @@ import { GlassTabs } from "@/components/liquid-glass";
 import { ApplicationPanel } from "@/components/features/application-panel";
 import { ByoAiBanner } from "@/components/features/byo-ai-banner";
 import { TailorPanel } from "@/components/features/tailor-panel";
+import { TelegramNudge } from "@/components/features/telegram-nudge";
 import { MatchFilterBar, NO_FILTERS, activeCount, filterQuery, type MatchFilters } from "@/components/features/match-filters";
 import { EffortBadge } from "@/components/features/effort-badge";
 import { Alert, Badge, Button, Card, EmptyState, ScoreGauge, Skeleton, Toggle } from "@/components/ui";
@@ -32,6 +34,9 @@ type Tab = "new" | "shortlisted" | "dismissed";
 
 function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) {
   const [open, setOpen] = useState(false);
+  // Phones show the two main actions; the rest wait behind "More".
+  const [more, setMore] = useState(false);
+  const extra = more ? "" : "max-sm:hidden";
   const [application, setApplication] = useState<Application | null>(null);
   const [applyError, setApplyError] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
@@ -172,7 +177,7 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
                 {applying ? "Preparing…" : "Apply"}
               </Button>
             )}
-            <Button size="sm" variant="secondary" onClick={() => setOpen(!open)} icon={<Sparkles className="size-3.5" />}>
+            <Button size="sm" variant="secondary" className={extra} onClick={() => setOpen(!open)} icon={<Sparkles className="size-3.5" />}>
               {open ? "Hide resume" : match.has_tailored ? "View tailored resume" : "Tailor resume"}
             </Button>
             {match.decision !== "shortlisted" && (
@@ -181,7 +186,7 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
               </Button>
             )}
             {match.decision !== "dismissed" && (
-              <Button size="sm" variant="ghost" onClick={() => decide("dismissed")} icon={<ThumbsDown className="size-3.5" />}>
+              <Button size="sm" variant="ghost" className={extra} onClick={() => decide("dismissed")} icon={<ThumbsDown className="size-3.5" />}>
                 Not for me
               </Button>
             )}
@@ -192,10 +197,13 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
             )}
             <Link
               href={`/referrals/new?job=${job.id}`}
-              className="inline-flex items-center gap-1 px-2 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
+              className={`${extra} inline-flex items-center gap-1 px-2 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200`}
             >
               <Handshake className="size-3.5" /> Ask for a referral
             </Link>
+            <Button size="sm" variant="ghost" className="sm:hidden" aria-expanded={more} onClick={() => setMore(!more)} icon={<MoreHorizontal className="size-3.5" />}>
+              {more ? "Less" : "More"}
+            </Button>
             <a
               href={safeHref(job.url)}
               target="_blank"
@@ -228,7 +236,14 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
 
           {applyError && (
             <div className="mt-3">
-              <Alert tone="error">{applyError}</Alert>
+              {/facts/i.test(applyError) ? (
+                <Alert tone="warning">
+                  One last step before your first application:{" "}
+                  <Link href="/profile" className="font-semibold underline">check your details</Link>, then come back and apply.
+                </Alert>
+              ) : (
+                <Alert tone="error">{applyError}</Alert>
+              )}
             </div>
           )}
           {application && (
@@ -259,6 +274,10 @@ function MatchesContent() {
   const [status, setStatus] = useState<MatchStatus | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  // Set while a matching run started from here (or from onboarding) is still going.
+  const [waitingSince, setWaitingSince] = useState<number | null>(() =>
+    searchParams.get("finding") === "1" ? Date.now() : null,
+  );
 
   const load = useCallback(async () => {
     try {
@@ -282,12 +301,25 @@ function MatchesContent() {
     void load();
   }, [load]);
 
+  // Poll until the run that started after `waitingSince` has finished, for up to two minutes.
+  useEffect(() => {
+    if (waitingSince === null) return;
+    const finished = status?.last_run?.finished_at;
+    const started = status?.last_run ? Date.parse(status.last_run.started_at) : 0;
+    if ((finished && started >= waitingSince - 15_000) || Date.now() - waitingSince > 120_000) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setWaitingSince(null);
+      return;
+    }
+    const timer = setTimeout(() => void load(), 4_000);
+    return () => clearTimeout(timer);
+  }, [waitingSince, status, load]);
+
   async function refresh() {
     setRefreshing(true);
     try {
-      const res = await api<Message>("/matches/refresh", { method: "POST" });
-      setNotice({ tone: "success", text: res.message });
-      setTimeout(() => void load(), 12_000);
+      await api<Message>("/matches/refresh", { method: "POST" });
+      setWaitingSince(Date.now());
     } catch (err) {
       setNotice({ tone: "error", text: errorMessage(err) });
     } finally {
@@ -315,11 +347,11 @@ function MatchesContent() {
         <Button
           variant="secondary"
           size="sm"
-          loading={refreshing}
+          loading={refreshing || waitingSince !== null}
           onClick={refresh}
           icon={<RefreshCw className="size-3.5" />}
         >
-          {refreshing ? "Refreshing…" : "Refresh matches"}
+          {refreshing || waitingSince !== null ? "Finding matches…" : "Refresh matches"}
         </Button>
       </div>
 
@@ -341,7 +373,7 @@ function MatchesContent() {
 
       {status && !status.facts_confirmed && (
         <Alert tone="warning">
-          Confirm your facts on the <Link href="/profile" className="underline font-semibold">Profile</Link> page to tailor resumes and apply.
+          Before your first application, <Link href="/profile" className="underline font-semibold">check your details</Link> once.
         </Alert>
       )}
 
@@ -352,15 +384,18 @@ function MatchesContent() {
         status?.last_run?.error && <Alert tone="warning">{status.last_run.error}</Alert>
       )}
 
+      {/* Phones get straight to the matches; these details show on wider screens. */}
       {status && !status.llm_available && (
+        <div className="max-sm:hidden">
         <Alert tone="info">
           Scores are quick keyword matches. <Link href="/settings" className="underline font-semibold">Add an AI key</Link> for smarter scores with reasons and reworded resumes.
         </Alert>
+        </div>
       )}
 
       {/* Scored Run Summary */}
       {run && (
-        <Card>
+        <Card className="max-sm:hidden">
           <div className="flex flex-col gap-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
             <p>
               Checked <strong>{run.considered.toLocaleString("en-IN")}</strong> open jobs {timeAgo(run.started_at)}:{" "}
@@ -469,6 +504,14 @@ function MatchesContent() {
             </Button>
           }
         />
+      ) : data.total === 0 && waitingSince !== null && tab === "new" ? (
+        <div className="flex flex-col items-center gap-3 rounded-3xl border border-separator bg-fill px-6 py-14 text-center" role="status">
+          <RefreshCw className="size-6 animate-spin text-tint" />
+          <p className="text-lg font-semibold text-label">Finding your matches…</p>
+          <p className="max-w-sm text-sm text-label-2">
+            Checking every open listing against your resume. This usually takes under a minute; you can stay on this page.
+          </p>
+        </div>
       ) : data.total === 0 ? (
         <EmptyState
           icon={tab === "shortlisted" ? <Bookmark className="size-6" /> : <Sparkles className="size-6" />}
@@ -496,11 +539,14 @@ function MatchesContent() {
           }
         />
       ) : (
+        <>
+        {tab === "new" && page === 1 && <TelegramNudge />}
         <ul className="flex flex-col gap-3">
           {data.items.map((m) => (
             <MatchCard key={m.id} match={m} onChange={load} />
           ))}
         </ul>
+        </>
       )}
 
       {data && tab === "new" && !showLow && hidden > 0 && page >= pages && (

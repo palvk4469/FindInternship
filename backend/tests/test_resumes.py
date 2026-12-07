@@ -56,7 +56,9 @@ async def test_scanned_pdf_flagged(user_client: AsyncClient) -> None:
     assert resp.status_code == 422
 
 
-async def test_basic_extraction_and_merge(user_client: AsyncClient) -> None:
+async def test_basic_extraction_and_merge(
+    user_client: AsyncClient, enqueued: list[tuple[str, tuple[object, ...]]]
+) -> None:
     resume = (await upload(user_client, make_pdf(RESUME_LINES))).json()
     # No LLM key is configured in tests, so "auto" falls back to the heuristic.
     resp = await user_client.post(f"/api/resumes/{resume['id']}/extract")
@@ -73,6 +75,10 @@ async def test_basic_extraction_and_merge(user_client: AsyncClient) -> None:
     assert profile["full_name"] == "Asha Verma"
     assert "Python" in profile["facts"]["skills"]
     assert profile["facts_confirmed_at"] is None
+    # Matching starts at once, so a new student sees matches without waiting for the hourly run.
+    assert [name for name, _ in enqueued] == ["match_user"]
+    prefs = (await user_client.get("/api/preferences")).json()
+    assert prefs["roles"] and prefs["job_types"]
 
 
 async def test_resumes_are_private(client: AsyncClient, outbox: MemoryTransport) -> None:

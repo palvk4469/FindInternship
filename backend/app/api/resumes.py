@@ -20,6 +20,7 @@ from app.services.resume.extract import extract_facts
 from app.services.resume.merge import merge_facts
 from app.services.resume.pdf import MAX_BYTES, InvalidPDF, read_pdf
 from app.storage import resolve, save_bytes
+from app.workers.queue import enqueue
 
 from .profile import get_profile, profile_out
 
@@ -205,6 +206,8 @@ async def merge_into_profile(
     )
     profile = await apply_extraction(session, user.id, extraction)
     await session.commit()
+    # Show matches right away instead of at the next hourly run.
+    await enqueue("match_user", str(user.id))
     return profile_out(profile)
 
 
@@ -242,4 +245,5 @@ async def import_profile(
     facts stay unconfirmed until the student checks them."""
     profile = await apply_extraction(session, user.id, body)
     await session.commit()
+    await enqueue("match_user", str(user.id))
     return profile_out(profile)

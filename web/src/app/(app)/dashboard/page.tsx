@@ -15,11 +15,12 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { TelegramNudge } from "@/components/features/telegram-nudge";
 import { Badge, Button, Card } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Outreach } from "@/lib/outreach";
-import type { ApplicationPage, JobPage, MatchPage, Onboarding, Watch } from "@/lib/types";
+import type { ApplicationPage, JobPage, Match, MatchPage, Onboarding, Watch } from "@/lib/types";
 
 const CHECKLIST: { key: keyof Onboarding; title: string; body: string; href: string; optional?: boolean }[] = [
   { key: "resumes", title: "Upload your resume", body: "FindIntern fills in your details and preferences from it.", href: "/resumes" },
@@ -33,6 +34,7 @@ const CHECKLIST: { key: keyof Onboarding; title: string; body: string; href: str
 export default function DashboardPage() {
   const { user } = useAuth();
   const [matchCount, setMatchCount] = useState<number | null>(null);
+  const [topMatches, setTopMatches] = useState<Match[]>([]);
   const [appCounts, setAppCounts] = useState<{ needs_action: number; sent: number } | null>(null);
   const [fresh, setFresh] = useState<{ newCount: number; seen: boolean; following: number } | null>(null);
   const [outreachStats, setOutreachStats] = useState<{ drafts: number; followups: number; replied: Outreach[] } | null>(null);
@@ -45,7 +47,10 @@ export default function DashboardPage() {
       .catch(() => undefined);
 
     api<MatchPage>("/matches")
-      .then((res) => setMatchCount(res.total))
+      .then((res) => {
+        setMatchCount(res.total);
+        setTopMatches(res.items.slice(0, 5));
+      })
       .catch(() => undefined);
 
     api<Outreach[]>("/outreach")
@@ -108,6 +113,38 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {topMatches.length > 0 && (
+        <section aria-labelledby="best-matches" className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between">
+            <h2 id="best-matches" className="text-lg font-semibold text-label">Your best matches</h2>
+            <Link href="/matches" className="text-sm font-medium text-tint">See all</Link>
+          </div>
+          <ul className="divide-y divide-separator overflow-hidden rounded-2xl border border-separator bg-fill">
+            {topMatches.map((m) => (
+              <li key={m.id}>
+                <Link
+                  href={`/matches?id=${m.id}`}
+                  className="flex items-center gap-3 px-4 py-3 transition hover:bg-fill-strong"
+                >
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tint/12 text-sm font-semibold tabular-nums text-tint">
+                    {Math.round(m.score)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-medium text-label">{m.job.role}</span>
+                    <span className="block truncate text-xs text-label-3">
+                      {m.job.company}
+                      {m.job.location ? ` · ${m.job.location}` : ""}
+                    </span>
+                  </span>
+                  <ArrowRight className="size-4 shrink-0 text-label-3" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <TelegramNudge />
+        </section>
+      )}
 
       {fresh && (fresh.newCount > 0 || fresh.following === 0) && (
         <Link

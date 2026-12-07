@@ -39,8 +39,9 @@ export default function LoginPage() {
       }
     });
     if (user) {
-      const done = Object.values(user.onboarding).every(Boolean);
-      router.replace(nextPath(done ? "/dashboard" : "/onboarding"));
+      // Onboarding is only for students with nothing to match on yet.
+      const started = user.onboarding.resumes || user.onboarding.preferences;
+      router.replace(nextPath(started ? "/dashboard" : "/onboarding"));
     }
   }
 

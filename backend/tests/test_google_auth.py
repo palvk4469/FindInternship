@@ -186,3 +186,34 @@ def test_next_path_rejects_offsite_and_control_characters() -> None:
     for bad in ["//evil.com", "/\t/evil.com", "/\n/evil.com", "/\\evil", "https://e.com", "/x\n"]:
         assert auth_api._safe_next(bad) == "/dashboard", bad
     assert auth_api._safe_next("/matches?page=2") == "/matches?page=2"
+
+
+async def test_google_returning_student_skips_onboarding(
+    client: AsyncClient, monkeypatch: MonkeyPatch
+) -> None:
+    """Email and an AI key are optional: a student who has set what they want goes straight in."""
+    _enable_google(monkeypatch)
+
+    async def fake_exchange(code: str, redirect_uri: str) -> dict[str, str]:
+        return {"access_token": "tok"}
+
+    async def userinfo(access_token: str) -> dict[str, object]:
+        return {"email": "returning@gmail.com", "email_verified": True, "name": "R"}
+
+    monkeypatch.setattr(auth_api, "_exchange_google_code", fake_exchange)
+    monkeypatch.setattr(auth_api, "_fetch_google_userinfo", userinfo)
+
+    async def sign_in() -> str:
+        start = await client.get("/api/auth/google/start", follow_redirects=False)
+        state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
+        cb = await client.get(
+            f"/api/auth/google/callback?code=c&state={state}", follow_redirects=False
+        )
+        return str(cb.headers["location"])
+
+    assert await sign_in() == "/onboarding"
+    prefs = (await client.get("/api/preferences")).json()
+    prefs["roles"] = ["Backend Developer Intern"]
+    assert (await client.put("/api/preferences", json=prefs)).status_code == 200
+    await client.post("/api/auth/logout")
+    assert await sign_in() == "/dashboard"
