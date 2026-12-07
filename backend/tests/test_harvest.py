@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -8,7 +9,7 @@ from app.db import SessionLocal
 from app.models import CompanyBoard, Job, SourceState
 from app.services.harvest import is_due, run_source
 from app.sources import SOURCES
-from tests.sources_helpers import default_routes, make_fetcher
+from tests.sources_helpers import default_routes, fixture, make_fetcher
 
 NOW = datetime(2026, 11, 3, 12, tzinfo=UTC)
 
@@ -211,3 +212,24 @@ async def test_no_transaction_is_open_while_fetching_or_preparing(
         run = await run_source(session, "greenhouse", fetcher=fetcher, now=NOW)
     assert run.status == "ok" and run.new == 3
     assert seen and not any(seen) and prepared and not any(prepared)
+
+
+async def test_only_new_or_changed_listings_are_checked_for_duplicates(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    checked: list[int] = []
+    real = harvest_service.link_duplicates
+
+    async def link_duplicates(session, jobs):  # type: ignore[no-untyped-def]
+        checked.append(len(jobs))
+        return await real(session, jobs)
+
+    monkeypatch.setattr(harvest_service, "link_duplicates", link_duplicates)
+    await add_board("greenhouse", "examplecorp", "Example Corp")
+    await harvest("greenhouse")
+    await harvest("greenhouse", now=NOW + timedelta(hours=2))  # nothing changed
+    board = json.loads(fixture("greenhouse/board.json"))
+    board["jobs"][0]["title"] += " (Remote)"
+    await harvest("greenhouse", default_routes({"boards-api.greenhouse.io": board}),
+                  NOW + timedelta(hours=4))  # fmt: skip
+    assert checked == [3, 0, 1]

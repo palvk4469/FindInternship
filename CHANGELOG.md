@@ -47,7 +47,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - "Forgot your password?" in Settings, next to both password fields: it emails a reset code to your address, and resetting keeps you signed in on this device.
 
 ### Fixed
-- A harvest no longer keeps a database transaction open while it fetches from the network or prepares listings (normalising thousands of descriptions takes minutes of CPU). A large harvest held one for 20 minutes, which blocked a deploy's migration (and the API with it) until it ended.
+- A harvest no longer keeps a database transaction open while it fetches from the network or prepares listings (normalising thousands of descriptions takes minutes of CPU). Only new, changed and relisted listings are checked for duplicates on each run, instead of every listing (one query each), which made a large harvest take many minutes over the offload worker's link. A large harvest held one for 20 minutes, which blocked a deploy's migration (and the API with it) until it ended.
 - The 1 GB server no longer swaps under a burst of visitors. Database connections per process are capped (`DB_POOL_SIZE`, `DB_MAX_OVERFLOW`; low in `docker-compose.small.yml`), because each one is a Postgres process of 10-25 MB, and the public job list and counts are kept for 30 seconds so a crowd of visitors costs one query.
 - Jobs past their deadline no longer stay on lists until their source's next successful harvest: every 15 minutes, all sources' jobs past their deadline are marked expired, and jobs no harvest has seen for 21 days are closed. A bare closing date now lasts the whole day instead of ending at midnight before it.
 - Careerlift listings are read again after the site changed its page data.

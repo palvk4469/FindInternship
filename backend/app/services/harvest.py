@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -93,6 +93,7 @@ class _Stats:
     found: int = 0
     new: int = 0
     updated: int = 0
+    fresh: list[Job] = field(default_factory=list)  # new, changed or relisted
 
 
 def _prepare(source: Source, raws: list[RawJob]) -> dict[str, dict[str, Any]]:
@@ -137,15 +138,19 @@ async def _store(
                       last_seen=now, status="open", **fields)  # fmt: skip
             session.add(job)
             stats.new += 1
+            stats.fresh.append(job)
         else:
             changed = any(getattr(job, k) != v for k, v in fields.items())
             for k, v in fields.items():
                 setattr(job, k, v)
-            if job.status == "closed":
-                job.status = "open"  # relisted
+            relisted = job.status == "closed"
+            if relisted:
+                job.status = "open"
             job.last_seen, job.missed_runs = now, 0
             if changed:
                 stats.updated += 1
+            if changed or relisted:
+                stats.fresh.append(job)
         touched.append(job)
     await session.flush()
     return stats, touched, seen
@@ -243,7 +248,10 @@ async def run_source(
 
     stats, touched, seen = await _store(session, source, raws, now, prepared)
     run.found, run.new, run.updated = stats.found, stats.new, stats.updated
-    run.duplicates = await link_duplicates(session, touched)
+    # Unchanged listings were checked for duplicates when they arrived, and every newer listing
+    # is checked against them, so only new, changed and relisted ones need it: one query each,
+    # which over a slow link (the offload worker) used to take minutes for a big board source.
+    run.duplicates = await link_duplicates(session, stats.fresh)
     await openings.record(session, touched, now)
     if run.status == "running":
         run.closed = await _close_stale(session, source, ctx, seen, now)
