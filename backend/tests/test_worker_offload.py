@@ -1,5 +1,4 @@
 import asyncio
-from types import SimpleNamespace
 from typing import Any
 
 from arq.constants import default_queue_name
@@ -56,39 +55,15 @@ async def test_main_worker_hands_heavy_jobs_to_an_online_offload_worker(
     assert ran == ["lever", "ashby"]
 
 
-async def test_offload_worker_scores_and_hands_apply_and_alerts_back(
+async def test_offload_worker_sends_matching_back_to_the_main_queue(
     monkeypatch: MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(get_settings(), "worker_role", "offload")
-    scored: list[str] = []
-
-    async def fake_matching(session: Any, user: Any, llm: Any) -> Any:
-        scored.append(str(user.id))
-        return SimpleNamespace(passed=1, considered=2, llm_scored=0, error="")
-
-    async def fake_get(model: Any, key: Any) -> Any:
-        return SimpleNamespace(id=key, is_active=True)
-
-    class FakeSession:
-        get = staticmethod(fake_get)
-
-        async def __aenter__(self) -> "FakeSession":
-            return self
-
-        async def __aexit__(self, *_: object) -> None:
-            return None
-
-    monkeypatch.setattr(worker, "SessionLocal", FakeSession)
-    monkeypatch.setattr(worker, "run_matching", fake_matching)
-    monkeypatch.setattr(worker, "get_matching_llm", lambda *_: None)
     redis = FakeRedis()
-    uid = "00000000-0000-0000-0000-000000000001"
-    result = await worker.match_user({"redis": redis}, uid)
-    assert scored == [uid] and "main server" in result
+    await worker._after_new_jobs({"redis": redis})
     assert redis.queued == [
-        ("apply_and_alert", (uid,),
-         {"_job_id": f"apply_and_alert:{uid}", "_queue_name": default_queue_name})
-    ]  # fmt: skip
+        ("match_all", (), {"_job_id": "match_all:after-harvest", "_queue_name": default_queue_name})
+    ]
 
 
 async def test_heartbeat_starts_and_is_cleared_on_shutdown() -> None:
@@ -104,10 +79,9 @@ async def test_heartbeat_starts_and_is_cleared_on_shutdown() -> None:
 def test_offload_worker_only_takes_file_free_jobs() -> None:
     names = {f.__name__ for f in worker.OffloadWorkerSettings.functions}
     assert names == {
-        "harvest_source", "harvest_due", "mine_boards", "signals_due", "match_user", "match_all",
-        "mail_sync", "coding_due",
+        "harvest_source", "harvest_due", "mine_boards", "signals_due", "mail_sync", "coding_due",
     }  # fmt: skip
-    # What attaches students' files stays on the main server.
-    assert not names & {"apply_and_alert", "analyze_application", "dispatch", "digests"}
+    # Matching and what attaches students' files stay on the main server.
+    assert not names & {"match_user", "match_all", "analyze_application", "dispatch", "digests"}
     assert worker.OffloadWorkerSettings.queue_name == OFFLOAD_QUEUE
     assert not hasattr(worker.OffloadWorkerSettings, "cron_jobs")
