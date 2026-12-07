@@ -4,10 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- A two-question feedback pop-up for signed-in students: what gets in their way most, then (optionally) what to build or fix next. It appears only after a second day of use, "Not now" hides it for two weeks, and an answer stops it for two months. Admins read the answers on System.
+
 ### Removed
 - Unused glass components (dialog, menu, toast, select and others) that no page used, about 13,000 lines.
 
 ### Changed
+- The Support page asks for nothing that costs money. It says what stays free (every feature, no paid tier, open source) and lists free ways to help: star the repo, write a review, share it, suggest a company, report a bug.
 - All jobs and Open internships list jobs as cards in a grid, or as rows in a list (the choice is remembered). Each card shows the company, role, place, pay, type and duration with icons, New and Closing-soon badges, the top three skills, and Apply as the main button. Filters sit in one compact row, "Posted" is a row of pills (24 hours to All), and the count and sort sit beside the grid. Job details open in a sheet.
 - "New today" on Open internships counts new internships only; it counted every new job, so it could be larger than the number of open internships.
 - A new look throughout, in the style of Apple's glass design: translucent, blurred panels over a soft colour wallpaper, system colours and fonts (SF Pro on Apple devices, Inter elsewhere), capsule buttons, iOS-style switches, sheets for dialogs, a floating sidebar with coloured icons, a floating tab bar on phones, and a title bar that appears as the page's heading scrolls away. Motion uses springs: pages rise in on navigation, the selection glides between items, buttons give under a press, score rings fill in, and lists appear one item after another. Reduced motion and reduced transparency settings are respected. The hero and a few controls use real refracting glass (WebGL), falling back to CSS without it.

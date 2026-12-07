@@ -2,10 +2,13 @@
 
 import { useEffect, useState } from "react";
 
+import { TOPICS } from "@/components/features/feedback-prompt";
+
 import { Alert, Badge, Card, Skeleton } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { timeAgo } from "@/lib/format";
+import type { FeedbackSummary } from "@/lib/types";
 
 type System = {
   metrics: {
@@ -177,6 +180,7 @@ export default function SystemPage() {
           Zero-overhead in-process metrics. Point an external uptime ping at <code>/api/health/ready</code> or scrape internal <code>:8000/metrics</code> via SSH tunnel / Grafana Cloud without running heavy containers on this VM.
         </p>
       </Card>
+      <FeedbackCard />
       <Card title="Recent job checks">
         <ul className="divide-y divide-separator text-sm">
           {data.recent_harvests.map((r, i) => (
@@ -190,5 +194,51 @@ export default function SystemPage() {
         </ul>
       </Card>
     </div>
+  );
+}
+
+/** Answers to the in-app question: what gets in students' way, and what to build next. */
+function FeedbackCard() {
+  const [data, setData] = useState<FeedbackSummary | null>(null);
+  useEffect(() => {
+    void api<FeedbackSummary>("/feedback").then(setData).catch(() => undefined);
+  }, []);
+  if (!data) return null;
+  const total = Object.values(data.counts).reduce((a, b) => a + (b ?? 0), 0);
+  const label = (topic: string) => TOPICS.find((t) => t.value === topic)?.label ?? topic;
+  return (
+    <Card title="Student feedback" description={`${total} ${total === 1 ? "answer" : "answers"} to "What gets in your way most?"`}>
+      {total === 0 ? (
+        <p className="text-sm text-zinc-500">No answers yet. Students are asked after their second day of use.</p>
+      ) : (
+        <>
+          <ul className="flex flex-col gap-2">
+            {TOPICS.filter((t) => data.counts[t.value]).map((t) => {
+              const n = data.counts[t.value] ?? 0;
+              return (
+                <li key={t.value} className="flex items-center gap-3 text-sm">
+                  <span className="w-56 shrink-0 text-zinc-700 dark:text-zinc-300">{t.label}</span>
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-fill-strong">
+                    <span className="block h-full rounded-full bg-tint" style={{ width: `${(n / total) * 100}%` }} />
+                  </span>
+                  <span className="w-8 text-right text-zinc-500 tabular-nums">{n}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <ul className="mt-4 divide-y divide-separator border-t border-separator text-sm">
+            {data.items.filter((f) => f.note).slice(0, 30).map((f) => (
+              <li key={f.id} className="py-2.5">
+                <p className="whitespace-pre-line text-zinc-800 dark:text-zinc-200">{f.note}</p>
+                <p className="mt-1 text-xs text-zinc-500">
+                  {label(f.topic)} · {f.email ?? "deleted account"}
+                  {f.page ? ` · on ${f.page}` : ""} · {timeAgo(f.created_at)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Card>
   );
 }

@@ -14,7 +14,7 @@ const COPY: Record<HappyMoment, string> = {
   reply:
     "Nice—you got a positive reply! Drop a ★ on GitHub to help more students find FindIntern.",
   offer:
-    "Congrats on the offer! A ★ on GitHub (or optional tip) helps keep FindIntern free for others.",
+    "Congrats on the offer! A ★ on GitHub helps other students find FindIntern.",
   five_star:
     "Thanks for the 5★ rating! Drop a ★ on the GitHub repo too—it helps a ton.",
 };
