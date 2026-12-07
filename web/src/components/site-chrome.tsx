@@ -144,6 +144,7 @@ export function SiteFooter() {
             <Link href="/programs" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Paid programs</Link>
             <Link href="/paths" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Career paths</Link>
             <Link href="/reviews" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Student reviews</Link>
+            <Link href="/extension" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Browser extension</Link>
           </div>
 
           <div className="flex flex-col gap-2 text-sm">

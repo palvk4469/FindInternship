@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FindIntern Autofill",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Fills your FindIntern-prepared answers and resume into job application forms (you review and press Submit), and saves your own LeetCode stats to FindIntern.",
   "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": [
@@ -16,5 +16,12 @@
   ],
   "optional_host_permissions": ["https://*/*"],
   "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://findintern.tech/*", "http://localhost/*", "http://127.0.0.1/*"],
+      "js": ["connect.js"],
+      "run_at": "document_idle"
+    }
+  ],
   "action": { "default_popup": "popup.html", "default_title": "FindIntern" }
 }

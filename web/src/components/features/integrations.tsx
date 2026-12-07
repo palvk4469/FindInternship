@@ -6,18 +6,20 @@ import {
   Bot,
   Check,
   Copy,
-  Download,
   FileQuestion,
   Key,
   Inbox,
   Mail,
+  Puzzle,
   Send,
   Trash2,
 } from "lucide-react";
 
 import { Alert, Badge, Button, Card, Input, Select, Toggle, useAction } from "@/components/ui";
+import { ExtensionInstallSteps } from "@/components/features/extension-install";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { connectExtension, useExtensionVersion } from "@/lib/extension";
 import type { Message, SavedAnswer, Settings } from "@/lib/types";
 
 const PROVIDERS = [
@@ -580,10 +582,15 @@ export function SavedAnswers() {
 type Token = { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null };
 
 export function ExtensionTokens() {
+  const { refresh } = useAuth();
+  const version = useExtensionVersion();
   const [tokens, setTokens] = useState<Token[] | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [connectedAs, setConnectedAs] = useState<string | null>(null);
+  const [byHand, setByHand] = useState(false);
   const create = useAction();
+  const connect = useAction();
   const reload = () => api<Token[]>("/tokens").then(setTokens);
 
   useEffect(() => {
@@ -591,82 +598,121 @@ export function ExtensionTokens() {
   }, []);
   if (!tokens) return null;
 
+  const newToken = (name: string) => api<Token & { token: string }>("/tokens", { json: { name } });
+
   return (
     <Card
       title="Browser extension"
       description="Free. On Greenhouse, Lever and Ashby forms it types your prepared answers and attaches your tailored resume in one click, so forms with CAPTCHAs take seconds. It also saves your LeetCode stats to Practice. You always press Submit yourself."
-      icon={<Key className="size-5 text-zinc-500" />}
+      icon={<Puzzle className="size-5 text-zinc-500" />}
     >
       <div className="flex flex-col gap-4 text-xs leading-relaxed">
-        <a
-          href="/findintern-extension.zip"
-          download
-          className="pressable inline-flex h-9 w-fit items-center gap-2 rounded-full bg-tint px-4 text-[13px] font-semibold text-white hover:bg-tint-hover"
-        >
-          <Download className="size-4" />
-          Download the extension
-        </a>
-        <ol className="list-decimal pl-5 text-zinc-600 dark:text-zinc-400 space-y-1">
-          <li>Unzip the download. You get a folder called <strong>findintern-extension</strong>.</li>
-          <li>
-            In Chrome, Edge or Brave, open <code>chrome://extensions</code> (paste it in the address bar) and turn on{" "}
-            <strong>Developer mode</strong> at the top right.
-          </li>
-          <li>
-            Click <strong>Load unpacked</strong> and choose the <strong>findintern-extension</strong> folder. Pin it from
-            the puzzle-piece menu so the FindIntern icon stays in your toolbar.
-          </li>
-          <li>
-            Press <strong>Generate extension token</strong> below, copy it, then click the FindIntern icon and paste it.
-            The address is filled in already
-            {typeof window !== "undefined" && window.location.origin !== "https://findintern.tech"
-              ? ` (change it to ${window.location.origin})`
-              : ""}
-            .
-          </li>
-        </ol>
-
-        {fresh && (
-          <Alert tone="success">
-            <p className="font-semibold">Copy your extension token now (it will not be shown again):</p>
-            <div className="mt-2 flex items-center gap-2">
-              <code className="flex-1 overflow-x-auto rounded-lg border border-emerald-500/30 glass p-2 font-mono text-[11px]">
-                {fresh}
-              </code>
+        {version ? (
+          <div className="flex flex-col gap-3">
+            <p className="text-[13px] text-label">
+              <Check className="mr-1 inline size-4 text-emerald-500" />
+              The extension is installed (version {version}).{" "}
+              {connectedAs === null && "Connect it to your account:"}
+            </p>
+            {connectedAs !== null ? (
+              <Alert tone="success">
+                Connected{connectedAs ? ` as ${connectedAs}` : ""}. Open any application form from FindIntern and click
+                the FindIntern icon → Fill this form.
+              </Alert>
+            ) : (
               <Button
-                size="sm"
-                variant="secondary"
-                icon={copied ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
-                onClick={() => {
-                  void navigator.clipboard.writeText(fresh);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 2000);
-                }}
+                className="w-fit"
+                loading={connect.pending}
+                icon={<Puzzle className="size-4" />}
+                onClick={() =>
+                  connect
+                    .run(async () => {
+                      const t = await newToken("Browser extension");
+                      try {
+                        return await connectExtension(t.token);
+                      } catch (err) {
+                        await api(`/tokens/${t.id}`, { method: "DELETE" }); // don't leave an unused token
+                        throw err;
+                      }
+                    })
+                    .then(async (email) => {
+                      if (email === undefined) return;
+                      setConnectedAs(email);
+                      await Promise.all([reload(), refresh()]);
+                    })
+                }
               >
-                {copied ? "Copied" : "Copy"}
+                Connect the extension
               </Button>
-            </div>
-          </Alert>
+            )}
+            {connect.error && <Alert tone="error">{connect.error}</Alert>}
+          </div>
+        ) : (
+          <ExtensionInstallSteps
+            connectStep={
+              <>
+                Come back here and <strong className="text-label">reload this page</strong>. A{" "}
+                <strong className="text-label">Connect the extension</strong> button appears: press it and you&apos;re done.
+              </>
+            }
+          />
         )}
 
-        {create.error && <Alert tone="error">{create.error}</Alert>}
+        <button
+          type="button"
+          className="w-fit text-xs text-label-3 underline hover:text-label"
+          onClick={() => setByHand((v) => !v)}
+        >
+          {byHand ? "Hide" : "Connect by hand instead (another browser or address)"}
+        </button>
 
-        <div>
-          <Button
-            size="sm"
-            loading={create.pending}
-            icon={<Key className="size-3.5" />}
-            onClick={async () => {
-              const t = await create.run(() => api<Token & { token: string }>("/tokens", { json: { name: "Browser extension" } }));
-              if (t) {
-                setFresh(t.token);
-                await reload();
-              }
-            }}
-          >
-            Generate extension token
-          </Button>
-        </div>
+        {byHand && (
+          <div className="flex flex-col gap-3">
+            <p className="text-label-2">
+              Generate a token, click the FindIntern icon, enter this address (
+              {typeof window !== "undefined" ? window.location.origin : ""}) and paste the token.
+            </p>
+            {fresh && (
+              <Alert tone="success">
+                <p className="font-semibold">Copy your extension token now (it will not be shown again):</p>
+                <div className="mt-2 flex items-center gap-2">
+                  <code className="flex-1 overflow-x-auto rounded-lg border border-emerald-500/30 glass p-2 font-mono text-[11px]">
+                    {fresh}
+                  </code>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={copied ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
+                    onClick={() => {
+                      void navigator.clipboard.writeText(fresh);
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    }}
+                  >
+                    {copied ? "Copied" : "Copy"}
+                  </Button>
+                </div>
+              </Alert>
+            )}
+            {create.error && <Alert tone="error">{create.error}</Alert>}
+            <Button
+              size="sm"
+              className="w-fit"
+              variant="secondary"
+              loading={create.pending}
+              icon={<Key className="size-3.5" />}
+              onClick={async () => {
+                const t = await create.run(() => newToken("Browser extension"));
+                if (t) {
+                  setFresh(t.token);
+                  await Promise.all([reload(), refresh()]);
+                }
+              }}
+            >
+              Generate extension token
+            </Button>
+          </div>
+        )}
 
         {tokens.length > 0 && (
           <ul className="divide-y divide-separator rounded-xl border border-separator bg-fill text-xs">
@@ -681,7 +727,7 @@ export function ExtensionTokens() {
                   className="rounded-lg p-1 text-zinc-400 hover:text-red-600"
                   onClick={async () => {
                     await api(`/tokens/${t.id}`, { method: "DELETE" });
-                    await reload();
+                    await Promise.all([reload(), refresh()]);
                   }}
                 >
                   <Trash2 className="size-3.5" />

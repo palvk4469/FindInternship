@@ -6,6 +6,7 @@ const PUBLIC_PATHS = [
   "/try",
   "/reviews",
   "/support",
+  "/extension",
   "/programs",
   "/paths",
   "/check",

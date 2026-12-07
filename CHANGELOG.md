@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 - The browser extension can be downloaded from the site (Settings → Extension), with step-by-step install instructions. It comes set up for findintern.tech, so students only paste a token.
+- One-click connect for the extension: once it's installed, Settings → Extension shows **Connect the extension**, which hands it a token for the student's account. No copying or pasting (connecting by hand still works).
+- A public install guide at `/extension` to share, linked from the site footer.
 - Students without the extension are told about it: in the "Get better results" pop-up, and on any application form they fill on the company's site.
 - `SHARED_AI_MATCHING_PER_DAY` (default 15): with the shared key, AI scores each student's best matches up to this many a day, so matches get AI notes without using up the quota tailoring needs.
 
