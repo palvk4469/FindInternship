@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-07
+
+The first public release: everything below is what FindIntern does today, hosted at findintern.tech and ready to self-host.
+
 ### Added
 - `THIRD_PARTY_NOTICES.md`, plus the MIT license of the bundled liquid-glass code next to it. `.github/CODEOWNERS` and `.editorconfig` are new. `.gitignore` and the Docker ignore files now keep keys, `.env` files, backups, dumps and logs out of commits and images.
 - The home page shows six of the newest internships (one per company first, three on phones), with a link to the full list. It reuses the public list's cached answer and disappears if the list can't load.
@@ -14,33 +18,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - Students without the extension are told about it: in the "Get better results" pop-up, and on any application form they fill on the company's site.
 - `GEMINI_MODEL` picks the Gemini model for the server's shared key (for example `gemini-3.5-flash-lite` while the main model is overloaded), and `LLM_MATCHING_PROVIDER` lets background match scoring start with another provider, so it doesn't use the per-minute allowance that students' tailoring waits on.
 - `SHARED_AI_MATCHING_PER_DAY` (default 15): with the shared key, AI scores each student's best matches up to this many a day, so matches get AI notes without using up the quota tailoring needs.
-
-### Removed
-- The unused support backend (`/api/support`, the `support_actions` table and the `SUPPORT_*` payment-link settings). The support page has listed only free ways to help since #61. A migration drops the table, which held no rows.
-
-### Fixed
-- A harvest interrupted soon after it began (for example by a deploy) no longer stays "running" until the next worker restart, which kept its source from running again. The 15-minute sweep now clears any run older than the job timeout.
-- Requests no longer keep a database connection while they wait on an AI provider or the mail server. The API has six connections on a small server, so a handful of students tailoring resumes (or signing up) at once used to stall every other page until they finished.
-- Linking duplicate listings loads candidates in batches instead of one query per listing. On the offload worker, about 120 ms from the database, a big board harvest spent minutes on these queries.
-- Locations with a missing part no longer show a gap ("Bursa, , Türkiye" now reads "Bursa, Türkiye").
-- A busy free OpenRouter model now hands over to the next shared provider at once (and rests for five minutes) instead of the request waiting while it retries.
-- Hourly matching checks only listings that are new since the last check. Jobs a student's filters left out aren't loaded again until the daily full check, or at once when their profile or preferences change.
-- Matching no longer loads every open job's full text on each run: unchanged matches are checked from ids and warning flags only (a job flagged as risky since still drops out), and jobs that do need scoring load in batches. Hourly matching for everyone uses far less memory on a small server.
-- Changes to `ADMIN_EMAIL` now apply at every sign-in, including password logins and returning Google sign-ins.
-- A shared-key AI request counts against the student's daily allowance only when it gets an answer, so provider outages don't use it up.
-- Harvests interrupted by a worker restart are marked failed on startup, and their source is due again straight away instead of after a full interval.
-- The admin System page caches its checks for 10 seconds, so leaving it open doesn't load the server.
-- Connecting the browser extension restores its previous connection if the new one fails.
-- A Gemini model under heavy demand could hang for minutes. Each attempt now gets 45 seconds, then the lite model takes over (or the next shared provider does), so students aren't left waiting.
-
-### Changed
-- `LLM_FALLBACK_PROVIDER` takes a list (for example `gemini,openrouter`). Each provider is tried in order when the one before is busy or out of quota, and a provider that ran out of quota is skipped for five minutes, so students don't wait on a call that will fail.
-- The offload worker also checks students' inboxes for replies and syncs coding profiles. Matching stays on the main server: it reads every open job, which is about five times slower across the tunnel.
-- Careerlift is paused: its terms of use don't allow reusing its listings. The source is now off by default, its open listings are closed (an identical listing from another site takes over when there is one), and an admin can turn it back on only with Careerlift's permission.
-- Tailored resumes are built to get through applicant tracking systems: skills from the student's own profile that the job asks for are added to the resume if the AI left them out (nothing the student doesn't have), the summary names the kind of work and the listed tools the student really has, the name sits on its own line for parsers, and the PDF carries the author and skills as metadata.
-- Tailored resumes have a new look: the LaTeX typeface (CMU Serif, bundled), a centered name over a contact line with the student's email and tidy clickable links, ruled section headings, company and location over title and dates, an italic tech line under each project, justified bullets with figures in bold, and Education before Experience. Long resumes are tightened to fit one page. The text layer stays clean for applicant tracking systems.
-
-### Added
 - Insights for admins: how many students sign up and come back, where they drop off (from sign-up to offer), what FindIntern did for them, the interviews and offers students report, open jobs per source, and what is failing (mail, applications, harvests, broken boards). It also lists the latest sign-ups and current admins.
 - Students can mark what came of a sent application (interview, offer, accepted, rejected). This feeds Insights.
 - `ADMIN_EMAIL` takes several comma-separated addresses.
@@ -51,19 +28,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - Link previews and search: a share image for X, Reddit and others, page titles and descriptions for social cards, a sitemap, and robots.txt that lists it and lets crawlers fetch the share image and page assets. Public pages (internships, try it, reviews, support) can be indexed.
 - An optional second worker for a machine that is not always online (`WORKER_ROLE=offload`, `arq app.workers.main.OffloadWorkerSettings`). While it checks in, the main worker hands it harvests, board mining and hiring signals; when it goes quiet, the main worker runs them itself. Matching stays on the main server, which has students' files. System shows whether it is online.
 - A two-question feedback pop-up for signed-in students: what gets in their way most, then (optionally) what to build or fix next. It appears only after a second day of use, "Not now" hides it for two weeks, and an answer stops it for two months. Admins read the answers on System.
-
-### Removed
-- Unused glass components (dialog, menu, toast, select and others) that no page used, about 13,000 lines.
-
-### Changed
-- Per-IP limits on sign-up, sign-in, codes and public pages are higher, so a whole college network or a mobile carrier sharing one address isn't locked out. Per-account limits (3 sign-ups and 15 sign-ins per address, 5 tries per code) are unchanged.
-- The Support page asks for nothing that costs money. It says what stays free (every feature, no paid tier, open source) and lists free ways to help: star the repo, write a review, share it, suggest a company, report a bug.
-- All jobs and Open internships list jobs as cards in a grid, or as rows in a list (the choice is remembered). Each card shows the company, role, place, pay, type and duration with icons, New and Closing-soon badges, the top three skills, and Apply as the main button. Filters sit in one compact row, "Posted" is a row of pills (24 hours to All), and the count and sort sit beside the grid. Job details open in a sheet.
-- "New today" on Open internships counts new internships only; it counted every new job, so it could be larger than the number of open internships.
-- A new look throughout, in the style of Apple's glass design: translucent, blurred panels over a soft colour wallpaper, system colours and fonts (SF Pro on Apple devices, Inter elsewhere), capsule buttons, iOS-style switches, sheets for dialogs, a floating sidebar with coloured icons, a floating tab bar on phones, and a title bar that appears as the page's heading scrolls away. Motion uses springs: pages rise in on navigation, the selection glides between items, buttons give under a press, score rings fill in, and lists appear one item after another. Reduced motion and reduced transparency settings are respected. The hero and a few controls use real refracting glass (WebGL), falling back to CSS without it.
-- The landing page, README and page descriptions no longer say "autopilot" or "without the copy-paste". They promise what's true: the right internships, a clear note of how much work each is to apply for, and a minute or two to apply, with a plain answer about accounts on company sites.
-
-### Added
 - More ways to filter and sort Jobs, Matches and the public internship list: posted within (24 hours to 90 days), oldest first, closing soon and easiest to apply, plus a status filter (open, closed, expired, all) on Jobs.
 - "Continue with Google" on the sign-in and sign-up pages when the server sets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (hidden otherwise). Only Google-verified addresses are accepted, the usual sign-up limits apply, and an unfinished email sign-up for the same address loses its password, so nobody can claim an address before its owner. Google-only accounts set a password with "Forgot your password?" to delete the account.
 - Request metrics: System shows requests, error and rate-limit counts, p95 latency, memory and the busiest routes; Prometheus can scrape `/metrics` inside the server's network (optionally behind `METRICS_TOKEN`).
@@ -80,7 +44,37 @@ All notable changes to this project are documented here. The format follows [Kee
 - Experience dates use month and year pickers with "I currently work here", and warn when an end date comes before the start; education years are pickers too. Dates are saved as before ("Jan 2026", "Present"). Experience now shows its location field, and long bullet points wrap instead of being cut off.
 - "Forgot your password?" in Settings, next to both password fields: it emails a reset code to your address, and resetting keeps you signed in on this device.
 
+### Changed
+- `LLM_FALLBACK_PROVIDER` takes a list (for example `gemini,openrouter`). Each provider is tried in order when the one before is busy or out of quota, and a provider that ran out of quota is skipped for five minutes, so students don't wait on a call that will fail.
+- The offload worker also checks students' inboxes for replies and syncs coding profiles. Matching stays on the main server: it reads every open job, which is about five times slower across the tunnel.
+- Careerlift is paused: its terms of use don't allow reusing its listings. The source is now off by default, its open listings are closed (an identical listing from another site takes over when there is one), and an admin can turn it back on only with Careerlift's permission.
+- Tailored resumes are built to get through applicant tracking systems: skills from the student's own profile that the job asks for are added to the resume if the AI left them out (nothing the student doesn't have), the summary names the kind of work and the listed tools the student really has, the name sits on its own line for parsers, and the PDF carries the author and skills as metadata.
+- Tailored resumes have a new look: the LaTeX typeface (CMU Serif, bundled), a centered name over a contact line with the student's email and tidy clickable links, ruled section headings, company and location over title and dates, an italic tech line under each project, justified bullets with figures in bold, and Education before Experience. Long resumes are tightened to fit one page. The text layer stays clean for applicant tracking systems.
+- Per-IP limits on sign-up, sign-in, codes and public pages are higher, so a whole college network or a mobile carrier sharing one address isn't locked out. Per-account limits (3 sign-ups and 15 sign-ins per address, 5 tries per code) are unchanged.
+- The Support page asks for nothing that costs money. It says what stays free (every feature, no paid tier, open source) and lists free ways to help: star the repo, write a review, share it, suggest a company, report a bug.
+- All jobs and Open internships list jobs as cards in a grid, or as rows in a list (the choice is remembered). Each card shows the company, role, place, pay, type and duration with icons, New and Closing-soon badges, the top three skills, and Apply as the main button. Filters sit in one compact row, "Posted" is a row of pills (24 hours to All), and the count and sort sit beside the grid. Job details open in a sheet.
+- "New today" on Open internships counts new internships only; it counted every new job, so it could be larger than the number of open internships.
+- A new look throughout, in the style of Apple's glass design: translucent, blurred panels over a soft colour wallpaper, system colours and fonts (SF Pro on Apple devices, Inter elsewhere), capsule buttons, iOS-style switches, sheets for dialogs, a floating sidebar with coloured icons, a floating tab bar on phones, and a title bar that appears as the page's heading scrolls away. Motion uses springs: pages rise in on navigation, the selection glides between items, buttons give under a press, score rings fill in, and lists appear one item after another. Reduced motion and reduced transparency settings are respected. The hero and a few controls use real refracting glass (WebGL), falling back to CSS without it.
+- The landing page, README and page descriptions no longer say "autopilot" or "without the copy-paste". They promise what's true: the right internships, a clear note of how much work each is to apply for, and a minute or two to apply, with a plain answer about accounts on company sites.
+
+### Removed
+- The unused support backend (`/api/support`, the `support_actions` table and the `SUPPORT_*` payment-link settings). The support page has listed only free ways to help since #61. A migration drops the table, which held no rows.
+- Unused glass components (dialog, menu, toast, select and others) that no page used, about 13,000 lines.
+
 ### Fixed
+- A harvest interrupted soon after it began (for example by a deploy) no longer stays "running" until the next worker restart, which kept its source from running again. The 15-minute sweep now clears any run older than the job timeout.
+- Requests no longer keep a database connection while they wait on an AI provider or the mail server. The API has six connections on a small server, so a handful of students tailoring resumes (or signing up) at once used to stall every other page until they finished.
+- Linking duplicate listings loads candidates in batches instead of one query per listing. On the offload worker, about 120 ms from the database, a big board harvest spent minutes on these queries.
+- Locations with a missing part no longer show a gap ("Bursa, , Türkiye" now reads "Bursa, Türkiye").
+- A busy free OpenRouter model now hands over to the next shared provider at once (and rests for five minutes) instead of the request waiting while it retries.
+- Hourly matching checks only listings that are new since the last check. Jobs a student's filters left out aren't loaded again until the daily full check, or at once when their profile or preferences change.
+- Matching no longer loads every open job's full text on each run: unchanged matches are checked from ids and warning flags only (a job flagged as risky since still drops out), and jobs that do need scoring load in batches. Hourly matching for everyone uses far less memory on a small server.
+- Changes to `ADMIN_EMAIL` now apply at every sign-in, including password logins and returning Google sign-ins.
+- A shared-key AI request counts against the student's daily allowance only when it gets an answer, so provider outages don't use it up.
+- Harvests interrupted by a worker restart are marked failed on startup, and their source is due again straight away instead of after a full interval.
+- The admin System page caches its checks for 10 seconds, so leaving it open doesn't load the server.
+- Connecting the browser extension restores its previous connection if the new one fails.
+- A Gemini model under heavy demand could hang for minutes. Each attempt now gets 45 seconds, then the lite model takes over (or the next shared provider does), so students aren't left waiting.
 - A harvest no longer keeps a database transaction open while it fetches from the network or prepares listings (normalising thousands of descriptions takes minutes of CPU). Only new, changed and relisted listings are checked for duplicates on each run, instead of every listing (one query each), which made a large harvest take many minutes over the offload worker's link. A large harvest held one for 20 minutes, which blocked a deploy's migration (and the API with it) until it ended.
 - The 1 GB server no longer swaps under a burst of visitors. Database connections per process are capped (`DB_POOL_SIZE`, `DB_MAX_OVERFLOW`; low in `docker-compose.small.yml`), because each one is a Postgres process of 10-25 MB, and the public job list and counts are kept for 30 seconds so a crowd of visitors costs one query.
 - Jobs past their deadline no longer stay on lists until their source's next successful harvest: every 15 minutes, all sources' jobs past their deadline are marked expired, and jobs no harvest has seen for 21 days are closed. A bare closing date now lasts the whole day instead of ending at midnight before it.
@@ -156,14 +150,15 @@ All notable changes to this project are documented here. The format follows [Kee
 - Settings: personal SMTP mailer with a test email and actionable error messages, pluggable AI provider (Gemini, OpenAI, Anthropic, Groq, Ollama) with a connection test. Secrets are encrypted at rest.
 - Account data export and permanent deletion.
 - Project foundation: FastAPI backend, Next.js web app, arq worker, Docker Compose stack (Postgres, Redis, Mailpit), CI and contributor docs.
+- Very large company boards that take more than one run to read now show their job count on the Sources page.
+- Dates like "2026-12-03 13:26:40 UTC" are read correctly.
+- Re-running a harvest, match refresh or form read within an hour silently did nothing (the job queue kept finished job ids). A form whose read was interrupted no longer stays "preparing" forever.
+- PDF work no longer blocks other API requests. Account export now includes applications, matches, remembered answers and tokens.
 
 ### Security
 - Blocked SSRF through student SMTP settings, redirects in the job fetcher, and sub-resources in the form browser. Mail passwords must travel over TLS in production.
 - Links from listings are limited to safe schemes, email headers are cleaned, and job text is marked untrusted in AI prompts. Auto mode leaves personal recruiter addresses for review.
 - Stricter production checks and container settings, a full Content-Security-Policy, narrower cross-origin rules, no OpenAPI schema in production, an open-redirect fix on login, pinned Python dependencies, and rate limits on password change and account deletion.
 
-### Fixed
-- Very large company boards that take more than one run to read now show their job count on the Sources page.
-- Dates like "2026-12-03 13:26:40 UTC" are read correctly.
-- Re-running a harvest, match refresh or form read within an hour silently did nothing (the job queue kept finished job ids). A form whose read was interrupted no longer stays "preparing" forever.
-- PDF work no longer blocks other API requests. Account export now includes applications, matches, remembered answers and tokens.
+[Unreleased]: https://github.com/palvk4469/FindInternship/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/palvk4469/FindInternship/releases/tag/v0.1.0
