@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Changed
+- `LLM_FALLBACK_PROVIDER` takes a list (for example `gemini,openrouter`). Each provider is tried in order when the one before is busy or out of quota, and a provider that ran out of quota is skipped for five minutes, so students don't wait on a call that will fail.
+- The offload worker also scores matches, checks students' inboxes for replies and syncs coding profiles. Auto-apply and alerts, which can attach a student's files, still run on the main server straight after scoring.
 - Careerlift is paused: its terms of use don't allow reusing its listings. The source is now off by default, its open listings are closed (an identical listing from another site takes over when there is one), and an admin can turn it back on only with Careerlift's permission.
 - Tailored resumes are built to get through applicant tracking systems: skills from the student's own profile that the job asks for are added to the resume if the AI left them out (nothing the student doesn't have), the summary names the kind of work and the listed tools the student really has, the name sits on its own line for parsers, and the PDF carries the author and skills as metadata.
 - Tailored resumes have a new look: the LaTeX typeface (CMU Serif, bundled), a centered name over a contact line with the student's email and tidy clickable links, ruled section headings, company and location over title and dates, an italic tech line under each project, justified bullets with figures in bold, and Education before Experience. Long resumes are tightened to fit one page. The text layer stays clean for applicant tracking systems.

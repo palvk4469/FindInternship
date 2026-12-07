@@ -43,6 +43,6 @@ def test_harvests_and_matching_are_heavy_but_student_jobs_are_not() -> None:
     names = {f.__name__ for f in worker.WorkerSettings.functions}
     assert {"harvest_due", "match_user", "sync_coding_profile"} <= names
     for fn in (worker.harvest_due, worker.harvest_source, worker.match_all):
-        assert hasattr(fn, "__wrapped__")
+        assert getattr(fn, "heavy", False)
     for fn in (worker.match_user, worker.sync_coding_profile, worker.dispatch):
-        assert not hasattr(fn, "__wrapped__")
+        assert not getattr(fn, "heavy", False)

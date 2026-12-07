@@ -144,6 +144,18 @@ scp -r azureuser@YOUR_SERVER_IP:findintern/backups ./findintern-backups
 scp azureuser@YOUR_SERVER_IP:findintern/.env ./findintern-backups/env
 ```
 
+To pull them automatically to another machine (for example the offload worker's), give it a key
+that can only read the backups folder. On the server, add its public key to
+`~/.ssh/authorized_keys` as
+`command="/usr/bin/rrsync -ro /home/azureuser/findintern/backups",restrict ssh-ed25519 AAAA...`.
+Then on the other machine, in `crontab -e`:
+
+```bash
+23 * * * * flock -n /tmp/findintern-backup.lock rsync -a -e "ssh -i $HOME/.ssh/findintern_backup -o BatchMode=yes" azureuser@YOUR_SERVER_IP: $HOME/findintern-backups/ >> $HOME/findintern-backups.log 2>&1 && find $HOME/findintern-backups -type f -mtime +30 -delete
+```
+
+Once in a while, restore the newest dump into a throwaway Postgres to check it works.
+
 Keep the copy of `.env` private. Without its `ENCRYPTION_KEY`, the saved email passwords and AI keys in a backup can't be read, and with it they can.
 
 To restore a database backup into a fresh server, start the stack, then:
@@ -195,8 +207,10 @@ Two sites share about 1 GB, so watch `docker stats` after a launch. Each FindInt
 ## Offload worker (optional)
 
 A second machine that is often but not always online (a lab or home server) can take the heaviest
-background jobs (harvests, board mining and hiring signals) off a 1 GB server. Everything else,
-including matching, stays on the main server, because it needs students' uploaded files. While the
+background jobs off a 1 GB server: harvests, board mining, hiring signals, scoring matches, checking
+students' inboxes for replies and syncing coding profiles. Auto-apply, alerts, reading application
+forms and sending applications stay on the main server, because they can attach students'
+uploaded files; after scoring, the second machine hands those back. While the
 second machine's worker checks in (every 30 seconds), the main worker hands those jobs to it.
 When it goes quiet for 90 seconds, the main worker runs them itself again.
 

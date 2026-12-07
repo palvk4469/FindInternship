@@ -1,5 +1,5 @@
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, get_args
 
 from cryptography.fernet import Fernet
 from pydantic import Field, model_validator
@@ -47,10 +47,10 @@ class Settings(BaseSettings):
     system_email_fallback_daily_limit: int = 0  # its own allowance; 0 = no limit
 
     llm_provider: LLMProvider = "gemini"
-    # Optional second provider for the server's shared key, used when the first is busy or its
-    # free quota runs out (e.g. LLM_PROVIDER=gemini, LLM_FALLBACK_PROVIDER=groq). Never used for
-    # students' own keys.
-    llm_fallback_provider: LLMProvider | Literal[""] = ""
+    # Optional providers for the server's shared key, tried in order when the one before is busy
+    # or its free quota runs out (e.g. LLM_PROVIDER=groq, LLM_FALLBACK_PROVIDER=gemini,openrouter).
+    # Never used for students' own keys.
+    llm_fallback_provider: str = ""
     gemini_api_key: str = ""
     openai_api_key: str = ""
     anthropic_api_key: str = ""
@@ -119,6 +119,13 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(default_factory=list)  # besides APP_URL
 
     @model_validator(mode="after")
+    def _check_fallbacks(self) -> "Settings":
+        unknown = set(llm_fallbacks(self)) - set(get_args(LLMProvider))
+        if unknown:
+            raise ValueError(f"LLM_FALLBACK_PROVIDER has unknown providers: {sorted(unknown)}")
+        return self
+
+    @model_validator(mode="after")
     def _check_secrets(self) -> "Settings":
         if self.env != "prod":
             return self
@@ -136,6 +143,13 @@ class Settings(BaseSettings):
         if problems:
             raise ValueError("Unsafe production settings: " + "; ".join(problems))
         return self
+
+
+def llm_fallbacks(settings: "Settings | None" = None) -> list[str]:
+    """LLM_FALLBACK_PROVIDER as an ordered list of provider names, without repeats."""
+    raw = (settings or get_settings()).llm_fallback_provider
+    names = [n.strip().lower() for n in raw.split(",") if n.strip()]
+    return list(dict.fromkeys(names))
 
 
 def admin_emails() -> set[str]:
