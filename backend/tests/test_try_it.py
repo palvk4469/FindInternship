@@ -120,7 +120,9 @@ async def test_off_when_public_jobs_disabled(
     assert (await client.post("/api/public/try", data={"text": "x"})).status_code == 404
 
 
-async def test_import_after_signup(client: AsyncClient, outbox: MemoryTransport) -> None:
+async def test_import_after_signup(
+    client: AsyncClient, outbox: MemoryTransport, enqueued: list[tuple[str, tuple[object, ...]]]
+) -> None:
     out = (
         await client.post("/api/public/try", files={"file": ("r.pdf", make_pdf(RESUME_LINES))})
     ).json()
@@ -133,3 +135,4 @@ async def test_import_after_signup(client: AsyncClient, outbox: MemoryTransport)
     assert "Python" in profile["facts"]["skills"]
     prefs = (await client.get("/api/preferences")).json()
     assert prefs["graduation_year"] == 2026 and prefs["roles"]
+    assert [name for name, _ in enqueued] == ["match_user"]

@@ -36,6 +36,8 @@ export const metadata: Metadata = {
     description:
       "Open-source internship finder: merges duplicates, flags scams, tailors resumes from confirmed facts only, and prepares applications.",
   },
+  // Opened from the home screen (see manifest.ts), it runs full screen like an app.
+  appleWebApp: { capable: true, title: "FindIntern", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

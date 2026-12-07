@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- FindIntern can be installed to a phone's home screen. It has a web app manifest and app icons, and opens full screen like an app.
+- The dashboard lists the student's five best matches at the top.
+- A one-tap card on the dashboard and matches page sends the 3 best new matches to Telegram every morning.
+
+### Changed
+- Onboarding is two steps: upload a resume, then one "Looks right?" check of roles, job types, batch and cities. Matching starts as soon as the resume is read, and the matches page shows progress until the first results arrive.
+- Checking your details, connecting email and adding an AI key are no longer onboarding steps. They're asked for where they're needed (the first application) and stay on the dashboard checklist.
+- Returning students go straight to the dashboard. Previously anyone who hadn't connected email or an AI key was sent back to onboarding at every sign-in.
+- On phones:
+  - Match cards show Apply and Shortlist, with the other actions under More.
+  - Applications open as a list.
+  - The matches page leads with the matches.
+- The favicon uses the same blue mark as the site header.
+
 ## [0.1.0] - 2026-12-07
 
 The first public release: everything below is what FindIntern does today, hosted at findintern.tech and ready to self-host.

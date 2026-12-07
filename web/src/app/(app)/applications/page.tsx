@@ -22,7 +22,8 @@ const TABS = [
 type Tab = (typeof TABS)[number]["key"];
 
 export default function ApplicationsPage() {
-  const [view, setView] = useState<"kanban" | "list">("kanban");
+  // The board needs width; phones start on the list. Chosen after mount, so there's one fetch.
+  const [view, setView] = useState<"kanban" | "list" | null>(null);
   const [tab, setTab] = useState<Tab>("needs_action");
   const [data, setData] = useState<ApplicationPage | null>(null);
   const [allData, setAllData] = useState<Application[] | null>(null);
@@ -60,6 +61,12 @@ export default function ApplicationsPage() {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    setView((v) => v ?? (window.matchMedia("(max-width: 767px)").matches ? "list" : "kanban"));
+  }, []);
+
+  useEffect(() => {
+    if (view === null) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (view === "kanban") void loadAll();
     else void loadGroup();
   }, [view, loadAll, loadGroup]);
@@ -85,7 +92,7 @@ export default function ApplicationsPage() {
         <div className="flex items-center gap-3">
           <GlassTabs
             aria-label="Applications view mode"
-            value={view}
+            value={view ?? "kanban"}
             onValueChange={setView}
             size="sm"
             options={[
