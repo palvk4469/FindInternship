@@ -9,9 +9,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - One-click connect for the extension: once it's installed, Settings → Extension shows **Connect the extension**, which hands it a token for the student's account. No copying or pasting (connecting by hand still works).
 - A public install guide at `/extension` to share, linked from the site footer.
 - Students without the extension are told about it: in the "Get better results" pop-up, and on any application form they fill on the company's site.
+- `GEMINI_MODEL` picks the Gemini model for the server's shared key (for example `gemini-3.5-flash-lite` while the main model is overloaded), and `LLM_MATCHING_PROVIDER` lets background match scoring start with another provider, so it doesn't use the per-minute allowance that students' tailoring waits on.
 - `SHARED_AI_MATCHING_PER_DAY` (default 15): with the shared key, AI scores each student's best matches up to this many a day, so matches get AI notes without using up the quota tailoring needs.
 
 ### Fixed
+- A busy free OpenRouter model now hands over to the next shared provider at once (and rests for five minutes) instead of the request waiting while it retries.
 - Hourly matching checks only listings that are new since the last check. Jobs a student's filters left out aren't loaded again until the daily full check, or at once when their profile or preferences change.
 - Matching no longer loads every open job's full text on each run: unchanged matches are checked from ids and warning flags only (a job flagged as risky since still drops out), and jobs that do need scoring load in batches. Hourly matching for everyone uses far less memory on a small server.
 - Changes to `ADMIN_EMAIL` now apply at every sign-in, including password logins and returning Google sign-ins.

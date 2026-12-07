@@ -14,7 +14,15 @@ from app.models import UserSettings
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import Contact, ExtractionResult, ProfileFacts
 from app.security import encrypt_secret
-from app.services.llm import LLMError, LLMQuotaError, _SharedKey, gemini, get_llm, get_matching_llm
+from app.services.llm import (
+    LLMBusyError,
+    LLMError,
+    LLMQuotaError,
+    _SharedKey,
+    gemini,
+    get_llm,
+    get_matching_llm,
+)
 from app.services.llm.openai_compat import OpenAICompatProvider
 from app.services.resume.autofill import fill_preferences, graduation_year, suggest_roles
 from app.services.resume.extract import heuristic_extract
@@ -478,8 +486,8 @@ def _openrouter_error(status: int, message: str) -> openai.APIStatusError:
     ("message", "expected"),
     [
         ("Rate limit exceeded: free-models-per-day", LLMQuotaError),
-        ("Rate limit exceeded: free-models-per-min", LLMError),
-        ("Provider is temporarily rate-limited upstream", LLMError),
+        ("Rate limit exceeded: free-models-per-min", LLMBusyError),
+        ("Provider is temporarily rate-limited upstream", LLMBusyError),
     ],
 )
 async def test_openrouter_only_reports_quota_when_the_key_is_spent(

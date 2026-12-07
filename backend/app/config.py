@@ -57,6 +57,12 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     openrouter_api_key: str = ""
     openrouter_model: str = ""
+    # The Gemini model for the server's shared key; empty = the built-in default (which falls back
+    # to the lite model when busy). Set it to a lite model to skip waiting on a busy one.
+    gemini_model: str = ""
+    # Optional: the shared provider that scores matches first (e.g. gemini), so background scoring
+    # doesn't use the per-minute allowance of LLM_PROVIDER that students' tailoring waits on.
+    llm_matching_provider: str = ""
     # Scoring makes many AI calls per student. Turn this off when a shared key has a small quota:
     # matches then use keyword scoring unless the student has added their own key.
     shared_ai_matching: bool = True
@@ -123,7 +129,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _check_fallbacks(self) -> "Settings":
-        unknown = set(llm_fallbacks(self)) - set(get_args(LLMProvider))
+        names = set(llm_fallbacks(self))
+        if self.llm_matching_provider:
+            names.add(self.llm_matching_provider)
+        unknown = names - set(get_args(LLMProvider))
         if unknown:
             raise ValueError(f"LLM_FALLBACK_PROVIDER has unknown providers: {sorted(unknown)}")
         return self

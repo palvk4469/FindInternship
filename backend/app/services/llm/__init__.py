@@ -10,12 +10,19 @@ from pydantic import BaseModel
 from app.config import get_settings, llm_fallbacks
 from app.models import UserSettings
 from app.security import decrypt_secret
-from app.services.llm.base import LLMError, LLMProvider, LLMQuotaError, strict_json_schema
+from app.services.llm.base import (
+    LLMBusyError,
+    LLMError,
+    LLMProvider,
+    LLMQuotaError,
+    strict_json_schema,
+)
 from app.services.llm.quota import consume_shared_quota, ensure_shared_quota, used_today
 
 log = logging.getLogger(__name__)
 
 __all__ = [
+    "LLMBusyError",
     "LLMError",
     "LLMProvider",
     "LLMQuotaError",
@@ -33,9 +40,9 @@ SHARED_QUOTA_MESSAGE = (
 )
 
 
-# A shared provider that ran out of quota is skipped for a while, so students don't wait on a
-# call that is sure to fail before the next provider gets it. Per process; quotas reset on their
-# own, so nothing needs to persist.
+# A shared provider that ran out of quota, or whose free hosts are rate-limited, is skipped for a
+# while, so students don't wait on a call that is sure to fail before the next provider gets it.
+# Per process; quotas reset on their own, so nothing needs to persist.
 QUOTA_COOLDOWN_SECONDS = 300
 _cooling: dict[str, float] = {}
 
@@ -81,7 +88,7 @@ class _SharedKey:
                 result = await provider.generate_json(system=system, prompt=prompt, schema=schema)
             except LLMError as exc:
                 last = exc
-                if isinstance(exc, LLMQuotaError):
+                if isinstance(exc, LLMQuotaError | LLMBusyError):
                     _cool(provider.name)
                 if i + 1 < len(ready):
                     log.warning("shared %s failed (%s), trying %s",
@@ -192,9 +199,22 @@ def get_matching_llm(
     """The provider for scoring matches, which may be limited to students' own keys."""
     llm = get_llm(user_settings, user_id=user_id)
     if isinstance(llm, _SharedKey):
-        if not get_settings().shared_ai_matching:
+        s = get_settings()
+        if not s.shared_ai_matching:
             return None
         llm.metered = False
+        # Background scoring can start with another server provider (LLM_MATCHING_PROVIDER), so
+        # it doesn't use the per-minute allowance that students' own tailoring waits on.
+        first = s.llm_matching_provider
+        chain = [llm._inner, *llm._fallbacks]
+        if first and first != llm._inner.name:
+            preferred = [p for p in chain if p.name == first]
+            if not preferred and (built := _build_provider(None, provider_name=first)):
+                preferred = [built]
+            if preferred:
+                llm._inner = preferred[0]
+                llm._fallbacks = [p for p in chain if p.name != first]
+                llm.name, llm.model = llm._inner.name, llm._inner.model
     return llm
 
 
@@ -224,6 +244,8 @@ def _build_provider(
     if provider == "gemini":
         from app.services.llm.gemini import GeminiProvider
 
+        if not user_key:
+            model = model or s.gemini_model  # the server's own pick for its shared key
         return GeminiProvider(key, model)
     if provider == "anthropic":
         from app.services.llm.anthropic_provider import AnthropicProvider

@@ -21,6 +21,10 @@ class LLMQuotaError(LLMError):
     """The provider refused the request because the key's quota or rate limit is used up."""
 
 
+class LLMBusyError(LLMError):
+    """The provider (or the model's host) is rate-limiting everyone for now; the key is fine."""
+
+
 class LLMProvider(Protocol):
     name: str
     model: str
