@@ -108,7 +108,7 @@ class Settings(BaseSettings):
     db_pool_size: int = 5
     db_max_overflow: int = 10
     allowed_email_domains: list[str] = Field(default_factory=list)  # e.g. ["nitap.ac.in"]
-    # The account that becomes admin. Empty: the first account to verify its email.
+    # The accounts that are admins, comma-separated. Empty: the first account to verify its email.
     admin_email: str = ""
     # Student mail settings may point at private addresses (default: everywhere but prod).
     allow_private_smtp: bool | None = None
@@ -136,6 +136,11 @@ class Settings(BaseSettings):
         if problems:
             raise ValueError("Unsafe production settings: " + "; ".join(problems))
         return self
+
+
+def admin_emails() -> set[str]:
+    """ADMIN_EMAIL as a set of lowercase addresses."""
+    return {e.strip().lower() for e in get_settings().admin_email.split(",") if e.strip()}
 
 
 @lru_cache

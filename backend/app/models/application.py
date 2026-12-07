@@ -67,6 +67,9 @@ class Application(UUIDPk, TimestampMixin, Base):
     # True when the form is protected against bots: the student submits it themselves.
     student_submits: Mapped[bool] = mapped_column(default=False)
     screenshot_path: Mapped[str] = mapped_column(String(500), default="")
+    # What came of it, as the student reports it: "" | interview | offer | accepted | rejected.
+    result: Mapped[str] = mapped_column(String(20), default="", server_default="", index=True)
+    result_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ApplicationEvent(UUIDPk, Base):

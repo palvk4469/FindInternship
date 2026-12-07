@@ -18,6 +18,7 @@ from app.schemas.applications import (
     ApplyRequest,
     EventOut,
     MarkRequest,
+    ResultRequest,
     SavedAnswerOut,
     SendRequest,
     TokenRequest,
@@ -49,6 +50,7 @@ def _out(app: Application, job: Job, warnings: list[str] | None = None) -> Appli
         to_address=app.to_address, subject=app.subject, body=app.body,
         action_reason=app.action_reason, scheduled_at=app.scheduled_at,
         submitted_at=app.submitted_at, replied_at=app.replied_at, reply_kind=app.reply_kind,
+        result=app.result, result_at=app.result_at,
         error=app.error, created_at=app.created_at,
         updated_at=app.updated_at, match_id=app.match_id, job=JobOut.model_validate(job),
         form_url=app.form_url, form_plan=app.form_plan, student_submits=app.student_submits,
@@ -263,6 +265,26 @@ async def mark_application(
         await _mark(session, app, body.action, body.note)
     except InvalidTransition as exc:
         raise HTTPException(409, str(exc)) from None
+    await session.commit()
+    await session.refresh(app)
+    return _out(app, job)
+
+
+@router.put("/applications/{app_id}/result")
+async def set_result(
+    app_id: uuid.UUID, body: ResultRequest, user: VerifiedUser, session: SessionDep
+) -> ApplicationOut:
+    """What came of an application: an interview, an offer, accepted, or a rejection."""
+    app, job = await _owned(session, user, app_id)
+    if body.result and app.status not in ("submitted", "replied"):
+        raise HTTPException(409, "Mark it as applied first.")
+    if body.result != app.result:
+        app.result = body.result
+        app.result_at = datetime.now(UTC) if body.result else None
+        note = f"Result: {body.result}." if body.result else "Result cleared."
+        session.add(ApplicationEvent(application_id=app.id, from_status=app.status,
+                                     to_status=app.status, actor="student", note=note,
+                                     data={"result": body.result}))  # fmt: skip
     await session.commit()
     await session.refresh(app)
     return _out(app, job)

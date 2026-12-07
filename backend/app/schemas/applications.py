@@ -25,6 +25,14 @@ class MarkRequest(BaseModel):
     note: str = Field(default="", max_length=500)
 
 
+ApplicationResult = Literal["", "interview", "offer", "accepted", "rejected"]
+
+
+class ResultRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    result: ApplicationResult
+
+
 class EventOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     at: datetime
@@ -47,6 +55,8 @@ class ApplicationOut(BaseModel):
     submitted_at: datetime | None
     replied_at: datetime | None = None
     reply_kind: str = ""
+    result: str = ""
+    result_at: datetime | None = None
     error: str
     created_at: datetime
     updated_at: datetime

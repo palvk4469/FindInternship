@@ -41,6 +41,7 @@ export const config = {
     "/matches/:path*",
     "/applications/:path*",
     "/system/:path*",
+    "/insights/:path*",
     "/sources/:path*",
     "/hiring-now/:path*",
     "/outreach/:path*",

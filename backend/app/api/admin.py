@@ -12,6 +12,7 @@ from app.config import get_settings
 from app.deps import AdminUser, SessionDep
 from app.metrics import metrics
 from app.models import Application, EmailLog, HarvestRun, Job, Match, User
+from app.services import insights as insights_service
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 HEARTBEAT_KEY = "findintern:worker:heartbeat"
@@ -127,3 +128,10 @@ async def system(user: AdminUser, session: SessionDep) -> dict[str, Any]:
             for r in runs
         ],  # fmt: skip
     }
+
+
+@router.get("/insights")
+async def insights(user: AdminUser, session: SessionDep) -> dict[str, Any]:
+    """Students, the onboarding funnel, what FindIntern helped with, outcomes, job supply and
+    what's failing, in one call for the admin's Insights page."""
+    return await insights_service.compute(session)

@@ -10,6 +10,9 @@ All notable changes to this project are documented here. The format follows [Kee
 - Tailored resumes have a new look: the LaTeX typeface (CMU Serif, bundled), a centered name over a contact line with the student's email and tidy clickable links, ruled section headings, company and location over title and dates, an italic tech line under each project, justified bullets with figures in bold, and Education before Experience. Long resumes are tightened to fit one page. The text layer stays clean for applicant tracking systems.
 
 ### Added
+- Insights for admins: how many students sign up and come back, where they drop off (from sign-up to offer), what FindIntern did for them, the interviews and offers students report, open jobs per source, and what is failing (mail, applications, harvests, broken boards). It also lists the latest sign-ups and current admins.
+- Students can mark what came of a sent application (interview, offer, accepted, rejected). This feeds Insights.
+- `ADMIN_EMAIL` takes several comma-separated addresses.
 - An ATS check on every tailored resume, read from the PDF's own text: a score from keyword match with the listing, the job title's words and five format checks, which keywords it shows, which skills were added from the profile, and which ones the listing asks for that the student doesn't have (to learn, not to add).
 - Two more kinds of company boards: Workable (public jobs widget API) and Breezy HR (public careers feed). Both can be added on Sources and are found by board discovery.
 - A second SMTP account for system mail (`SMTP_FALLBACK_*`, for example Resend or Zoho). It sends when the first account fails, and goes first once the first one's daily allowance is used up. Routine mail pauses only when both allowances are nearly used.

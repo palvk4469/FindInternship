@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select
 
-from app.config import get_settings
+from app.config import admin_emails, get_settings
 from app.deps import CurrentUser, SessionDep, clear_session_cookie, set_session_cookie
 from app.models import Preferences, Profile, Resume, User, UserSettings
 from app.ratelimit import limit
@@ -163,10 +163,12 @@ async def verify(body: VerifyRequest, session: SessionDep, response: Response) -
 
 
 async def _maybe_make_admin(session: SessionDep, user: User) -> None:
-    """ADMIN_EMAIL if set; otherwise the first person to verify an account on a fresh install."""
-    configured = get_settings().admin_email.strip().lower()
+    """The accounts in ADMIN_EMAIL (comma-separated) if set, and only those: removing an address
+    takes admin away at that account's next sign-in. Otherwise the first person to verify an
+    account on a fresh install."""
+    configured = admin_emails()
     if configured:
-        user.is_admin = user.email == configured
+        user.is_admin = user.email.lower() in configured
         return
     has_admin = await session.scalar(select(func.count()).where(User.is_admin.is_(True)))
     if not has_admin:
