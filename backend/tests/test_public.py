@@ -37,6 +37,10 @@ async def test_public_jobs_without_login(client: AsyncClient) -> None:
         await client.get("/api/public/jobs", params={"job_type": "internship", "q": "frontend"})
     ).json()
     assert interns["total"] == 1
+    oldest = (await client.get("/api/public/jobs", params={"sort": "oldest"})).json()
+    assert [j["company"] for j in oldest["items"]] == ["Old Co", "Remote Co", "Acme Labs"]
+    fresh_3d = (await client.get("/api/public/jobs", params={"max_age_days": 4})).json()
+    assert [j["company"] for j in fresh_3d["items"]] == ["Acme Labs", "Remote Co"]
     assert (await client.get("/api/public/jobs", params={"page": 26})).status_code == 422
 
 

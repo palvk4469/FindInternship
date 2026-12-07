@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 import httpx
 import pytest
 from httpx import AsyncClient
@@ -7,6 +9,7 @@ from app.db import SessionLocal
 from app.services.harvest import run_source
 from app.services.mail import MemoryTransport
 from tests.conftest import signup_verified
+from tests.matching_helpers import make_job
 from tests.sources_helpers import make_fetcher
 
 
@@ -33,6 +36,63 @@ async def test_list_and_filter_jobs(user_client: AsyncClient) -> None:
 
 async def test_jobs_require_login(client: AsyncClient) -> None:
     assert (await client.get("/api/jobs")).status_code == 401
+
+
+async def test_jobs_sorting_freshness_and_status(user_client: AsyncClient) -> None:
+    now = datetime.now(UTC)
+    async with SessionLocal() as s:
+        s.add_all(
+            [
+                make_job(
+                    external_id="old-open",
+                    company="Legacy Co",
+                    posted_at=now - timedelta(days=45),
+                    first_seen=now,
+                    stipend_min=50000,
+                    stipend_max=60000,
+                    deadline=now + timedelta(days=10),
+                ),
+                make_job(
+                    external_id="new-open",
+                    company="Fresh Co",
+                    posted_at=now - timedelta(days=2),
+                    first_seen=now - timedelta(days=2),
+                    stipend_min=20000,
+                    stipend_max=25000,
+                    deadline=now + timedelta(days=3),
+                ),
+                make_job(
+                    external_id="closed-one",
+                    company="Closed Co",
+                    status="closed",
+                    posted_at=now - timedelta(days=1),
+                ),
+            ]
+        )
+        await s.commit()
+
+    newest = (await user_client.get("/api/jobs", params={"sort": "newest"})).json()
+    assert [j["company"] for j in newest["items"]] == ["Fresh Co", "Legacy Co"]
+
+    oldest = (await user_client.get("/api/jobs", params={"sort": "oldest"})).json()
+    assert [j["company"] for j in oldest["items"]] == ["Legacy Co", "Fresh Co"]
+
+    stipend = (await user_client.get("/api/jobs", params={"sort": "stipend"})).json()
+    assert [j["company"] for j in stipend["items"]] == ["Legacy Co", "Fresh Co"]
+
+    deadline = (await user_client.get("/api/jobs", params={"sort": "deadline"})).json()
+    assert [j["company"] for j in deadline["items"]] == ["Fresh Co", "Legacy Co"]
+
+    fresh_only = (
+        await user_client.get("/api/jobs", params={"max_age_days": 30, "sort": "newest"})
+    ).json()
+    assert [j["company"] for j in fresh_only["items"]] == ["Fresh Co"]
+
+    closed_only = (await user_client.get("/api/jobs", params={"status": "closed"})).json()
+    assert [j["company"] for j in closed_only["items"]] == ["Closed Co"]
+
+    all_statuses = (await user_client.get("/api/jobs", params={"status": "all"})).json()
+    assert all_statuses["total"] == 3
 
 
 async def test_sources_and_admin_rules(

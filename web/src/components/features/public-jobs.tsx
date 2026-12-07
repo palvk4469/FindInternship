@@ -8,12 +8,27 @@ import { EffortBadge } from "@/components/features/effort-badge";
 import { SignalChip } from "@/components/features/signal-chip";
 import { Alert, Badge, Button, EmptyState, Select, Skeleton, Toggle } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
-import { FLAG_LABELS, SOURCE_NAMES, formatPay, safeHref, timeAgo } from "@/lib/format";
+import {
+  FLAG_LABELS,
+  JOB_SORT_OPTIONS,
+  POSTED_WITHIN_OPTIONS,
+  SOURCE_NAMES,
+  formatPay,
+  safeHref,
+  timeAgo,
+} from "@/lib/format";
 import type { Job } from "@/lib/types";
 
 type Page = { items: Job[]; total: number; page: number; page_size: number };
 type Stats = { open_jobs: number; internships: number; companies: number; new_today: number; sources: number };
-type Filters = { q: string; job_type: string; workplace: string; paid_only: boolean };
+type Filters = {
+  q: string;
+  job_type: string;
+  workplace: string;
+  max_age_days: string;
+  sort: "newest" | "oldest" | "stipend" | "deadline" | "effort";
+  paid_only: boolean;
+};
 
 const MAX_PAGE = 25;
 
@@ -32,7 +47,14 @@ function SignUpNudge() {
 }
 
 export function PublicJobs() {
-  const [filters, setFilters] = useState<Filters>({ q: "", job_type: "internship", workplace: "", paid_only: true });
+  const [filters, setFilters] = useState<Filters>({
+    q: "",
+    job_type: "internship",
+    workplace: "",
+    max_age_days: "30",
+    sort: "newest",
+    paid_only: true,
+  });
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Page | null>(null);
@@ -43,7 +65,13 @@ export function PublicJobs() {
     setError(null);
     try {
       const params: Record<string, string> = { page: String(page) };
-      for (const [k, v] of Object.entries(filters)) if (v) params[k] = String(v);
+      for (const [k, v] of Object.entries(filters)) {
+        if (v === true) params[k] = "true";
+        else if (typeof v === "string" && v !== "") {
+          if (k === "sort" && v === "newest") continue;
+          params[k] = v;
+        }
+      }
       setData(await api<Page>("/public/jobs", { query: params }));
     } catch (err) {
       setError(errorMessage(err));
@@ -100,12 +128,34 @@ export function PublicJobs() {
               <option value="full_time">Full-time</option>
             </Select>
           </div>
-          <div className="w-40">
+          <div className="w-36">
             <Select label="Where" value={filters.workplace} onChange={(e) => set({ workplace: e.target.value })}>
               <option value="">Anywhere</option>
               <option value="remote">Remote</option>
               <option value="hybrid">Hybrid</option>
               <option value="onsite">On-site</option>
+            </Select>
+          </div>
+          <div className="w-40">
+            <Select
+              label="Posted within"
+              value={filters.max_age_days}
+              onChange={(e) => set({ max_age_days: e.target.value })}
+            >
+              {POSTED_WITHIN_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </Select>
+          </div>
+          <div className="w-40">
+            <Select
+              label="Sort by"
+              value={filters.sort}
+              onChange={(e) => set({ sort: e.target.value as Filters["sort"] })}
+            >
+              {JOB_SORT_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
             </Select>
           </div>
           <Toggle label="Hide unpaid" checked={filters.paid_only} onChange={(paid_only) => set({ paid_only })} />
@@ -126,17 +176,31 @@ export function PublicJobs() {
           title="No open listings match that search"
           description="Try widening your search terms or clearing the workplace/paid filters."
           action={
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setQuery("");
-                setFilters({ q: "", job_type: "internship", workplace: "", paid_only: false });
-                setPage(1);
-              }}
-            >
-              Clear filters
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              {filters.max_age_days && (
+                <Button size="sm" variant="primary" onClick={() => set({ max_age_days: "" })}>
+                  Include older listings
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setQuery("");
+                  setFilters({
+                    q: "",
+                    job_type: "internship",
+                    workplace: "",
+                    max_age_days: "",
+                    sort: "newest",
+                    paid_only: false,
+                  });
+                  setPage(1);
+                }}
+              >
+                Clear filters
+              </Button>
+            </div>
           }
         />
       ) : null}

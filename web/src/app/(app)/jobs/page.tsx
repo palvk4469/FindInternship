@@ -8,7 +8,17 @@ import { EffortBadge } from "@/components/features/effort-badge";
 import { SignalChip } from "@/components/features/signal-chip";
 import { Alert, Badge, Button, Card, EmptyState, Select, Skeleton, Toggle } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
-import { FLAG_LABELS, SOURCE_NAMES, formatPay, safeHref, timeAgo } from "@/lib/format";
+import {
+  FLAG_LABELS,
+  JOB_SORT_OPTIONS,
+  JOB_STATUS_OPTIONS,
+  MIN_STIPEND_OPTIONS,
+  POSTED_WITHIN_OPTIONS,
+  SOURCE_NAMES,
+  formatPay,
+  safeHref,
+  timeAgo,
+} from "@/lib/format";
 import type { Job, JobDetail, JobPage, Watch } from "@/lib/types";
 
 const WORKPLACE: Record<string, string> = { remote: "Remote", hybrid: "Hybrid", onsite: "On-site", unknown: "" };
@@ -19,12 +29,28 @@ type Filters = {
   job_type: string;
   workplace: string;
   source: string;
+  min_stipend: string;
+  max_age_days: string;
+  status: "open" | "closed" | "expired" | "all";
+  sort: "newest" | "oldest" | "stipend" | "deadline" | "effort";
   paid_only: boolean;
   company: string;
   since: string;
 };
 
-const NO_FILTERS: Filters = { q: "", job_type: "", workplace: "", source: "", paid_only: false, company: "", since: "" };
+const NO_FILTERS: Filters = {
+  q: "",
+  job_type: "",
+  workplace: "",
+  source: "",
+  min_stipend: "",
+  max_age_days: "",
+  status: "open",
+  sort: "newest",
+  paid_only: false,
+  company: "",
+  since: "",
+};
 
 function JobCard({
   job,
@@ -70,6 +96,11 @@ function JobCard({
       </div>
 
       <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
+        {job.status !== "open" && (
+          <Badge tone={job.status === "expired" ? "warning" : "error"}>
+            {job.status === "expired" ? "Expired" : "Closed"}
+          </Badge>
+        )}
         <Badge tone="neutral">{TYPES[job.job_type] ?? job.job_type}</Badge>
         {WORKPLACE[job.workplace] && <Badge tone="neutral">{WORKPLACE[job.workplace]}</Badge>}
         <EffortBadge effort={job.effort} />
@@ -183,7 +214,9 @@ export default function JobsPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setQuery(q);
     setFilters(
-      company || q ? { ...NO_FILTERS, company, q } : { ...NO_FILTERS, job_type: "internship", paid_only: true },
+      company || q || wantNew.current
+        ? { ...NO_FILTERS, company, q }
+        : { ...NO_FILTERS, job_type: "internship", paid_only: true, max_age_days: "30" },
     );
     void api<Watch[]>("/watches").then(setWatches).catch(() => undefined);
   }, []);
@@ -194,7 +227,14 @@ export default function JobsPage() {
     setError(null);
     try {
       const params: Record<string, string> = { page: String(page), page_size: "20" };
-      for (const [k, v] of Object.entries(filters)) if (v) params[k] = String(v);
+      for (const [k, v] of Object.entries(filters)) {
+        if (v === true) params[k] = "true";
+        else if (typeof v === "string" && v !== "") {
+          if (k === "status" && v === "open") continue;
+          if (k === "sort" && v === "newest") continue;
+          params[k] = v;
+        }
+      }
       const result = await api<JobPage>("/jobs", { query: params });
       setData(result);
       if (firstLoad.current) {
@@ -315,7 +355,7 @@ export default function JobsPage() {
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Select label="Type" value={filters.job_type} onChange={(e) => set({ job_type: e.target.value })}>
               <option value="">Any type</option>
               {Object.entries(TYPES).map(([v, l]) => (
@@ -332,6 +372,42 @@ export default function JobsPage() {
               <option value="">All sources</option>
               {Object.entries(SOURCE_NAMES).map(([v, l]) => (
                 <option key={v} value={v}>{l}</option>
+              ))}
+            </Select>
+            <Select
+              label="Posted within"
+              value={filters.max_age_days}
+              onChange={(e) => set({ max_age_days: e.target.value })}
+            >
+              {POSTED_WITHIN_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </Select>
+            <Select
+              label="Min pay"
+              value={filters.min_stipend}
+              onChange={(e) => set({ min_stipend: e.target.value })}
+            >
+              {MIN_STIPEND_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </Select>
+            <Select
+              label="Status"
+              value={filters.status}
+              onChange={(e) => set({ status: e.target.value as Filters["status"] })}
+            >
+              {JOB_STATUS_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </Select>
+            <Select
+              label="Sort by"
+              value={filters.sort}
+              onChange={(e) => set({ sort: e.target.value as Filters["sort"] })}
+            >
+              {JOB_SORT_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </Select>
           </div>
@@ -381,17 +457,24 @@ export default function JobsPage() {
           title="No job listings found"
           description="None of the open jobs match your search and filters."
           action={
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setQuery("");
-                setFilters(NO_FILTERS);
-                setPage(1);
-              }}
-            >
-              Clear filters & search
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              {filters.max_age_days && (
+                <Button size="sm" variant="primary" onClick={() => set({ max_age_days: "" })}>
+                  Include older listings
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setQuery("");
+                  setFilters(NO_FILTERS);
+                  setPage(1);
+                }}
+              >
+                Clear filters & search
+              </Button>
+            </div>
           }
         />
       ) : (
