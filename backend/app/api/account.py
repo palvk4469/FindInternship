@@ -20,7 +20,6 @@ from app.models import (
     ReferralLead,
     Resume,
     SavedAnswer,
-    SupportAction,
     Watch,
 )
 from app.ratelimit import limit
@@ -66,10 +65,6 @@ async def export_data(user: CurrentUser, session: SessionDep) -> dict[str, Any]:
     )  # fmt: skip
     coding = await session.scalars(select(CodingProfile).where(CodingProfile.user_id == user.id))
     reviews = await session.scalars(select(PlatformReview).where(PlatformReview.user_id == user.id))
-    support = await session.scalars(
-        select(SupportAction).where(SupportAction.user_id == user.id)
-        .order_by(SupportAction.created_at)
-    )  # fmt: skip
     return {
         "account": {"email": user.email, "created_at": user.created_at.isoformat()},
         "profile": {
@@ -174,20 +169,6 @@ async def export_data(user: CurrentUser, session: SessionDep) -> dict[str, Any]:
                 "created_at": r.created_at.isoformat(),
             }
             for r in reviews
-        ],
-        "support": [
-            {
-                "kind": a.kind,
-                "supporter_name": a.supporter_name,
-                "channel": a.channel,
-                "purpose": a.purpose,
-                "amount_inr": a.amount_inr,
-                "milestone": a.milestone,
-                "note": a.note,
-                "public": a.is_public,
-                "created_at": a.created_at.isoformat(),
-            }
-            for a in support
         ],
         "access_tokens": [
             {

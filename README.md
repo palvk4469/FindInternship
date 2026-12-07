@@ -105,4 +105,4 @@ Each job platform has its own terms of service, and you are responsible for how 
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Bundled third-party code and fonts keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
