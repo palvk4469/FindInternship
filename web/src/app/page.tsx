@@ -25,6 +25,7 @@ import {
 
 import {
   FinalCtaButton,
+  FreshOpenings,
   GuardDemoCard,
   HeroActions,
   HeroPreviewCard,
@@ -317,6 +318,17 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {/* Fresh openings */}
+        <FreshOpenings
+          heading={
+            <SectionHeading
+              eyebrow="Fresh openings"
+              title="Internships posted this month"
+              body="Straight from company career pages and job boards, refreshed through the day. Known unpaid ones are left out. Sign up to see which ones fit you."
+            />
+          }
+        />
 
         {/* Instant Try Section */}
         <section id="try" className="mx-auto max-w-5xl scroll-mt-20 px-5 pt-20 pb-12">

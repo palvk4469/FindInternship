@@ -235,7 +235,9 @@ export function JobCard({
   actions?: React.ReactNode;
 }) {
   const pay = formatPay(job);
-  const where = job.workplace === "remote" ? "Remote" : [job.location, WORKPLACE[job.workplace]].filter(Boolean).join(" · ");
+  // Some boards leave gaps for missing parts: "Bursa, , Türkiye".
+  const location = job.location.split(",").map((p) => p.trim()).filter(Boolean).join(", ");
+  const where = job.workplace === "remote" ? "Remote" : [location, WORKPLACE[job.workplace]].filter(Boolean).join(" · ");
   const fresh = isNew ?? isFresh(job);
   const closing = closingSoon(job);
   const flags = job.flags.filter((f) => f !== "unpaid");

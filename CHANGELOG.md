@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- The home page shows six of the newest internships (one per company first, three on phones), with a link to the full list. It reuses the public list's cached answer and disappears if the list can't load.
 - A light/dark theme toggle in the site header, the app's top bar and the sign-in pages. It follows the device until a student picks one, remembers the choice, applies it before the page paints (no flash), and recolours the glass effects and the phone's browser bar to match.
 - The browser extension can be downloaded from the site (Settings → Extension), with step-by-step install instructions. It comes set up for findintern.tech, so students only paste a token.
 - One-click connect for the extension: once it's installed, Settings → Extension shows **Connect the extension**, which hands it a token for the student's account. No copying or pasting (connecting by hand still works).
@@ -14,6 +15,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `SHARED_AI_MATCHING_PER_DAY` (default 15): with the shared key, AI scores each student's best matches up to this many a day, so matches get AI notes without using up the quota tailoring needs.
 
 ### Fixed
+- Locations with a missing part no longer show a gap ("Bursa, , Türkiye" now reads "Bursa, Türkiye").
 - A busy free OpenRouter model now hands over to the next shared provider at once (and rests for five minutes) instead of the request waiting while it retries.
 - Hourly matching checks only listings that are new since the last check. Jobs a student's filters left out aren't loaded again until the daily full check, or at once when their profile or preferences change.
 - Matching no longer loads every open job's full text on each run: unchanged matches are checked from ids and warning flags only (a job flagged as risky since still drops out), and jobs that do need scoring load in batches. Hourly matching for everyone uses far less memory on a small server.
