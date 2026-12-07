@@ -192,6 +192,30 @@ Only one program can use ports 80 and 443. If the server already runs another si
 
 Two sites share about 1 GB, so watch `docker stats` after a launch. Each FindIntern service has a memory limit (`docker-compose.small.yml`): if it runs out, that service restarts, not the other site.
 
+## Offload worker (optional)
+
+A second machine that is often but not always online (a lab or home server) can take the heaviest
+background jobs (harvests, board mining and hiring signals) off a 1 GB server. Everything else,
+including matching, stays on the main server, because it needs students' uploaded files. While the
+second machine's worker checks in (every 30 seconds), the main worker hands those jobs to it.
+When it goes quiet for 90 seconds, the main worker runs them itself again.
+
+1. Put both machines on one [Tailscale](https://tailscale.com) tailnet. On the main server:
+   `curl -fsSL https://tailscale.com/install.sh | sh`, then `sudo tailscale up --accept-dns=false`.
+2. On the main server, add `docker-compose.offload.yml` to `COMPOSE_FILE` in `.env` and run
+   `docker compose up -d`. It puts Postgres and Redis on localhost ports 15432 and 16379.
+   Share them with the tailnet only:
+   `sudo tailscale serve --bg --tcp 15432 tcp://localhost:15432` and the same for 16379.
+   Nothing new is opened to the internet.
+3. On the second machine, build the backend image as `findintern-backend:offload`. Copy the
+   main server's `.env` next to `deploy/offload-worker.compose.yml`, add
+   `MAIN_HOST=<main server's Tailscale IP>`, and run
+   `docker compose -f offload-worker.compose.yml up -d`.
+4. System (admin) shows the offload worker as online.
+
+Redis has no password, so anyone on the tailnet can reach it: keep the tailnet to your own
+machines, or restrict ports 15432 and 16379 to the worker machine in the tailnet's access rules.
+
 ## Updating
 
 Run `./scripts/deploy.sh azureuser@YOUR_SERVER_IP` again. Database migrations run when the API starts.

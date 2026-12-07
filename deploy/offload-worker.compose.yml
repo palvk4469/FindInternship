@@ -1,0 +1,16 @@
+# The offload worker, on a second machine joined to the same tailnet as the main server
+# (docs/deploy-azure.md, "Offload worker"). Copy the main server's .env next to this file and
+# set MAIN_HOST to the main server's Tailscale address.
+services:
+  worker:
+    image: findintern-backend:offload
+    command: ["arq", "app.workers.main.OffloadWorkerSettings"]
+    env_file: .env
+    environment:
+      ENV: prod
+      WORKER_ROLE: offload
+      WORKER_MAX_JOBS: "3"
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-findintern}:${POSTGRES_PASSWORD}@${MAIN_HOST:?set MAIN_HOST}:15432/${POSTGRES_DB:-findintern}
+      REDIS_URL: redis://${MAIN_HOST:?set MAIN_HOST}:16379/0
+    restart: unless-stopped
+    deploy: { resources: { limits: { memory: 2g } } }
