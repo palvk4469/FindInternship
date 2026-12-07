@@ -39,7 +39,7 @@ type System = {
     }[];
   };
   services: Record<string, string>;
-  worker: { heartbeat: string | null; queued: number | null };
+  worker: { heartbeat: string | null; queued: number | null; offload_heartbeat: string | null; offload_queued: number | null };
   users: number;
   open_jobs: number;
   applications: Record<string, number>;
@@ -117,6 +117,17 @@ export default function SystemPage() {
           <Badge tone={workerOk ? "success" : "error"}>{workerOk ? "running" : "not seen"}</Badge>
           <p className="mt-1 text-xs text-zinc-500">
             {data.worker.heartbeat ? `last seen ${Math.round(beatAge ?? 0)}s ago` : "no heartbeat yet"} · {data.worker.queued ?? "?"} queued
+          </p>
+        </Card>
+        <Card>
+          <p className="text-sm text-zinc-500">Offload worker</p>
+          <Badge tone={data.worker.offload_heartbeat ? "success" : "neutral"}>
+            {data.worker.offload_heartbeat ? "online" : "offline"}
+          </Badge>
+          <p className="mt-1 text-xs text-zinc-500">
+            {data.worker.offload_heartbeat
+              ? `takes harvests and signals · ${data.worker.offload_queued ?? "?"} queued`
+              : "harvests run on this server"}
           </p>
         </Card>
       </div>

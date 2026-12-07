@@ -1,5 +1,7 @@
 """arq worker entrypoint: `arq app.workers.main.WorkerSettings`."""
 
+import asyncio
+import contextlib
 import functools
 import logging
 import uuid
@@ -8,10 +10,11 @@ from datetime import UTC, datetime
 from typing import Any
 
 from arq import Retry, cron
-from arq.connections import RedisSettings
+from arq.connections import ArqRedis, RedisSettings
+from arq.constants import default_queue_name
 from sqlalchemy import select
 
-from app.api.admin import HEARTBEAT_KEY
+from app.api.admin import HEARTBEAT_KEY, OFFLOAD_HEARTBEAT_KEY, OFFLOAD_QUEUE
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import CodingProfile, HarvestRun, Preferences, SourceState, User, UserSettings
@@ -65,6 +68,62 @@ def heavy[**P, R](
     return run
 
 
+# A second machine (WORKER_ROLE=offload) can take the heavy jobs that need no uploaded files:
+# harvests, board mining and hiring signals. It says it's online through a heartbeat; while the
+# heartbeat is fresh, the main worker passes those jobs to its queue instead of running them.
+# When it goes quiet, the main worker runs them itself, as before.
+OFFLOAD_BEAT_SECONDS = 30
+OFFLOAD_BEAT_TTL = 90
+
+
+def offloadable(
+    fn: Callable[..., Coroutine[Any, Any, Any]],
+) -> Callable[..., Coroutine[Any, Any, Any]]:
+    @functools.wraps(fn)
+    async def run(ctx: dict[str, Any], *args: Any) -> Any:
+        redis: ArqRedis = ctx["redis"]
+        if get_settings().worker_role == "main" and await redis.exists(OFFLOAD_HEARTBEAT_KEY):
+            await redis.enqueue_job(
+                fn.__name__,
+                *args,
+                _job_id=f"offload:{fn.__name__}:{':'.join(map(str, args))}",
+                _queue_name=OFFLOAD_QUEUE,
+            )
+            return "offloaded"
+        return await fn(ctx, *args)
+
+    return run
+
+
+async def _after_new_jobs(ctx: dict[str, Any]) -> None:
+    """Score new jobs for everyone. Matching can apply and so needs students' files, which only
+    the main server has: an offload worker hands it back to the main queue."""
+    if get_settings().worker_role == "offload":
+        redis: ArqRedis = ctx["redis"]
+        await redis.enqueue_job(
+            "match_all", _job_id="match_all:after-harvest", _queue_name=default_queue_name
+        )
+    else:
+        await _match_everyone(ctx)  # already inside a heavy job
+
+
+async def _beat(redis: ArqRedis) -> None:
+    while True:
+        await redis.set(OFFLOAD_HEARTBEAT_KEY, datetime.now(UTC).isoformat(), ex=OFFLOAD_BEAT_TTL)
+        await asyncio.sleep(OFFLOAD_BEAT_SECONDS)
+
+
+async def offload_startup(ctx: dict[str, Any]) -> None:
+    ctx["beat"] = asyncio.create_task(_beat(ctx["redis"]))
+
+
+async def offload_shutdown(ctx: dict[str, Any]) -> None:
+    ctx["beat"].cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await ctx["beat"]
+    await ctx["redis"].delete(OFFLOAD_HEARTBEAT_KEY)  # hand the heavy jobs back at once
+
+
 async def _harvest(name: str) -> HarvestRun:
     async with SessionLocal() as session:
         run = await run_source(session, name)
@@ -76,15 +135,17 @@ def _summary(run: HarvestRun) -> str:
     return f"{run.source}: {run.status} found={run.found} new={run.new} dup={run.duplicates}"
 
 
+@offloadable
 @heavy
 async def harvest_source(ctx: dict[str, Any], name: str) -> str:
     """One source on request (admin "check now"). New jobs are matched and alerted at once."""
     run = await _harvest(name)
     if run.new:
-        await _match_everyone(ctx)  # already inside this heavy job
+        await _after_new_jobs(ctx)
     return _summary(run)
 
 
+@offloadable
 @heavy
 async def harvest_due(ctx: dict[str, Any]) -> list[str]:
     """Hourly: run every source whose interval has passed and that isn't paused. When anything
@@ -98,7 +159,7 @@ async def harvest_due(ctx: dict[str, Any]) -> list[str]:
         if is_due(source, state, now):
             runs.append(await _harvest(name))
     if any(r.new for r in runs):
-        await _match_everyone(ctx)  # already inside this heavy job
+        await _after_new_jobs(ctx)
     return [_summary(r) for r in runs]
 
 
@@ -156,6 +217,7 @@ async def check_suggestion(ctx: dict[str, Any], suggestion_id: str) -> str:
     return "checked"
 
 
+@offloadable
 @heavy
 async def mine_boards(ctx: dict[str, Any]) -> int:
     """Daily: queue company boards that stored listings link to but nobody tracks yet."""
@@ -204,6 +266,7 @@ async def program_reminders(ctx: dict[str, Any]) -> int:
         return await send_program_reminders(session)
 
 
+@offloadable
 @heavy
 async def signals_due(ctx: dict[str, Any]) -> int:
     """Every two hours: read funding news and the HN hiring thread for hiring signals."""
@@ -288,3 +351,18 @@ class WorkerSettings:
     keep_result = 0
     max_jobs = get_settings().worker_max_jobs
     max_tries = 60  # a heavy job may come back many times while another runs (30 min at most)
+
+
+class OffloadWorkerSettings:
+    """The worker on a second machine: `arq app.workers.main.OffloadWorkerSettings` with
+    WORKER_ROLE=offload. Only file-free heavy jobs; schedules stay on the main worker."""
+
+    functions = [harvest_source, harvest_due, mine_boards, signals_due]
+    queue_name = OFFLOAD_QUEUE
+    on_startup = offload_startup
+    on_shutdown = offload_shutdown
+    redis_settings = WorkerSettings.redis_settings
+    job_timeout = WorkerSettings.job_timeout
+    keep_result = 0
+    max_jobs = get_settings().worker_max_jobs
+    max_tries = WorkerSettings.max_tries
