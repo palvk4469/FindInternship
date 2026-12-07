@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 - The home page shows six of the newest internships (one per company first, three on phones), with a link to the full list. It reuses the public list's cached answer and disappears if the list can't load.
-- A light/dark theme toggle in the site header, the app's top bar and the sign-in pages. It follows the device until a student picks one, remembers the choice, applies it before the page paints (no flash), and recolours the glass effects and the phone's browser bar to match.
+- A light/dark theme toggle in the site header, the app's top bar and the sign-in pages. It starts light (whatever the device uses) until a student picks dark, remembers the choice, applies it before the page paints (no flash), and recolours the glass effects and the phone's browser bar to match.
 - The browser extension can be downloaded from the site (Settings → Extension), with step-by-step install instructions. It comes set up for findintern.tech, so students only paste a token.
 - One-click connect for the extension: once it's installed, Settings → Extension shows **Connect the extension**, which hands it a token for the student's account. No copying or pasting (connecting by hand still works).
 - A public install guide at `/extension` to share, linked from the site footer.

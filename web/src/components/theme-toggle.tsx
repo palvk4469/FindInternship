@@ -25,34 +25,19 @@ function applyTheme(next: ResolvedTheme) {
 }
 
 function subscribe(callback: () => void) {
-  const media = window.matchMedia("(prefers-color-scheme: dark)");
-  const onMedia = () => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved !== "light" && saved !== "dark") {
-        applyTheme(media.matches ? "dark" : "light");
-        callback();
-      }
-    } catch {
-      /* ignore storage access errors */
-    }
-  };
+  // Light by default: only a choice made with the toggle (here or in another tab) changes it.
   const onStorage = (e: StorageEvent) => {
     if (e.key === STORAGE_KEY) {
-      const next: ResolvedTheme =
-        e.newValue === "dark" || (e.newValue !== "light" && media.matches) ? "dark" : "light";
-      applyTheme(next);
+      applyTheme(e.newValue === "dark" ? "dark" : "light");
       callback();
     }
   };
   const onCustom = () => callback();
   applyTheme(resolveTheme()); // the bar colour, once the page's meta tags exist
 
-  media.addEventListener("change", onMedia);
   window.addEventListener("storage", onStorage);
   window.addEventListener(EVENT_NAME, onCustom);
   return () => {
-    media.removeEventListener("change", onMedia);
     window.removeEventListener("storage", onStorage);
     window.removeEventListener(EVENT_NAME, onCustom);
   };

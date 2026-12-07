@@ -39,14 +39,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f2f7" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
-  ],
+  themeColor: "#f2f2f7", // light by default; the theme toggle switches it
   viewportFit: "cover",
 };
 
-const THEME_INIT = `try{var t=localStorage.getItem('fi_theme');var d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}`;
+// Light unless the visitor picked dark with the toggle.
+const THEME_INIT = `try{var d=localStorage.getItem('fi_theme')==='dark';document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
