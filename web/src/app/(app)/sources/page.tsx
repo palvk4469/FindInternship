@@ -25,6 +25,8 @@ const TOKEN_HINTS: Record<CompanyBoard["provider"], string> = {
   ashby: "jobs.ashbyhq.com/linear → linear",
   smartrecruiters: "jobs.smartrecruiters.com/Freshworks → Freshworks (case-sensitive)",
   recruitee: "acme.recruitee.com → acme",
+  workable: "apply.workable.com/huggingface → huggingface",
+  breezy: "acme.breezy.hr → acme",
 };
 
 const STATUS_TONE: Record<string, "success" | "warning" | "error" | "neutral"> = {
@@ -232,6 +234,8 @@ export default function SourcesPage() {
                   <option value="ashby">Ashby</option>
                   <option value="smartrecruiters">SmartRecruiters</option>
                   <option value="recruitee">Recruitee</option>
+                  <option value="workable">Workable</option>
+                  <option value="breezy">Breezy HR</option>
                 </Select>
               </div>
               <div className="flex-1 min-w-48">

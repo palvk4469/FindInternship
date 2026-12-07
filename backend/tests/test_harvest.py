@@ -71,14 +71,14 @@ async def test_one_broken_board_does_not_close_others() -> None:
 
 
 async def test_blocked_source_pauses() -> None:
-    routes = default_routes({"carrerlift.in/jobs": 403})
-    run = await harvest("careerlift", routes)
+    routes = default_routes({"internshala.com/internships": 403})
+    run = await harvest("internshala", routes)
     assert run.status == "blocked"
     async with SessionLocal() as s:
-        state = await s.get(SourceState, "careerlift")
+        state = await s.get(SourceState, "internshala")
         assert state is not None and state.paused_until is not None
-        assert not is_due(SOURCES["careerlift"], state, NOW + timedelta(hours=13))
-        assert is_due(SOURCES["careerlift"], state, NOW + timedelta(hours=25))
+        assert not is_due(SOURCES["internshala"], state, NOW + timedelta(hours=13))
+        assert is_due(SOURCES["internshala"], state, NOW + timedelta(hours=25))
 
 
 async def test_cross_site_duplicates_are_linked() -> None:

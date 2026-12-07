@@ -4,6 +4,9 @@ The listing page embeds job cards in its Next.js payload; each job page has sche
 `JobPosting` JSON-LD plus the actual apply link (often a recruiter's email). We fetch job
 pages only for listings we haven't seen, so a run costs one request plus one per new job.
 robots.txt allows this (only /global/ is disallowed for general bots).
+
+Paused since 2026-12-07: Careerlift's terms of use don't allow reusing its listings. The source
+stays off unless an admin turns it on (for instance, after Careerlift gives permission).
 """
 
 import contextlib
@@ -149,7 +152,11 @@ class Careerlift(Source):
     complete_listing = False
     run_every = timedelta(hours=12)
     min_interval = 3.0
-    terms_note = "Public listing pages; robots.txt allows them. Applications are sent by you."
+    terms_note = (
+        "Paused: Careerlift's terms of use don't allow reusing its listings. Off unless an admin "
+        "turns it on, for instance with Careerlift's permission."
+    )
+    enabled_by_default = False
 
     async def discover(self, ctx: HarvestContext) -> AsyncIterator[RawJob]:
         cards = parse_listing(await ctx.fetcher.get_html(f"{BASE}/jobs"))

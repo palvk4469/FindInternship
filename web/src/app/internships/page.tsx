@@ -6,7 +6,7 @@ import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 export const metadata: Metadata = {
   title: "Open internships",
   description:
-    "Internships from Internshala, Careerlift and company career boards in one list, with duplicates merged and risky listings flagged.",
+    "Internships from Internshala and hundreds of company career boards in one list, with duplicates merged and risky listings flagged.",
 };
 
 export default function InternshipsPage() {

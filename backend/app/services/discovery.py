@@ -1,6 +1,7 @@
 """Finding company job boards worth tracking.
 
-Big companies post on their own ATS boards (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee)
+Big companies post on their own ATS boards (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee,
+Workable, Breezy HR)
 long before, or instead of, job portals. Workday career sites are recognised but never read: see
 docs/ethics.md. Three ways boards are found here:
 
@@ -31,13 +32,13 @@ from app.sources.normalize import normalize_company
 
 log = logging.getLogger(__name__)
 
-PROVIDERS = ("greenhouse", "lever", "ashby", "smartrecruiters", "recruitee")
+PROVIDERS = ("greenhouse", "lever", "ashby", "smartrecruiters", "recruitee", "workable", "breezy")
 UNSUPPORTED = {
     "workday": "Workday career sites aren't supported: their API isn't offered for reuse and "
     "they refuse automated requests (see docs/ethics.md).",
 }
-GUESSABLE = ("greenhouse", "lever", "ashby")  # boards named after the company, cheap to try
-MAX_GUESSES = 9
+GUESSABLE = ("greenhouse", "lever", "ashby", "workable")  # named after the company, cheap to try
+MAX_GUESSES = 12
 MINE_PROBES = 200
 
 INDIA = re.compile(
@@ -72,13 +73,41 @@ _DETECT: list[tuple[re.Pattern[str], str]] = [
         "smartrecruiters",
     ),  # fmt: skip
     (re.compile(r"^https?://([a-z0-9-]+)\.recruitee\.com", re.I), "recruitee"),
+    (
+        re.compile(
+            rf"^https?://apply\.workable\.com/(?:api/v\d/(?:widget/)?accounts/)?{_BOARD}", re.I
+        ),
+        "workable",
+    ),
+    (re.compile(r"^https?://([a-z0-9-]+)\.breezy\.hr", re.I), "breezy"),
 ]
 _WORKDAY = re.compile(
     r"^https?://([a-z0-9-]+)\.(wd\d+)\.myworkdayjobs\.com/(?:[a-z]{2}-[A-Z]{2}/)?([A-Za-z0-9_-]+)",
     re.I,
 )
-_NOT_TOKENS = {"embed", "v1", "jobs", "job", "api", "wday", "careers", "search", "en-us"}
-ATS_LIKE = ("greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com", "recruitee.com")
+_NOT_TOKENS = {
+    "embed",
+    "v1",
+    "jobs",
+    "job",
+    "j",
+    "api",
+    "wday",
+    "careers",
+    "search",
+    "en-us",
+    "app",
+    "www",
+}
+ATS_LIKE = (
+    "greenhouse.io",
+    "lever.co",
+    "ashbyhq.com",
+    "smartrecruiters.com",
+    "recruitee.com",
+    "apply.workable.com",
+    "breezy.hr",
+)
 _URL = re.compile(r"https?://[^\s<>()\"'\]]+", re.I)
 _LEGAL = {"pvt", "private", "ltd", "limited", "inc", "llc", "llp", "corp", "corporation", "co",
           "gmbh", "plc", "sa", "ag", "bv"}  # fmt: skip
@@ -126,7 +155,10 @@ def _rows(provider: str, jobs: list[Any]) -> list[tuple[str, str]]:
         if not isinstance(j, dict):
             continue
         title = str(j.get("title") or j.get("text") or j.get("name") or "")
-        place = j.get("location") or j.get("categories") or j.get("locationsText") or ""
+        place = (
+            j.get("location") or j.get("categories") or j.get("locationsText")
+            or j.get("locations") or j.get("country") or ""
+        )  # fmt: skip
         rows.append((title, str(place)))
     return rows
 
@@ -138,7 +170,7 @@ async def probe(fetcher: HttpFetcher, provider: str, token: str) -> Found:
     source = SOURCES[provider]
     data = await fetcher.get_json(source.board_url(token))  # type: ignore[attr-defined]
     jobs = board_jobs(data)
-    company = board_company(jobs)
+    company = board_company(jobs) or (str(data.get("name") or "") if isinstance(data, dict) else "")
     if provider == "smartrecruiters" and not jobs:
         # Unknown companies get an empty list rather than a 404.
         raise SourceError(f"SmartRecruiters has no open jobs for {token}")

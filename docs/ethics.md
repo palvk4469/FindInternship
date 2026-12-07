@@ -58,8 +58,12 @@ FindIntern helps students reach the people who hire, so it handles some personal
 | --- | --- | --- |
 | Greenhouse, Lever, Ashby | Official public board APIs | Lists jobs; prepares applications |
 | SmartRecruiters (checked 2026-12-06) | Official public Posting API, made for showing jobs on other sites | Lists internships and entry-level roles; reads a description only for new postings |
+| Workable (checked 2026-12-07) | Public jobs widget API (`apply.workable.com/api/v1/widget/accounts/<account>`) that Workable offers for showing a company's jobs on other sites; robots.txt allows everything | Lists jobs with their descriptions, one request per company |
+| Breezy HR (checked 2026-12-07) | Public careers feed (`<company>.breezy.hr/json`) for listing jobs on other sites; robots.txt allows it | Lists jobs; reads a job page only for new postings |
+| AICTE National Internship Portal (checked 2026-12-07) | Not included: listings load from `/api/`, which robots.txt disallows | none |
+| Adzuna (checked 2026-12-07) | Not included: robots.txt on the API host disallows everything | none |
 | Recruitee (checked 2026-12-06) | Public Careers Site API that companies' own career pages use | Lists jobs; the recruiting mailbox address in the response is not stored |
-| Careerlift | Public pages; robots.txt allows all but `/global/` | Lists jobs; reads job pages only for new listings |
+| Careerlift | Paused 2026-12-07: its terms of use don't allow reusing its listings, even though robots.txt allows the pages | none. The source is off by default and its listings were closed; an admin can turn it on again only with Careerlift's permission |
 | Internshala | Public category pages; robots.txt disallows detail, search and query URLs, which FindIntern never fetches | Lists jobs; the student applies with their own account |
 | Remotive | Not included: its API terms forbid showing its jobs behind a sign-up | none |
 | Funding news: Inc42, YourStory, TechCrunch startups (checked 2026-12-06) | Public RSS feeds; robots.txt allows them; content signals permit search and reference use and forbid AI training | Every two hours, keeps only the headline, link and date of startup funding stories, as a hiring signal. No article text, no AI |

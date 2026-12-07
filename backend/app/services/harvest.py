@@ -165,7 +165,7 @@ async def _close_stale(
 async def _state(session: AsyncSession, name: str) -> SourceState:
     state = await session.get(SourceState, name)
     if state is None:
-        state = SourceState(name=name)
+        state = SourceState(name=name, enabled=SOURCES[name].enabled_by_default)
         session.add(state)
     return state
 

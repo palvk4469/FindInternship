@@ -41,7 +41,7 @@ async def list_sources(user: VerifiedUser, session: SessionDep) -> list[SourceOu
                 apply_capability=src.apply_capability,
                 uses_boards=src.uses_boards,
                 terms_note=src.terms_note,
-                enabled=state.enabled if state else True,
+                enabled=state.enabled if state else src.enabled_by_default,
                 last_run_at=state.last_run_at if state else None,
                 last_success_at=state.last_success_at if state else None,
                 paused_until=state.paused_until if state else None,
@@ -67,7 +67,9 @@ async def update_source(
 ) -> Message:
     if name not in SOURCES:
         raise HTTPException(404, "Unknown source")
-    state = await session.get(SourceState, name) or SourceState(name=name)
+    state = await session.get(SourceState, name) or SourceState(
+        name=name, enabled=SOURCES[name].enabled_by_default
+    )
     state.enabled = body.enabled
     if body.enabled:
         state.paused_until = None

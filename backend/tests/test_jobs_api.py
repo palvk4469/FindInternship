@@ -109,7 +109,11 @@ async def test_sources_and_admin_rules(
         "recruitee",
         "careerlift",
         "internshala",
+        "workable",
+        "breezy",
     }
+    paused = {s["name"] for s in sources if not s["enabled"]}
+    assert paused == {"careerlift"}  # off over its terms until an admin turns it on
 
     assert (await client.post("/api/sources/careerlift/run")).status_code == 202
     assert enqueued[-1] == ("harvest_source", ("careerlift",))

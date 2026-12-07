@@ -41,12 +41,13 @@ export const metadata: Metadata = {
 
 const SOURCES = [
   "Internshala",
-  "Careerlift",
   "Greenhouse",
   "Lever",
   "Ashby",
   "SmartRecruiters",
   "Recruitee",
+  "Workable",
+  "Breezy HR",
   "Funding news",
   "HN hiring",
 ];
