@@ -1,10 +1,13 @@
+import asyncio
 import json
+import time
 
+import httpx
 import pytest
 
 from app.sources import SOURCES, Board, HarvestContext
 from app.sources.careerlift import parse_detail, parse_listing
-from app.sources.fetch import BlockedError
+from app.sources.fetch import BlockedError, HttpFetcher, SourceError
 from app.sources.greenhouse import Greenhouse
 from app.sources.internshala import Internshala
 from app.sources.internshala import parse_listing as internshala_listing
@@ -102,3 +105,21 @@ def test_careerlift_listing_when_cards_start_with_another_key() -> None:
     cards = parse_listing(html)
     assert [c["slug"] for c in cards] == ["acme-intern-remote-ab12"]
     assert cards[0]["company"] == "Acme"
+
+
+async def test_a_stalled_request_gives_up_at_the_deadline() -> None:
+    """A server that never finishes answering must not hold the harvest: the whole request is
+    capped, not just each read."""
+
+    async def stall(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(3600)
+        raise AssertionError("unreachable")
+
+    fetcher = HttpFetcher(
+        min_interval=0, timeout=0.05, max_retries=0, transport=httpx.MockTransport(stall)
+    )
+    async with fetcher:
+        started = time.monotonic()
+        with pytest.raises(SourceError, match="no answer"):
+            await fetcher.get_json("https://boards-api.greenhouse.io/v1/boards/acme/jobs")
+    assert time.monotonic() - started < 2
