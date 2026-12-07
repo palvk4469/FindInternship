@@ -28,6 +28,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - One FindIntern mark is shared by the site header, the app sidebar, the favicon, the app icons and a new link-preview image. Solid cards use a new `surface` colour (white, or dark grey in dark mode).
 
 ### Fixed
+- The offload worker's heartbeat stopped for good after one failed Redis write. From then on, the main server quietly ran every harvest itself and ran short of memory, so pages took up to 25 s. A failed write is now logged and retried.
 - A job site that stopped answering mid-request could hold the hourly harvest until the worker's 30-minute limit, so every source after it was skipped. Each request now has a hard deadline (twice the timeout) and is retried like any other network error.
 
 ## [0.1.0] - 2026-12-07
