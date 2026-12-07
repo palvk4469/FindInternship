@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `SHARED_AI_MATCHING_PER_DAY` (default 15): with the shared key, AI scores each student's best matches up to this many a day, so matches get AI notes without using up the quota tailoring needs.
 
 ### Fixed
+- Hourly matching checks only listings that are new since the last check. Jobs a student's filters left out aren't loaded again until the daily full check, or at once when their profile or preferences change.
 - Matching no longer loads every open job's full text on each run: unchanged matches are checked from ids and warning flags only (a job flagged as risky since still drops out), and jobs that do need scoring load in batches. Hourly matching for everyone uses far less memory on a small server.
 - Changes to `ADMIN_EMAIL` now apply at every sign-in, including password logins and returning Google sign-ins.
 - A shared-key AI request counts against the student's daily allowance only when it gets an answer, so provider outages don't use it up.
