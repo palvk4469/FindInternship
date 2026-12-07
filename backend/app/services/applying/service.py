@@ -84,7 +84,7 @@ async def ensure_tailored(session: AsyncSession, user: User, job: Job) -> Tailor
         return row
     llm = for_user(get_llm(await session.get(UserSettings, user.id)), user.id)
     result = await tailor(facts, profile, job, llm)
-    pdf = await render_pdf(profile, facts, result.content)
+    pdf = await render_pdf(profile, facts, result.content, user.email)
     path = save_bytes(user.id, "tailored", f"{job.id}.pdf", pdf)
     if row is None:
         row = TailoredResume(user_id=user.id, job_id=job.id)

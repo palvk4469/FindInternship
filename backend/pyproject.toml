@@ -29,7 +29,7 @@ dependencies = [
     "anthropic>=0.80",
     "selectolax>=1.0",
     "rapidfuzz>=3.10",
-    "weasyprint>=63",
+    "weasyprint>=70",
     "playwright>=1.49",
 ]
 

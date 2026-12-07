@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- Tailored resumes have a new look: the LaTeX typeface (CMU Serif, bundled), a centered name over a contact line with the student's email and tidy clickable links, ruled section headings, company and location over title and dates, an italic tech line under each project, justified bullets with figures in bold, and Education before Experience. Long resumes are tightened to fit one page. The text layer stays clean for applicant tracking systems.
+
 ### Added
 - A second SMTP account for system mail (`SMTP_FALLBACK_*`, for example Resend or Zoho). It sends when the first account fails, and goes first once the first one's daily allowance is used up. Routine mail pauses only when both allowances are nearly used.
 - A "Get better results" pop-up, every few days, for students still on the shared AI key or the server's mailbox, with the steps to add their own free Gemini key and to send from their own Gmail. It goes away once both are set up. Only one pop-up (this or the feedback question) shows per visit.
