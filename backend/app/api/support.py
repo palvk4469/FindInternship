@@ -62,7 +62,7 @@ def _to_out(row: SupportAction, *, viewer_id: uuid.UUID | None) -> SupportAction
     )
 
 
-@router.get("", dependencies=[Depends(limit("support_get", per_ip=(300, 3600)))])
+@router.get("", dependencies=[Depends(limit("support_get", per_ip=(2000, 3600)))])
 async def support_summary(
     response: Response, session: SessionDep, viewer: OptionalUser
 ) -> SupportSummaryOut:

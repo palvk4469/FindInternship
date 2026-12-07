@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Link previews and search: a share image for X, Reddit and others, page titles and descriptions for social cards, a sitemap, and robots.txt that lists it and lets crawlers fetch the share image and page assets. Public pages (internships, try it, reviews, support) can be indexed.
 - An optional second worker for a machine that is not always online (`WORKER_ROLE=offload`, `arq app.workers.main.OffloadWorkerSettings`). While it checks in, the main worker hands it harvests, board mining and hiring signals; when it goes quiet, the main worker runs them itself. Matching stays on the main server, which has students' files. System shows whether it is online.
 - A two-question feedback pop-up for signed-in students: what gets in their way most, then (optionally) what to build or fix next. It appears only after a second day of use, "Not now" hides it for two weeks, and an answer stops it for two months. Admins read the answers on System.
 
@@ -12,6 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Unused glass components (dialog, menu, toast, select and others) that no page used, about 13,000 lines.
 
 ### Changed
+- Per-IP limits on sign-up, sign-in, codes and public pages are higher, so a whole college network or a mobile carrier sharing one address isn't locked out. Per-account limits (3 sign-ups and 15 sign-ins per address, 5 tries per code) are unchanged.
 - The Support page asks for nothing that costs money. It says what stays free (every feature, no paid tier, open source) and lists free ways to help: star the repo, write a review, share it, suggest a company, report a bug.
 - All jobs and Open internships list jobs as cards in a grid, or as rows in a list (the choice is remembered). Each card shows the company, role, place, pay, type and duration with icons, New and Closing-soon badges, the top three skills, and Apply as the main button. Filters sit in one compact row, "Posted" is a row of pills (24 hours to All), and the count and sort sit beside the grid. Job details open in a sheet.
 - "New today" on Open internships counts new internships only; it counted every new job, so it could be larger than the number of open internships.
