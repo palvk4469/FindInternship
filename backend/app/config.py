@@ -36,6 +36,15 @@ class Settings(BaseSettings):
     # Emails a day your SMTP provider allows (Brevo free: 300); 0 = no limit. Alerts, summaries
     # and reminders stop at 80% of it, so sign-up codes and password resets can still go out.
     system_email_daily_limit: int = 0
+    # A second account (another provider, such as Resend or Zoho) for system mail. Used when the
+    # first one fails, and first once the first one's daily allowance is used up. Empty = none.
+    smtp_fallback_host: str = ""
+    smtp_fallback_port: int = 587
+    smtp_fallback_user: str = ""
+    smtp_fallback_password: str = ""
+    smtp_fallback_starttls: bool = True
+    smtp_fallback_from: str = ""  # empty = SMTP_FROM; must be a sender the provider has verified
+    system_email_fallback_daily_limit: int = 0  # its own allowance; 0 = no limit
 
     llm_provider: LLMProvider = "gemini"
     # Optional second provider for the server's shared key, used when the first is busy or its

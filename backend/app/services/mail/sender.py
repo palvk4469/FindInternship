@@ -123,6 +123,20 @@ def system_smtp_config() -> SMTPConfig:
     )
 
 
+def fallback_smtp_config() -> SMTPConfig | None:
+    s = get_settings()
+    if not s.smtp_fallback_host:
+        return None
+    return SMTPConfig(
+        host=s.smtp_fallback_host,
+        port=s.smtp_fallback_port,
+        username=s.smtp_fallback_user,
+        password=s.smtp_fallback_password,
+        starttls=s.smtp_fallback_starttls,
+        from_address=s.smtp_fallback_from or s.smtp_from,
+    )
+
+
 def render(template: str, **context: Any) -> tuple[str, str]:
     """Render `<template>.txt` and `<template>.html`; returns (text, html)."""
     context.setdefault("app_url", get_settings().app_url)
@@ -165,10 +179,7 @@ ROUTINE_KINDS = frozenset({"alert", "digest", "funding", "hiring", "program_remi
 CODES_SHARE = 0.2  # of the daily allowance kept for sign-up codes, resets and opt-outs
 
 
-async def _over_routine_budget(session: AsyncSession) -> bool:
-    limit = get_settings().system_email_daily_limit
-    if limit <= 0:
-        return False
+async def _system_sent_today(session: AsyncSession) -> int:
     since = datetime.now(UTC) - timedelta(days=1)
     sent = await session.scalar(
         select(func.count()).select_from(EmailLog).where(
@@ -176,7 +187,39 @@ async def _over_routine_budget(session: AsyncSession) -> bool:
             EmailLog.kind.not_in(PERSONAL_KINDS),
         )
     )  # fmt: skip
-    return (sent or 0) >= limit - max(int(limit * CODES_SHARE), 1)
+    return sent or 0
+
+
+def _system_allowance() -> int:
+    """Emails a day the server's accounts allow together; 0 = no limit."""
+    s = get_settings()
+    if s.system_email_daily_limit <= 0:
+        return 0
+    if s.smtp_fallback_host:
+        if s.system_email_fallback_daily_limit <= 0:
+            return 0
+        return s.system_email_daily_limit + s.system_email_fallback_daily_limit
+    return s.system_email_daily_limit
+
+
+async def _over_routine_budget(session: AsyncSession) -> bool:
+    limit = _system_allowance()
+    if limit <= 0:
+        return False
+    sent = await _system_sent_today(session)
+    return sent >= limit - max(int(limit * CODES_SHARE), 1)
+
+
+async def _system_configs(session: AsyncSession) -> list[SMTPConfig]:
+    """The server's accounts in the order to try them: the fallback goes first once the main
+    account's allowance is used up, because the main provider would only refuse."""
+    primary, fallback = system_smtp_config(), fallback_smtp_config()
+    if fallback is None:
+        return [primary]
+    limit = get_settings().system_email_daily_limit
+    if limit > 0 and await _system_sent_today(session) >= limit:
+        return [fallback, primary]
+    return [primary, fallback]
 
 
 async def send_email(
@@ -200,29 +243,32 @@ async def send_email(
                              subject=email.subject[:300], status="skipped",
                              error="Daily email allowance nearly used"))  # fmt: skip
         return False
-    config = config or system_smtp_config()
-    msg = build_message(config, email)
-    email.message_id = str(msg["Message-ID"])
+    configs = [config] if config is not None else await _system_configs(session)
     entry = EmailLog(
-        user_id=user_id,
-        kind=kind,
-        to_address=email.to,
-        subject=email.subject[:300],
-        message_id=str(msg["Message-ID"]),
-        status="sent",
+        user_id=user_id, kind=kind, to_address=email.to, subject=email.subject[:300], status="sent"
     )
-    try:
-        await get_transport().send(config, msg)
-    except (aiosmtplib.SMTPException, OSError) as exc:
-        entry.status = "failed"
-        entry.error = f"{type(exc).__name__}: {exc}"[:500]
-        log.warning("email send failed kind=%s: %s", kind, entry.error)
+    errors: list[str] = []
+    for attempt in configs:
+        msg = build_message(attempt, email)
+        email.message_id = entry.message_id = str(msg["Message-ID"])
+        try:
+            await get_transport().send(attempt, msg)
+        except (aiosmtplib.SMTPException, OSError) as exc:
+            errors.append(f"{attempt.host}: {type(exc).__name__}: {exc}")
+            log.warning("email send failed kind=%s via %s: %s", kind, attempt.host, errors[-1])
+            if attempt is configs[-1]:
+                entry.status = "failed"
+                entry.error = "; ".join(errors)[:500]
+                session.add(entry)
+                if raise_on_error:
+                    raise
+                return False
+            continue
+        if errors:  # delivered by the other account
+            entry.error = f"sent via {attempt.host} after: {'; '.join(errors)}"[:500]
         session.add(entry)
-        if raise_on_error:
-            raise
-        return False
-    session.add(entry)
-    return True
+        return True
+    return False  # pragma: no cover - configs is never empty
 
 
 def explain_smtp_error(exc: Exception, config: SMTPConfig) -> str:

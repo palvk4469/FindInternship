@@ -53,3 +53,4 @@ class UserOut(BaseModel):
     is_admin: bool
     created_at: datetime
     onboarding: dict[str, bool]
+    own_llm: bool = False  # their own AI key or Ollama, not the shared key

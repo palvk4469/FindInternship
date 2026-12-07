@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- A second SMTP account for system mail (`SMTP_FALLBACK_*`, for example Resend or Zoho). It sends when the first account fails, and goes first once the first one's daily allowance is used up. Routine mail pauses only when both allowances are nearly used.
+- A "Get better results" pop-up, every few days, for students still on the shared AI key or the server's mailbox, with the steps to add their own free Gemini key and to send from their own Gmail. It goes away once both are set up. Only one pop-up (this or the feedback question) shows per visit.
 - Link previews and search: a share image for X, Reddit and others, page titles and descriptions for social cards, a sitemap, and robots.txt that lists it and lets crawlers fetch the share image and page assets. Public pages (internships, try it, reviews, support) can be indexed.
 - An optional second worker for a machine that is not always online (`WORKER_ROLE=offload`, `arq app.workers.main.OffloadWorkerSettings`). While it checks in, the main worker hands it harvests, board mining and hiring signals; when it goes quiet, the main worker runs them itself. Matching stays on the main server, which has students' files. System shows whether it is online.
 - A two-question feedback pop-up for signed-in students: what gets in their way most, then (optionally) what to build or fix next. It appears only after a second day of use, "Not now" hides it for two weeks, and an answer stops it for two months. Admins read the answers on System.

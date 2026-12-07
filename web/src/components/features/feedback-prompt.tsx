@@ -13,6 +13,7 @@ import {
 
 import { Button, Modal, cx } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
+import { claimPopup } from "@/lib/popups";
 import type { FeedbackTopic } from "@/lib/types";
 
 const STORAGE_KEY = "fi_feedback";
@@ -75,7 +76,9 @@ export function FeedbackPrompt({ enabled }: { enabled: boolean }) {
       (memory.snoozedUntil ?? 0) < now &&
       (memory.answeredAt ?? 0) < now - ASK_AGAIN_DAYS * DAY;
     if (!due) return;
-    const timer = window.setTimeout(() => setOpen(true), DELAY_MS);
+    const timer = window.setTimeout(() => {
+      if (claimPopup()) setOpen(true);
+    }, DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [enabled]);
 
