@@ -89,7 +89,10 @@ async def public_stats(response: Response, session: SessionDep) -> PublicStats:
                 func.count(),
                 func.count().filter(open_roots.c.job_type == "internship"),
                 func.count(func.distinct(open_roots.c.company_norm)),
-                func.count().filter(open_roots.c.first_seen > since),
+                # New internships, to sit beside the internship count on the directory page.
+                func.count().filter(
+                    open_roots.c.job_type == "internship", open_roots.c.first_seen > since
+                ),
                 func.count(func.distinct(open_roots.c.source)),
             ).select_from(open_roots)
         )
