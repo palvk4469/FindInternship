@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 
 import { Select } from "@/components/ui";
-import { SOURCE_NAMES } from "@/lib/format";
+import { MIN_STIPEND_OPTIONS, POSTED_WITHIN_OPTIONS, SOURCE_NAMES } from "@/lib/format";
 
 export type MatchFilters = {
   q: string;
@@ -13,7 +13,8 @@ export type MatchFilters = {
   workplace: string[];
   source: string;
   location: string;
-  sort: "best" | "newest" | "stipend";
+  maxAgeDays: string;
+  sort: "best" | "newest" | "oldest" | "stipend" | "effort" | "deadline";
 };
 
 export const NO_FILTERS: MatchFilters = {
@@ -23,6 +24,7 @@ export const NO_FILTERS: MatchFilters = {
   workplace: [],
   source: "",
   location: "",
+  maxAgeDays: "",
   sort: "best",
 };
 
@@ -34,9 +36,15 @@ const WORKPLACES = [
 
 /** How many filters narrow the list (sorting doesn't count). */
 export function activeCount(f: MatchFilters): number {
-  return [f.q.trim(), f.minScore, f.minStipend, f.workplace.length ? "x" : "", f.source, f.location.trim()].filter(
-    Boolean,
-  ).length;
+  return [
+    f.q.trim(),
+    f.minScore,
+    f.minStipend,
+    f.workplace.length ? "x" : "",
+    f.source,
+    f.location.trim(),
+    f.maxAgeDays,
+  ].filter(Boolean).length;
 }
 
 /** The filters as `/api/matches` query parameters. */
@@ -48,6 +56,7 @@ export function filterQuery(f: MatchFilters): Record<string, string | string[]> 
   if (f.workplace.length) q.workplace = f.workplace;
   if (f.source) q.source = f.source;
   if (f.location.trim()) q.location = f.location.trim();
+  if (f.maxAgeDays) q.max_age_days = f.maxAgeDays;
   if (f.sort !== "best") q.sort = f.sort;
   return q;
 }
@@ -134,7 +143,7 @@ export function MatchFilterBar({ value, onChange }: { value: MatchFilters; onCha
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
           <Select label="Score" value={value.minScore} onChange={(e) => set({ minScore: e.target.value })}>
             <option value="">Above my bar</option>
             <option value="0">Any score</option>
@@ -144,17 +153,24 @@ export function MatchFilterBar({ value, onChange }: { value: MatchFilters; onCha
             <option value="90">90 and up</option>
           </Select>
           <Select label="Stipend" value={value.minStipend} onChange={(e) => set({ minStipend: e.target.value })}>
-            <option value="">Any stipend</option>
-            <option value="5000">₹5,000+ / month</option>
-            <option value="10000">₹10,000+ / month</option>
-            <option value="20000">₹20,000+ / month</option>
-            <option value="40000">₹40,000+ / month</option>
+            {MIN_STIPEND_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
           </Select>
           <Select label="Platform" value={value.source} onChange={(e) => set({ source: e.target.value })}>
             <option value="">All platforms</option>
             {Object.entries(SOURCE_NAMES).map(([k, name]) => (
               <option key={k} value={k}>
                 {name}
+              </option>
+            ))}
+          </Select>
+          <Select label="Posted within" value={value.maxAgeDays} onChange={(e) => set({ maxAgeDays: e.target.value })}>
+            {POSTED_WITHIN_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
               </option>
             ))}
           </Select>
@@ -183,8 +199,11 @@ export function MatchFilterBar({ value, onChange }: { value: MatchFilters; onCha
             onChange={(e) => set({ sort: e.target.value as MatchFilters["sort"] })}
           >
             <option value="best">Best match</option>
-            <option value="newest">Newest</option>
+            <option value="newest">Latest posted</option>
+            <option value="oldest">Oldest first</option>
             <option value="stipend">Highest stipend</option>
+            <option value="effort">Easiest to apply</option>
+            <option value="deadline">Closing soon</option>
           </Select>
         </div>
         {value.minStipend && (

@@ -10,7 +10,7 @@ from typing import Any
 
 from app.sources.base import BOARD_RUN_EVERY, Board, HarvestContext, RawJob, Source
 from app.sources.boards import iter_boards
-from app.sources.normalize import parse_datetime, text_from_html
+from app.sources.normalize import parse_datetime, parse_deadline, text_from_html
 
 _TYPES = {"internship": "internship", "fulltime": "full_time", "parttime": "part_time",
           "contract": "contract", "freelance": "contract", "traineeship": "internship"}  # fmt: skip
@@ -65,7 +65,7 @@ class Recruitee(Source):
                     job_type_hint=o.get("employment_type_code") or "",
                     description=description[:20_000],
                     posted_at=parse_datetime(o.get("published_at")),
-                    deadline=parse_datetime(o.get("close_at")),
+                    deadline=parse_deadline(o.get("close_at")),
                     raw={
                         "department": o.get("department") or "",
                         "experience": o.get("experience_code") or "",

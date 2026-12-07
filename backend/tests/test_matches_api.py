@@ -336,5 +336,8 @@ async def test_match_filters_and_sorting(user_client: AsyncClient) -> None:
     assert await companies(q="go") == ["Hybrid Inc"]  # matches skills
     assert await companies(q="50%_") == []  # LIKE wildcards are literal
     assert (await companies(sort="stipend"))[:2] == ["Remote Co", "Acme Labs"]
+    assert len(await companies(max_age_days=30)) == 3
+    assert set(await companies(sort="oldest")) == {"Acme Labs", "Remote Co", "Hybrid Inc"}
+    assert set(await companies(sort="effort")) == {"Acme Labs", "Remote Co", "Hybrid Inc"}
     bad = await user_client.get("/api/matches", params={"workplace": "space"})
     assert bad.status_code == 422

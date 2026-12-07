@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The landing page, README and page descriptions no longer say "autopilot" or "without the copy-paste". They promise what's true: the right internships, a clear note of how much work each is to apply for, and a minute or two to apply, with a plain answer about accounts on company sites.
 
 ### Added
+- More ways to filter and sort Jobs, Matches and the public internship list: posted within (24 hours to 90 days), oldest first, closing soon and easiest to apply, plus a status filter (open, closed, expired, all) on Jobs.
 - "Continue with Google" on the sign-in and sign-up pages when the server sets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (hidden otherwise). Only Google-verified addresses are accepted, the usual sign-up limits apply, and an unfinished email sign-up for the same address loses its password, so nobody can claim an address before its owner. Google-only accounts set a password with "Forgot your password?" to delete the account.
 - Request metrics: System shows requests, error and rate-limit counts, p95 latency, memory and the busiest routes; Prometheus can scrape `/metrics` inside the server's network (optionally behind `METRICS_TOKEN`).
 - `LLM_FALLBACK_PROVIDER`: a second AI provider for the server's shared key (for example Groq's free tier behind Gemini's). When the first is busy or out of free quota, requests go to the second, so students rarely see "quota used up". Students' own keys are never mixed with the server's.
@@ -28,6 +29,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - "Forgot your password?" in Settings, next to both password fields: it emails a reset code to your address, and resetting keeps you signed in on this device.
 
 ### Fixed
+- Jobs past their deadline no longer stay on lists until their source's next successful harvest: every 15 minutes, all sources' jobs past their deadline are marked expired, and jobs no harvest has seen for 21 days are closed. A bare closing date now lasts the whole day instead of ending at midnight before it.
+- Careerlift listings are read again after the site changed its page data.
 - Every page loads faster under load: checking whether AI is set up (for the signed-in user, Settings and Matches) no longer builds AI clients, which cost about 36 ms of CPU each on a small server.
 - `docker-compose.small.yml` sets `MALLOC_ARENA_MAX=2` for the API and worker, so threaded Python uses much less memory on a 1 GB server.
 - On small servers, a student's own jobs (their first matches, a Codeforces sync, emails) no longer wait behind an hourly harvest, which could take several minutes. Heavy jobs (harvests, matching everyone, reading forms in a browser) run one at a time, and `docker-compose.small.yml` now allows three jobs at once.

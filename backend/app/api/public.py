@@ -10,10 +10,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
-from app.api.jobs import filtered_jobs, job_outs
+from app.api.jobs import JobSort, filtered_jobs, job_order_by, job_outs
 from app.config import get_settings
 from app.deps import SessionDep
-from app.models import Job
 from app.ratelimit import limit
 from app.schemas.jobs import JobOut
 
@@ -55,15 +54,21 @@ async def public_jobs(
     job_type: Literal["", "internship", "full_time", "part_time", "contract"] = "",
     workplace: Literal["", "remote", "hybrid", "onsite"] = "",
     paid_only: bool = False,
+    max_age_days: Annotated[int | None, Query(ge=1, le=365)] = None,
+    sort: JobSort = "newest",
     page: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 1,
 ) -> PublicJobPage:
-    stmt = filtered_jobs(q, job_type=job_type, workplace=workplace, paid_only=paid_only)
+    stmt = filtered_jobs(
+        q,
+        job_type=job_type,
+        workplace=workplace,
+        paid_only=paid_only,
+        max_age_days=max_age_days,
+    )
     total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     rows = list(
         await session.scalars(
-            stmt.order_by(Job.first_seen.desc(), Job.posted_at.desc().nulls_last())
-            .offset((page - 1) * PAGE_SIZE)
-            .limit(PAGE_SIZE)
+            stmt.order_by(*job_order_by(sort)).offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE)
         )
     )
     items = await job_outs(session, rows)

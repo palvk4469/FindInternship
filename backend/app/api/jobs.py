@@ -1,24 +1,45 @@
 import uuid
-from datetime import UTC, datetime
-from typing import Annotated, Literal
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Response
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import ColumnElement, Select, func, or_, select
 
 from app.api.settings import get_user_settings
 from app.deps import SessionDep, VerifiedUser
 from app.models import Job
 from app.schemas.jobs import AlsoOn, JobDetail, JobOut, JobPage, SignalBrief
+from app.services.matching.effort import effort_rank_sql
 from app.services.signals import latest_by_company
 from app.sources.normalize import normalize_company
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
+
+JobSort = Literal["newest", "oldest", "stipend", "deadline", "effort"]
+
+
+def listing_timestamp() -> ColumnElement[datetime]:
+    return func.coalesce(Job.posted_at, Job.first_seen)
+
+
+def job_order_by(sort: JobSort = "newest") -> tuple[ColumnElement[Any], ...]:
+    ts = listing_timestamp()
+    if sort == "oldest":
+        return (ts.asc(), Job.first_seen.asc())
+    if sort == "stipend":
+        return (Job.stipend_max.desc().nulls_last(), ts.desc())
+    if sort == "deadline":
+        return (Job.deadline.asc().nulls_last(), ts.desc())
+    if sort == "effort":
+        return (effort_rank_sql(), ts.desc())
+    return (ts.desc(), Job.first_seen.desc())
 
 
 def filtered_jobs(
     q: str = "", source: str = "", job_type: str = "", workplace: str = "",
     paid_only: bool = False, min_stipend: int | None = None, status: str = "open",
     include_duplicates: bool = False, company_norm: str = "",
+    max_age_days: int | None = None,
 ) -> Select[Job]:  # fmt: skip
     """The Jobs page filters. Saved searches (`services/watches.py`) follow the same rules."""
     stmt = select(Job)
@@ -38,6 +59,9 @@ def filtered_jobs(
         stmt = stmt.where(or_(Job.stipend_min.is_(None), Job.stipend_min > 0))
     if min_stipend:
         stmt = stmt.where(Job.stipend_max >= min_stipend)
+    if max_age_days is not None:
+        cutoff = datetime.now(UTC) - timedelta(days=max_age_days)
+        stmt = stmt.where(listing_timestamp() >= cutoff)
     for term in q.split()[:6]:
         like = f"%{term}%"
         stmt = stmt.where(
@@ -89,13 +113,15 @@ async def list_jobs(
     min_stipend: Annotated[int | None, Query(ge=0)] = None,
     status: Literal["open", "closed", "expired", "all"] = "open",
     include_duplicates: bool = False,
+    max_age_days: Annotated[int | None, Query(ge=1, le=3650)] = None,
+    sort: JobSort = "newest",
     since: datetime | None = None,  # only jobs first seen after this ("new since last visit")
     page: Annotated[int, Query(ge=1, le=500)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> JobPage:
     company_norm = normalize_company(company) if company else ""
     stmt = filtered_jobs(q, source, job_type, workplace, paid_only, min_stipend, status,
-                         include_duplicates, company_norm)  # fmt: skip
+                         include_duplicates, company_norm, max_age_days)  # fmt: skip
     if since:
         stmt = stmt.where(Job.first_seen > since)
     seen_at = (await get_user_settings(session, user.id)).jobs_seen_at
@@ -109,9 +135,7 @@ async def list_jobs(
         ) or 0  # fmt: skip
     rows = list(
         await session.scalars(
-            stmt.order_by(Job.posted_at.desc().nulls_last(), Job.first_seen.desc())
-            .offset((page - 1) * page_size)
-            .limit(page_size)
+            stmt.order_by(*job_order_by(sort)).offset((page - 1) * page_size).limit(page_size)
         )
     )
     items = await job_outs(session, rows)

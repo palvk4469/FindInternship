@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import CompanyBoard, HarvestRun, Job, SourceState
@@ -253,3 +253,23 @@ def is_due(source: Source, state: SourceState | None, now: datetime) -> bool:
     if not state.enabled or (state.paused_until and state.paused_until > now):
         return False
     return state.last_run_at is None or state.last_run_at < now - source.run_every + DUE_SLACK
+
+
+async def sweep_stale_jobs(session: AsyncSession, now: datetime | None = None) -> dict[str, int]:
+    """For every source at once, and between harvests: jobs past their deadline are expired,
+    and jobs no harvest has seen for STALE_AFTER are closed. A harvest updates these only for
+    its own source, and only when it succeeds, so a failing or paused source (or a deadline
+    that passes between runs) would otherwise keep dead jobs on every list."""
+    now = now or datetime.now(UTC)
+    expired = await session.execute(
+        update(Job)
+        .where(Job.status == "open", Job.deadline.is_not(None), Job.deadline < now)
+        .values(status="expired")
+    )
+    closed = await session.execute(
+        update(Job)
+        .where(Job.status == "open", Job.last_seen < now - STALE_AFTER)
+        .values(status="closed")
+    )
+    await session.commit()
+    return {"expired": expired.rowcount or 0, "closed": closed.rowcount or 0}  # type: ignore[attr-defined]

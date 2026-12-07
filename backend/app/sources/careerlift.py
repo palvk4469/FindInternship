@@ -18,7 +18,7 @@ from selectolax.lexbor import LexborHTMLParser
 
 from app.sources.base import HarvestContext, RawJob, Source
 from app.sources.fetch import BlockedError, SourceError
-from app.sources.normalize import parse_datetime, text_from_html
+from app.sources.normalize import parse_datetime, parse_deadline, text_from_html
 
 BASE = "https://www.carrerlift.in"
 _PUSH = re.compile(r"self\.__next_f\.push\(\[1,(\".*?\")\]\)", re.S)
@@ -64,11 +64,18 @@ def _objects_with(text: str, start_key: str) -> list[dict[str, Any]]:
     return out
 
 
+# A job card's first key has changed before ("slug", then "dedupe_key"), so try each.
+_CARD_FIRST_KEYS = ("slug", "dedupe_key", "job_hash")
+
+
 def parse_listing(html: str) -> list[dict[str, Any]]:
+    payload = _flight_payload(html)
     seen: dict[str, dict[str, Any]] = {}
-    for obj in _objects_with(_flight_payload(html), "slug"):
-        if "role" in obj and "company" in obj and obj["slug"] not in seen:
-            seen[obj["slug"]] = obj
+    for key in _CARD_FIRST_KEYS:
+        for obj in _objects_with(payload, key):
+            slug = obj.get("slug")
+            if isinstance(slug, str) and "role" in obj and "company" in obj and slug not in seen:
+                seen[slug] = obj
     return list(seen.values())
 
 
@@ -130,7 +137,7 @@ def parse_detail(slug: str, html: str, card: dict[str, Any]) -> RawJob | None:
         stipend_max=stipend_max,
         description=description,
         posted_at=parse_datetime(posting.get("datePosted")),
-        deadline=parse_datetime(posting.get("validThrough")),
+        deadline=parse_deadline(posting.get("validThrough")),
     )
 
 

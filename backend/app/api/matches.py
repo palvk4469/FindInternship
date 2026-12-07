@@ -1,10 +1,12 @@
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import FileResponse
 from sqlalchemy import ColumnElement, String, cast, func, or_, select
 
+from app.api.jobs import listing_timestamp
 from app.deps import SessionDep, VerifiedUser
 from app.models import (
     Application,
@@ -107,7 +109,8 @@ async def list_matches(
     source: Annotated[list[str] | None, Query(max_length=20)] = None,
     location: Annotated[str | None, Query(max_length=100)] = None,
     min_stipend: Annotated[int | None, Query(ge=0, le=10_000_000)] = None,
-    sort: Literal["best", "newest", "stipend"] = "best",
+    max_age_days: Annotated[int | None, Query(ge=1, le=3650)] = None,
+    sort: Literal["best", "newest", "oldest", "stipend", "deadline", "effort"] = "best",
     page: Annotated[int, Query(ge=1, le=500)] = 1,
     page_size: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> MatchPage:
@@ -144,12 +147,22 @@ async def list_matches(
     if min_stipend:
         # Only listings that state a stipend can be shown to meet a minimum.
         stmt = stmt.where(Job.stipend_max >= min_stipend)
+    if max_age_days is not None:
+        cutoff = datetime.now(UTC) - timedelta(days=max_age_days)
+        stmt = stmt.where(listing_timestamp() >= cutoff)
     total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     order: tuple[ColumnElement[Any], ...]
+    ts = listing_timestamp()
     if sort == "newest":
-        order = (func.coalesce(Job.posted_at, Job.first_seen).desc(), Match.score.desc())
+        order = (ts.desc(), Match.score.desc())
+    elif sort == "oldest":
+        order = (ts.asc(), Match.score.desc())
     elif sort == "stipend":
         order = (Job.stipend_max.desc().nulls_last(), Match.score.desc())
+    elif sort == "deadline":
+        order = (Job.deadline.asc().nulls_last(), Match.score.desc())
+    elif sort == "effort":
+        order = (effort_rank_sql(), Match.score.desc(), ts.desc())
     else:
         # Scores within 5 points count as equal, and then the easiest to apply to comes first.
         order = (

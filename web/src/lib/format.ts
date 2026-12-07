@@ -44,3 +44,35 @@ export function timeAgo(iso: string | null): string {
   const months = Math.floor(days / 30);
   return `${months} month${months > 1 ? "s" : ""} ago`;
 }
+
+export const POSTED_WITHIN_OPTIONS = [
+  { value: "1", label: "Last 24 hours" },
+  { value: "7", label: "Last 7 days" },
+  { value: "14", label: "Last 14 days" },
+  { value: "30", label: "Last 30 days" },
+  { value: "90", label: "Last 90 days" },
+  { value: "", label: "Any time" },
+] as const;
+
+export const JOB_SORT_OPTIONS = [
+  { value: "newest", label: "Latest posted" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "stipend", label: "Highest pay" },
+  { value: "effort", label: "Easiest to apply" },
+  { value: "deadline", label: "Closing soon" },
+] as const;
+
+export const JOB_STATUS_OPTIONS = [
+  { value: "open", label: "Open only" },
+  { value: "closed", label: "Closed" },
+  { value: "expired", label: "Expired" },
+  { value: "all", label: "All statuses" },
+] as const;
+
+export const MIN_STIPEND_OPTIONS = [
+  { value: "", label: "Any pay" },
+  { value: "5000", label: "₹5,000+ / mo" },
+  { value: "10000", label: "₹10,000+ / mo" },
+  { value: "20000", label: "₹20,000+ / mo" },
+  { value: "40000", label: "₹40,000+ / mo" },
+] as const;
