@@ -68,7 +68,12 @@ export type Profile = {
   links: Links;
   work_authorization: string;
   availability: string;
+  /** ₹ per month. */
   expected_stipend: number | null;
+  /** For people working now: ₹ per year, and days of notice. */
+  current_ctc?: number | null;
+  expected_ctc?: number | null;
+  notice_period_days?: number | null;
   facts: Facts;
   facts_confirmed_at: string | null;
 };
@@ -102,6 +107,8 @@ export type Preferences = {
   min_stipend: number | null;
   paid_only: boolean;
   graduation_year: number | null;
+  /** Years of work, read from the resume; null means "work it out from it". */
+  experience_years?: number | null;
   available_from: string | null;
   max_duration_months: number | null;
   mode: "review" | "auto_high_confidence";

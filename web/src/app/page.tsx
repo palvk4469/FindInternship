@@ -59,6 +59,10 @@ const FAQ = [
     a: "Yes, completely: no premium plan, no card, no cap on applications. FindIntern is open source under the MIT license. Matching, resume reading, scam checks and outreach all work without AI. A shared AI allowance is included, or add your own key (Gemini has a free tier).",
   },
   {
+    q: "I have work experience. Is it for me?",
+    a: "Yes. FindIntern counts your years of work from your resume (internships don't count) and shows full-time roles at your level, with salaries in LPA. Jobs asking for much more experience are hidden. Forms get your current CTC, expected CTC and notice period if you add them.",
+  },
+  {
     q: "Will it apply to jobs without asking me?",
     a: "Not unless you turn that on. By default nothing is sent until you press Send. Auto mode only acts on strong matches, within daily limits you set.",
   },
@@ -179,6 +183,9 @@ export default function Home() {
           </p>
           <p className="mx-auto mt-3 text-base font-semibold text-label sm:text-lg">
             ₹0 for every student. No premium plan, no card, no cap on applications.
+          </p>
+          <p className="mx-auto mt-2 max-w-xl text-sm text-label-2">
+            Working already? Upload your resume: FindIntern reads your experience and shows roles at your level.
           </p>
           <HeroActions />
           <LiveStats />

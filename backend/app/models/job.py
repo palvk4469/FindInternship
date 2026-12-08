@@ -35,8 +35,9 @@ class Job(UUIDPk, TimestampMixin, Base):
     city: Mapped[str] = mapped_column(String(100), default="")
     workplace: Mapped[str] = mapped_column(String(20), default="unknown")  # remote|hybrid|onsite
     job_type: Mapped[str] = mapped_column(String(20), default="full_time", index=True)
-    # intern | entry | mid | senior, or "" when the listing doesn't say (normalize.level_of)
+    # intern | entry | mid | senior | lead, or "" when the listing doesn't say (normalize.level_of)
     level: Mapped[str] = mapped_column(String(10), default="", server_default="", index=True)
+    min_years: Mapped[int | None] = mapped_column(Integer, index=True)  # years of experience asked
     stipend_text: Mapped[str] = mapped_column(String(200), default="")
     stipend_min: Mapped[int | None] = mapped_column(Integer)  # INR per month
     stipend_max: Mapped[int | None] = mapped_column(Integer)

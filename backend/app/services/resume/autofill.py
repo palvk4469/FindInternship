@@ -12,6 +12,14 @@ from typing import Any
 
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ExtractionResult, ProfileFacts
+from app.services.career import (
+    EXPERIENCED_FROM,
+    current_job,
+    graduation_year,
+    years_of_experience,
+)
+
+__all__ = ["fill_preferences", "graduation_year", "job_types_for", "suggest_roles"]
 
 MAX_ROLES = 5
 MAX_KEYWORDS = 10
@@ -51,19 +59,17 @@ def suggest_roles(facts: ProfileFacts) -> list[str]:
     return list({r.lower(): r for r in roles}.values())[:MAX_ROLES]
 
 
-def graduation_year(facts: ProfileFacts) -> int | None:
-    """The latest year any education entry ends, which skips class 10 and 12."""
-    years = [int(m.group(0)) for e in facts.education if (m := re.search(r"(?:19|20)\d\d", e.end))]
-    return max(years) if years else None
-
-
 FRESHER_WITHIN_MONTHS = 9
 _INTERN_SUFFIX = re.compile(r"\s+intern(ship)?$", re.I)
 
 
-def job_types_for(year: int | None, today: date | None = None) -> list[str]:
-    """Internships, plus full-time fresher jobs once graduation is close (classes end around
-    June) or already done."""
+def job_types_for(
+    year: int | None, today: date | None = None, experience_years: int | None = None
+) -> list[str]:
+    """Full-time jobs only for people with a few years of work. Otherwise internships, plus
+    full-time fresher jobs once graduation is close (classes end around June) or done."""
+    if experience_years is not None and experience_years >= EXPERIENCED_FROM:
+        return ["full_time"]
     if year is None:
         return ["internship"]
     today = today or datetime.now(UTC).date()
@@ -82,11 +88,21 @@ def fill_preferences(current: dict[str, Any], extraction: ExtractionResult) -> d
     facts = extraction.facts
     if prefs.graduation_year is None:
         prefs.graduation_year = graduation_year(facts)
-    if "job_types" not in (current or {}):
+    stored = current or {}
+    if stored.get("experience_years") is None:
+        prefs.experience_years = years_of_experience(facts)
+    if "job_types" not in stored:
         # Never chosen yet (the stored dict has no key): decide from the resume.
-        prefs.job_types = job_types_for(prefs.graduation_year)  # type: ignore[assignment]
+        prefs.job_types = job_types_for(  # type: ignore[assignment]
+            prefs.graduation_year, experience_years=prefs.experience_years
+        )
     if not prefs.roles:
         roles = extraction.suggested_roles or suggest_roles(facts)
+        if (prefs.experience_years or 0) >= EXPERIENCED_FROM:
+            # Their own recent titles first: what they do now is what they look for next.
+            jobs = [current_job(facts), *facts.experience]
+            recent = list(dict.fromkeys(e.title for e in jobs if e and e.title))
+            roles = [*recent[:2], *roles]
         if "full_time" in prefs.job_types:
             roles = list({plain_role(r).lower(): plain_role(r) for r in roles}.values())
         prefs.roles = roles[:MAX_ROLES]

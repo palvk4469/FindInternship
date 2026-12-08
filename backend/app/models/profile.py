@@ -22,7 +22,11 @@ class Profile(TimestampMixin, Base):
     links: Mapped[dict[str, Any]] = mapped_column(default=dict)
     work_authorization: Mapped[str] = mapped_column(String(200), default="")
     availability: Mapped[str] = mapped_column(String(200), default="")
-    expected_stipend: Mapped[int | None] = mapped_column(Integer)
+    expected_stipend: Mapped[int | None] = mapped_column(Integer)  # ₹ per month
+    # For people already working: yearly CTC in rupees, and days of notice.
+    current_ctc: Mapped[int | None] = mapped_column(Integer)
+    expected_ctc: Mapped[int | None] = mapped_column(Integer)
+    notice_period_days: Mapped[int | None] = mapped_column(Integer)
     facts: Mapped[dict[str, Any]] = mapped_column(default=dict)
     facts_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

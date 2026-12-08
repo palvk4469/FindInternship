@@ -86,7 +86,10 @@ class ProfileIn(_Strict):
     links: Links = Field(default_factory=Links)
     work_authorization: str = Field(default="", max_length=200)
     availability: str = Field(default="", max_length=200)
-    expected_stipend: int | None = Field(default=None, ge=0, le=10_000_000)
+    expected_stipend: int | None = Field(default=None, ge=0, le=10_000_000)  # ₹ per month
+    current_ctc: int | None = Field(default=None, ge=0, le=2_000_000_000)  # ₹ per year
+    expected_ctc: int | None = Field(default=None, ge=0, le=2_000_000_000)  # ₹ per year
+    notice_period_days: int | None = Field(default=None, ge=0, le=365)
 
 
 class ProfileOut(ProfileIn):

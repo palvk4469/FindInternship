@@ -8,8 +8,8 @@ import { POSTED_WITHIN_OPTIONS, SOURCE_NAMES, payOptions } from "@/lib/format";
 
 export type MatchFilters = {
   q: string;
-  /** "" = everything the student's preferences ask for; otherwise one kind of job. */
-  kind: "" | "internship" | "fresher" | "full_time";
+  /** "" = everything their preferences ask for; otherwise one kind of job. */
+  kind: "" | "internship" | "fresher" | "experienced" | "full_time";
   minScore: string;
   minStipend: string;
   workplace: string[];
@@ -66,15 +66,32 @@ export function filterQuery(f: MatchFilters): Record<string, string | string[]> 
   return q;
 }
 
+/** Which "Looking for" choices fit someone: "" when they want one kind of job only. */
+export type KindChoice = "" | "both" | "experienced";
+
+const KIND_OPTIONS: Record<Exclude<KindChoice, "">, { value: MatchFilters["kind"]; label: string }[]> = {
+  both: [
+    { value: "", label: "Internships + jobs" },
+    { value: "internship", label: "Internships" },
+    { value: "fresher", label: "Fresher jobs" },
+    { value: "full_time", label: "All full-time jobs" },
+  ],
+  experienced: [
+    { value: "", label: "All my matches" },
+    { value: "experienced", label: "Experienced roles" },
+    { value: "fresher", label: "Fresher jobs" },
+  ],
+};
+
 export function MatchFilterBar({
   value,
   onChange,
-  bothKinds = false,
+  kinds = "",
 }: {
   value: MatchFilters;
   onChange: (f: MatchFilters) => void;
-  /** The student wants internships and full-time jobs, so they may narrow to one. */
-  bothKinds?: boolean;
+  /** Whether they may narrow to one kind of job, and which kinds fit their stage. */
+  kinds?: KindChoice;
 }) {
   const [open, setOpen] = useState(false);
   // Text fields apply on Enter or when you leave them, not on every keystroke.
@@ -157,17 +174,18 @@ export function MatchFilterBar({
           )}
         </div>
 
-        <div className={`grid grid-cols-2 gap-3 ${bothKinds ? "lg:grid-cols-7" : "lg:grid-cols-6"}`}>
-          {bothKinds && (
+        <div className={`grid grid-cols-2 gap-3 ${kinds ? "lg:grid-cols-7" : "lg:grid-cols-6"}`}>
+          {kinds && (
             <Select
               label="Looking for"
               value={value.kind}
               onChange={(e) => set({ kind: e.target.value as MatchFilters["kind"], minStipend: "" })}
             >
-              <option value="">Internships + jobs</option>
-              <option value="internship">Internships</option>
-              <option value="fresher">Fresher jobs</option>
-              <option value="full_time">All full-time jobs</option>
+              {KIND_OPTIONS[kinds].map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
             </Select>
           )}
           <Select label="Score" value={value.minScore} onChange={(e) => set({ minScore: e.target.value })}>
@@ -179,7 +197,7 @@ export function MatchFilterBar({
             <option value="90">90 and up</option>
           </Select>
           <Select label="Pay" value={value.minStipend} onChange={(e) => set({ minStipend: e.target.value })}>
-            {payOptions(value.kind || (bothKinds ? "" : "internship")).map((o) => (
+            {payOptions(value.kind || { both: "", experienced: "experienced", "": "internship" }[kinds]).map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>

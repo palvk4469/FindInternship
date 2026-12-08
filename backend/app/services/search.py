@@ -1,9 +1,9 @@
-"""What a student is looking for, read the same way by every job list and by saved searches.
+"""What someone is looking for, read the same way by every job list and by saved searches.
 
 "Looking for" kinds widen the plain job types: `fresher` is a full-time job a new graduate can
 get (one whose title or experience ask says entry level), `early` is internships and fresher jobs
-together. The search box also understands plain words, so "remote fresher react" means remote
-fresher jobs mentioning React.
+together, and `experienced` is every other full-time job. The search box also understands plain
+words, so "remote fresher react" means remote fresher jobs mentioning React.
 """
 
 import re
@@ -14,11 +14,15 @@ from sqlalchemy import ColumnElement, and_, or_
 
 from app.models import Job
 
-JobKind = Literal["", "early", "internship", "fresher", "full_time", "part_time", "contract"]
+JobKind = Literal[
+    "", "early", "internship", "fresher", "experienced", "full_time", "part_time", "contract"
+]
 # Only listings that say so (a new-grad, junior or associate title, or at most a year asked for).
 # Unstated levels were mostly experienced roles when checked on 2026-12-08, so they stay under
 # "All full-time" instead.
 FRESHER_LEVELS = ("entry",)
+# Full-time roles that aren't for freshers, including those that don't say (mostly experienced).
+NOT_EXPERIENCED_LEVELS = ("intern", "entry")
 MAX_TERMS = 6
 
 # Phrases first, so "full time" isn't read as two search words.
@@ -30,6 +34,7 @@ _KIND_WORDS: list[tuple[re.Pattern[str], str]] = [
         "fresher",
     ),  # fmt: skip
     (re.compile(r"\b(internships?|interns?)\b", re.I), "internship"),
+    (re.compile(r"\b(experienced|lateral)\b", re.I), "experienced"),
 ]
 _REMOTE_WORDS = re.compile(r"\b(remote|wfh|work[\s-]from[\s-]home)\b", re.I)
 
@@ -50,9 +55,12 @@ def read_query(q: str, kind: str = "", workplace: str = "") -> Query:
         if pattern.search(text):
             text = pattern.sub(" ", text)
             named.add(word_kind)
-    if named:
-        # "intern or fresher" asks for both.
-        kind = named.pop() if len(named) == 1 else "early"
+    if len(named) == 1:
+        kind = named.pop()
+    elif named == {"internship", "fresher"}:
+        kind = "early"  # "intern or fresher" asks for both
+    elif named:
+        kind = "" if "internship" in named else "full_time"
     if _REMOTE_WORDS.search(text):
         text = _REMOTE_WORDS.sub(" ", text)
         workplace = "remote"
@@ -62,6 +70,8 @@ def read_query(q: str, kind: str = "", workplace: str = "") -> Query:
 def kind_clause(kind: str) -> ColumnElement[bool] | None:
     internship = Job.job_type == "internship"
     fresher = and_(Job.job_type == "full_time", Job.level.in_(FRESHER_LEVELS))
+    if kind == "experienced":
+        return and_(Job.job_type == "full_time", Job.level.not_in(NOT_EXPERIENCED_LEVELS))
     if kind == "early":
         return or_(internship, fresher)
     if kind == "fresher":
@@ -72,6 +82,8 @@ def kind_clause(kind: str) -> ColumnElement[bool] | None:
 def kind_matches(job: Job, kind: str) -> bool:
     """`kind_clause` for one job in memory (saved-search alerts)."""
     fresher = job.job_type == "full_time" and (job.level or "") in FRESHER_LEVELS
+    if kind == "experienced":
+        return job.job_type == "full_time" and (job.level or "") not in NOT_EXPERIENCED_LEVELS
     if kind == "early":
         return job.job_type == "internship" or fresher
     if kind == "fresher":

@@ -24,12 +24,19 @@ import { rememberHandoff } from "@/components/features/apply-check";
 import { ByoAiBanner } from "@/components/features/byo-ai-banner";
 import { TailorPanel } from "@/components/features/tailor-panel";
 import { TelegramNudge } from "@/components/features/telegram-nudge";
-import { MatchFilterBar, NO_FILTERS, activeCount, filterQuery, type MatchFilters } from "@/components/features/match-filters";
+import {
+  MatchFilterBar,
+  NO_FILTERS,
+  activeCount,
+  filterQuery,
+  type KindChoice,
+  type MatchFilters,
+} from "@/components/features/match-filters";
 import { EffortBadge } from "@/components/features/effort-badge";
 import { Alert, Badge, Button, Card, EmptyState, ScoreGauge, Skeleton, Toggle } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { APPLICATIONS_CHANGED, STATUS_LABEL, STATUS_TONE } from "@/lib/applications";
-import { FLAG_LABELS, SOURCE_NAMES, applySite, formatPay, jobKind, safeHref, timeAgo } from "@/lib/format";
+import { EXPERIENCED_FROM, FLAG_LABELS, SOURCE_NAMES, applySite, formatPay, jobKind, safeHref, timeAgo } from "@/lib/format";
 import type { Application, ApplicationStatus, Match, MatchPage, MatchStatus, Message, Preferences } from "@/lib/types";
 
 type Tab = "new" | "shortlisted" | "dismissed";
@@ -335,11 +342,13 @@ function MatchesContent() {
   const [tab, setTab] = useState<Tab>("new");
   const [showLow, setShowLow] = useState(false);
   const [filters, setFilters] = useState<MatchFilters>(NO_FILTERS);
-  // Narrowing to one kind of job only makes sense when the student asked for both.
-  const [bothKinds, setBothKinds] = useState(false);
+  // Narrowing to one kind of job: for people who want both, or have experience.
+  const [kinds, setKinds] = useState<KindChoice>("");
   useEffect(() => {
     api<Preferences>("/preferences")
-      .then((p) => setBothKinds(p.job_types.length > 1))
+      .then((p) =>
+        setKinds((p.experience_years ?? 0) >= EXPERIENCED_FROM ? "experienced" : p.job_types.length > 1 ? "both" : ""),
+      )
       .catch(() => undefined);
   }, []);
   const [page, setPage] = useState(1);
@@ -545,7 +554,7 @@ function MatchesContent() {
       </div>
 
       <MatchFilterBar
-        bothKinds={bothKinds}
+        kinds={kinds}
         value={filters}
         onChange={(f) => {
           setFilters(f);

@@ -16,7 +16,7 @@ from app.config import get_settings
 from app.deps import SessionDep
 from app.ratelimit import limit
 from app.schemas.jobs import JobOut
-from app.services.search import FRESHER_LEVELS, JobKind
+from app.services.search import FRESHER_LEVELS, NOT_EXPERIENCED_LEVELS, JobKind
 
 router = APIRouter(prefix="/public", tags=["public"])
 
@@ -48,6 +48,7 @@ class PublicStats(BaseModel):
     companies: int
     new_today: int
     sources: int
+    experienced_jobs: int = 0
 
 
 def public_enabled() -> None:
@@ -125,11 +126,16 @@ async def public_stats(response: Response, session: SessionDep) -> PublicStats:
                     open_roots.c.first_seen > since,
                 ),
                 func.count(func.distinct(open_roots.c.source)),
+                func.count().filter(
+                    open_roots.c.job_type == "full_time",
+                    open_roots.c.level.not_in(NOT_EXPERIENCED_LEVELS),
+                ),
             ).select_from(open_roots)
         )
     ).one()
     stats = PublicStats(open_jobs=row[0], internships=row[1], fresher_jobs=row[2],
-                        companies=row[3], new_today=row[4], sources=row[5])  # fmt: skip
+                        companies=row[3], new_today=row[4], sources=row[5],
+                        experienced_jobs=row[6])  # fmt: skip
     if _cached():
         _stats.set("all", stats)
     return stats

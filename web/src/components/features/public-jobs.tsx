@@ -26,6 +26,7 @@ type Stats = {
   open_jobs: number;
   internships: number;
   fresher_jobs: number;
+  experienced_jobs?: number;
   companies: number;
   new_today: number;
   sources: number;
@@ -117,17 +118,21 @@ export function PublicJobs() {
   return (
     <div className="flex flex-col gap-5">
       {stats && (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {(
             [
               ["Open internships", stats.internships],
               ["Fresher jobs", stats.fresher_jobs],
+              ["Experienced roles", stats.experienced_jobs ?? 0],
               ["Companies", stats.companies],
               ["New today", stats.new_today],
               ["Sources", stats.sources],
             ] as const
           ).map(([label, n]) => (
-            <div key={label} className={`glass rounded-2xl border px-4 py-3 ${label === "Sources" ? "hidden sm:block" : ""}`}>
+            <div
+              key={label}
+              className={`glass rounded-2xl border px-4 py-3 ${["Sources", "Companies"].includes(label) ? "hidden sm:block" : ""}`}
+            >
               <dt className="text-[12px] font-medium text-label-3">{label}</dt>
               <dd className="mt-0.5 text-xl font-semibold tracking-tight text-label tabular-nums">{n.toLocaleString("en-IN")}</dd>
             </div>

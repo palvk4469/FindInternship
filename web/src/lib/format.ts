@@ -64,7 +64,9 @@ export function formatPay(job: {
  *  fresher job. */
 export function jobKind(job: { job_type: string; level?: string }): string {
   if (job.job_type === "internship") return "Internship";
-  if (job.job_type === "full_time") return job.level === "entry" ? "Fresher job" : "Full-time";
+  if (job.job_type === "full_time") {
+    return { entry: "Fresher job", mid: "Mid-level", senior: "Senior", lead: "Lead" }[job.level ?? ""] ?? "Full-time";
+  }
   return { part_time: "Part-time", contract: "Contract" }[job.job_type] ?? job.job_type;
 }
 
@@ -73,14 +75,20 @@ export const LOOKING_FOR = [
   { value: "early", label: "Internships + fresher jobs" },
   { value: "internship", label: "Internships" },
   { value: "fresher", label: "Fresher jobs" },
+  { value: "experienced", label: "Experienced roles" },
   { value: "full_time", label: "All full-time jobs" },
   { value: "", label: "Any type" },
 ] as const;
 
 export type LookingFor = (typeof LOOKING_FOR)[number]["value"] | "part_time" | "contract";
 
-/** The student's default: internships, plus fresher jobs if their preferences include full-time. */
-export function lookingForFrom(jobTypes: string[] | undefined): LookingFor {
+/** Where someone is: experienced from 2 years of work (backend services/career.py). */
+export const EXPERIENCED_FROM = 2;
+
+/** The default: roles at their level for people with experience; otherwise internships, plus
+ *  fresher jobs if their preferences include full-time. */
+export function lookingForFrom(jobTypes: string[] | undefined, years?: number | null): LookingFor {
+  if ((years ?? 0) >= EXPERIENCED_FROM) return "experienced";
   return jobTypes?.includes("full_time") ? (jobTypes.includes("internship") ? "early" : "fresher") : "internship";
 }
 
@@ -133,11 +141,19 @@ const SALARY_OPTIONS = [
   { value: "83333", label: "₹10 LPA+" },
   { value: "125000", label: "₹15 LPA+" },
 ] as const;
+const SENIOR_SALARY_OPTIONS = [
+  { value: "166667", label: "₹20 LPA+" },
+  { value: "250000", label: "₹30 LPA+" },
+  { value: "416667", label: "₹50 LPA+" },
+] as const;
 
 /** Minimum-pay steps that fit what the student is looking for. */
 export function payOptions(kind: string): { value: string; label: string }[] {
   if (kind === "internship") return [...MIN_STIPEND_OPTIONS];
-  if (kind === "fresher" || kind === "full_time") return [{ value: "", label: "Any pay" }, ...SALARY_OPTIONS];
+  if (kind === "fresher") return [{ value: "", label: "Any pay" }, ...SALARY_OPTIONS];
+  if (kind === "experienced" || kind === "full_time") {
+    return [{ value: "", label: "Any pay" }, ...SALARY_OPTIONS.slice(1), ...SENIOR_SALARY_OPTIONS];
+  }
   return [...MIN_STIPEND_OPTIONS, ...SALARY_OPTIONS.slice(1)];
 }
 
@@ -146,6 +162,7 @@ export function payOptions(kind: string): { value: string; label: string }[] {
 const KIND_WORDS: [RegExp, LookingFor][] = [
   [/\b(new[\s-]?grads?|entry[\s-]?level|full[\s-]?time|freshers?|fresher jobs?)\b/gi, "fresher"],
   [/\b(internships?|interns?)\b/gi, "internship"],
+  [/\b(experienced|lateral)\b/gi, "experienced"],
 ];
 const REMOTE_WORDS = /\b(remote|wfh|work[\s-]from[\s-]home)\b/gi;
 
@@ -158,8 +175,11 @@ export function readSearch(q: string): { q: string; kind?: LookingFor; remote: b
       named.add(wordKind);
     }
   }
-  // "intern or fresher" asks for both.
-  const kind: LookingFor | undefined = named.size > 1 ? "early" : [...named][0];
+  // Mirrors read_query: "intern or fresher" asks for both.
+  let kind: LookingFor | undefined = [...named][0];
+  if (named.size > 1) {
+    kind = named.has("internship") ? (named.size === 2 && named.has("fresher") ? "early" : "") : "full_time";
+  }
   const remote = !!text.match(REMOTE_WORDS);
   if (remote) text = text.replace(REMOTE_WORDS, " ");
   return { q: text.replace(/\s+/g, " ").trim(), kind, remote };

@@ -8,17 +8,18 @@ import { ArrowRight } from "lucide-react";
 import { Alert, Button, Card, Input, Skeleton, TagInput, Toggle, useAction } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { EXPERIENCED_FROM } from "@/lib/format";
 import type { JobType, Preferences, Profile } from "@/lib/types";
 
 const JOB_TYPES: { value: JobType; label: string }[] = [
   { value: "internship", label: "Internship" },
-  { value: "full_time", label: "Full-time (fresher)" },
+  { value: "full_time", label: "Full-time" },
   { value: "part_time", label: "Part-time" },
 ];
 const SKILLS_SHOWN = 14;
 
-/** The one check before the first matches: what the resume says the student wants. Everything
- *  else (facts, stipend, email) is asked for where it is needed. */
+/** The one check before the first matches: what the resume says they want. Everything else
+ *  (facts, pay, email) is asked for where it is needed. */
 export function QuickReview() {
   const router = useRouter();
   const { refresh } = useAuth();
@@ -40,6 +41,16 @@ export function QuickReview() {
       job_types: prefs.job_types.includes(value)
         ? prefs.job_types.filter((t) => t !== value)
         : [...prefs.job_types, value],
+    });
+  const years = prefs.experience_years ?? 0;
+  const experienced = years >= EXPERIENCED_FROM;
+  // Crossing into "experienced" drops internships, the way the resume would have.
+  const setYears = (value: number | null) =>
+    set({
+      experience_years: value,
+      ...((value ?? 0) >= EXPERIENCED_FROM && prefs.job_types.includes("internship")
+        ? { job_types: prefs.job_types.filter((t) => t !== "internship").concat(prefs.job_types.includes("full_time") ? [] : ["full_time"]) }
+        : {}),
     });
   const skills = profile.facts.skills ?? [];
   const ready = prefs.roles.length > 0 && prefs.job_types.length > 0;
@@ -90,17 +101,29 @@ export function QuickReview() {
             </div>
           </fieldset>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             <Input
-              label="Graduation year"
+              label="Work experience (years)"
               type="number"
               inputMode="numeric"
-              min={2000}
-              max={2100}
-              value={prefs.graduation_year ?? ""}
-              onChange={(e) => set({ graduation_year: e.target.value === "" ? null : Number(e.target.value) })}
-              hint="Hides listings meant for other batches."
+              min={0}
+              max={50}
+              value={prefs.experience_years ?? ""}
+              onChange={(e) => setYears(e.target.value === "" ? null : Number(e.target.value))}
+              hint={experienced ? "Shows roles at your level." : "Internships don't count. 0 is fine."}
             />
+            {!experienced && (
+              <Input
+                label="Graduation year"
+                type="number"
+                inputMode="numeric"
+                min={2000}
+                max={2100}
+                value={prefs.graduation_year ?? ""}
+                onChange={(e) => set({ graduation_year: e.target.value === "" ? null : Number(e.target.value) })}
+                hint="Hides listings meant for other batches."
+              />
+            )}
             <TagInput
               label="Cities"
               values={prefs.locations}

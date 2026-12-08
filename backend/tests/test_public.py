@@ -52,7 +52,7 @@ async def test_public_stats(client: AsyncClient) -> None:
         await s.commit()
     stats = (await client.get("/api/public/stats")).json()
     assert stats == {"open_jobs": 4, "internships": 2, "fresher_jobs": 1, "companies": 3,
-                     "new_today": 2, "sources": 1}  # fmt: skip
+                     "new_today": 2, "sources": 1, "experienced_jobs": 1}  # fmt: skip
 
 
 async def test_operator_can_turn_it_off(

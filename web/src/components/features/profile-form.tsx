@@ -14,6 +14,10 @@ const withScheme = (url: string) => {
   return !trimmed || /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 };
 
+/** Yearly rupees shown and typed as LPA (lakh per annum): 1800000 is "18". */
+const toLpa = (rupees: number | null | undefined) => (rupees ? String(Math.round(rupees / 10_000) / 10) : "");
+const fromLpa = (lpa: string) => (lpa === "" ? null : Math.round(Number(lpa) * 100_000));
+
 export function ProfileForm({ onSaved }: { onSaved?: () => void }) {
   const { refresh } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -82,13 +86,46 @@ export function ProfileForm({ onSaved }: { onSaved?: () => void }) {
           placeholder="Bengaluru, India"
         />
         <Input
-          label="Expected pay (₹ / month)"
+          label="Expected stipend (₹ / month)"
           type="number"
           min={0}
           value={profile.expected_stipend ?? ""}
           onChange={(e) => set("expected_stipend", e.target.value === "" ? null : Number(e.target.value))}
           placeholder="25000"
-          hint="Leave blank if you prefer to decide per opportunity."
+          hint="For internships. Leave blank to decide per opportunity."
+        />
+        <Input
+          label="Current CTC (LPA)"
+          type="number"
+          min={0}
+          step={0.1}
+          inputMode="decimal"
+          value={toLpa(profile.current_ctc)}
+          onChange={(e) => set("current_ctc", fromLpa(e.target.value))}
+          placeholder="12"
+          hint="If you work now. Used only to answer the same question on forms."
+        />
+        <Input
+          label="Expected CTC (LPA)"
+          type="number"
+          min={0}
+          step={0.1}
+          inputMode="decimal"
+          value={toLpa(profile.expected_ctc)}
+          onChange={(e) => set("expected_ctc", fromLpa(e.target.value))}
+          placeholder="16"
+          hint="For full-time jobs. Leave blank to decide per job."
+        />
+        <Input
+          label="Notice period (days)"
+          type="number"
+          min={0}
+          max={365}
+          inputMode="numeric"
+          value={profile.notice_period_days ?? ""}
+          onChange={(e) => set("notice_period_days", e.target.value === "" ? null : Number(e.target.value))}
+          placeholder="30"
+          hint="0 if you can join right away."
         />
         <Input
           label="LinkedIn profile"

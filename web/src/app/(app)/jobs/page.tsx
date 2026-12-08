@@ -129,7 +129,7 @@ export default function JobsPage() {
     } else {
       // What the student is looking for comes from their preferences: no filter to set.
       void api<Preferences>("/preferences")
-        .then((p) => lookingForFrom(p.job_types))
+        .then((p) => lookingForFrom(p.job_types, p.experience_years))
         .catch(() => "internship" as const)
         .then((job_type) => setFilters({ ...NO_FILTERS, job_type, paid_only: true, max_age_days: "30" }));
     }

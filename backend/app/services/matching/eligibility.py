@@ -132,6 +132,14 @@ def required_branches(text: str) -> set[str]:
     return found
 
 
+def plural(n: int) -> str:
+    return f"{n} year{'' if n == 1 else 's'}"
+
+
+# From this many years, a job meant for freshers is probably not what someone wants.
+OVERQUALIFIED_FROM = 5
+
+
 def check_eligibility(description: str, facts: ProfileFacts, prefs: PreferencesData) -> Eligibility:
     notes: list[str] = []
     met: list[str] = []
@@ -177,11 +185,26 @@ def check_eligibility(description: str, facts: ProfileFacts, prefs: PreferencesD
             notes.append(f"Asks for {names}, and your degree looks different")
 
     asked = required_years(description)
-    if asked == 0:
-        met.append("Open to freshers")
-    elif asked == 1:
+    have = prefs.experience_years or 0
+    if asked is None:
+        pass
+    elif asked == 0:
+        if have >= OVERQUALIFIED_FROM:
+            undecided = True
+            notes.append(f"Meant for freshers, and you have {plural(have)} of experience")
+        else:
+            met.append("Open to freshers")
+    elif asked <= have:
+        met.append(f"Fits your {plural(have)} of experience")
+    elif have == 0 and asked == 1:
         undecided = True
         notes.append("Asks for about a year of experience. Internships and projects can count")
+    elif asked == have + 1:
+        undecided = True
+        notes.append(f"Asks for {plural(asked)}, and you have {have}. Worth a try if you're close")
+    else:
+        blocked = True
+        notes.append(f"Asks for {plural(asked)}, and you have {have}")
 
     if blocked:
         return Eligibility("no", notes)
