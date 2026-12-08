@@ -53,7 +53,8 @@ def _out(app: Application, job: Job, warnings: list[str] | None = None) -> Appli
         error=app.error, created_at=app.created_at,
         updated_at=app.updated_at, match_id=app.match_id, job=JobOut.model_validate(job),
         form_url=app.form_url, form_plan=app.form_plan, student_submits=app.student_submits,
-        has_screenshot=bool(app.screenshot_path), warnings=warnings or [],
+        has_screenshot=bool(app.screenshot_path), has_resume=bool(app.attachment_path),
+        warnings=warnings or [],
     )  # fmt: skip
 
 
@@ -215,6 +216,17 @@ async def screenshot(app_id: uuid.UUID, user: VerifiedUser, session: SessionDep)
     if path is None or not path.exists():
         raise HTTPException(404, "No screenshot")
     return FileResponse(path, media_type="image/png")
+
+
+@router.get("/applications/{app_id}/resume")
+async def sent_resume(app_id: uuid.UUID, user: VerifiedUser, session: SessionDep) -> FileResponse:
+    """The resume PDF this application carries: for a sent one, exactly the file that went out."""
+    app, _ = await _owned(session, user, app_id)
+    path = resolve(user.id, app.attachment_path) if app.attachment_path else None
+    if path is None or not path.exists():
+        raise HTTPException(404, "No resume attached to this application")
+    return FileResponse(path, media_type="application/pdf", filename="Resume.pdf",
+                        content_disposition_type="inline")  # fmt: skip
 
 
 @router.get("/answers")

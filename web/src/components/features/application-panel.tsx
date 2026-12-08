@@ -14,6 +14,7 @@ import {
   Send,
 } from "lucide-react";
 
+import { ApplicationReceipt } from "@/components/features/application-receipt";
 import { rememberHandoff } from "@/components/features/apply-check";
 import { ExtensionTip } from "@/components/features/extension-tip";
 import { FormKit } from "@/components/features/form-kit";
@@ -160,7 +161,9 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
       ))}
       {act.error && <Alert tone="error">{act.error}</Alert>}
 
-      {app.status === "preparing" ? (
+      {["submitted", "replied"].includes(app.status) ? (
+        <ApplicationReceipt app={app} />
+      ) : app.status === "preparing" ? (
         <div className="flex items-center gap-3 py-6 text-xs text-zinc-500">
           <div className="size-4 animate-spin rounded-full border-2 border-zinc-900 border-t-transparent dark:border-white" />
           <span>
@@ -261,7 +264,7 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
               </span>
             </div>
           )}
-          {app.has_screenshot && (
+          {app.has_screenshot && app.status !== "submitted" && (
             <a
               className="w-fit text-xs underline"
               href={`/api/applications/${app.id}/screenshot`}

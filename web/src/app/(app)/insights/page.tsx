@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { Alert, Badge, Card, Skeleton, cx } from "@/components/ui";
+import { Alert, Badge, Button, Card, Skeleton, cx, useAction } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { timeAgo } from "@/lib/format";
@@ -131,6 +131,46 @@ function Funnel({ steps }: { steps: Insights["funnel"] }) {
   );
 }
 
+/** Today's best new internships, ready to paste into the WhatsApp channel. */
+function ChannelPost() {
+  const [post, setPost] = useState<{ text: string; count: number } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const act = useAction();
+  const make = () => act.run(() => api<{ text: string; count: number }>("/admin/channel-post")).then((p) => p && setPost(p));
+  const copy = () => {
+    if (!post) return;
+    void navigator.clipboard.writeText(post.text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <Card
+      title="Today's WhatsApp post"
+      description="The best new paid internships in India from the last two days, one per company. Copy it into the channel."
+    >
+      <div className="flex flex-col gap-3">
+        {act.error && <Alert tone="error">{act.error}</Alert>}
+        {post && !post.count && <p className="text-sm text-label-2">Nothing new and paid in the last two days.</p>}
+        {post && post.count > 0 && (
+          <pre className="max-h-80 overflow-auto rounded-xl border border-separator bg-fill p-3 font-sans text-xs whitespace-pre-wrap text-label-2">
+            {post.text}
+          </pre>
+        )}
+        <div className="flex gap-2">
+          <Button size="sm" variant={post ? "secondary" : "primary"} loading={act.pending} onClick={() => void make()}>
+            {post ? "Make it again" : "Make today's post"}
+          </Button>
+          {post && post.count > 0 && (
+            <Button size="sm" onClick={copy}>
+              {copied ? "Copied" : `Copy ${post.count} internships`}
+            </Button>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export default function InsightsPage() {
   const { user } = useAuth();
   const admin = !!user?.is_admin;
@@ -174,6 +214,8 @@ export default function InsightsPage() {
         <h1 className="text-2xl font-bold tracking-tight text-label">Insights</h1>
         <p className="text-xs text-label-3">Updated {timeAgo(data.generated_at)} · refreshes every minute</p>
       </div>
+
+      <ChannelPost />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-semibold text-label-2">Students</h2>

@@ -14,6 +14,7 @@ from app.deps import AdminUser, SessionDep
 from app.metrics import metrics
 from app.models import Application, EmailLog, HarvestRun, Job, Match, User
 from app.services import insights as insights_service
+from app.services.channel_post import channel_post
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 HEARTBEAT_KEY = "findintern:worker:heartbeat"
@@ -153,3 +154,9 @@ async def insights(user: AdminUser, session: SessionDep) -> dict[str, Any]:
     """Students, the onboarding funnel, what FindIntern helped with, outcomes, job supply and
     what's failing, in one call for the admin's Insights page."""
     return await insights_service.compute(session)
+
+
+@router.get("/channel-post")
+async def whatsapp_post(user: AdminUser, session: SessionDep) -> dict[str, object]:
+    """Today's best new internships as a ready-to-paste WhatsApp channel post."""
+    return await channel_post(session, get_settings().app_url)

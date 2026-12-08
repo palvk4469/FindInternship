@@ -81,7 +81,7 @@ async def collect(session: AsyncSession, user: User, now: datetime) -> list[Aler
     )
 
 
-def _pay(job: Job) -> str:
+def pay_text(job: Job) -> str:
     if job.stipend_text:
         return job.stipend_text
     if job.stipend_min:
@@ -92,7 +92,7 @@ def _pay(job: Job) -> str:
 def _line(item: AlertItem) -> dict[str, str]:
     job = item.job
     where = "Remote" if job.workplace == "remote" else job.location
-    details = " · ".join(p for p in (where, _pay(job)) if p)
+    details = " · ".join(p for p in (where, pay_text(job)) if p)
     return {"role": job.role, "company": job.company, "details": details,
             "reason": item.reason, "url": job.url}  # fmt: skip
 

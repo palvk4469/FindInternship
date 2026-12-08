@@ -66,6 +66,7 @@ class ApplicationOut(BaseModel):
     form_plan: list[dict[str, object]] = []
     student_submits: bool = False
     has_screenshot: bool = False
+    has_resume: bool = False
     warnings: list[str] = []
 
 
