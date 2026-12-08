@@ -1,5 +1,6 @@
 """Preparing applications and deciding whether one may be sent."""
 
+import logging
 import random
 import re
 import uuid
@@ -33,6 +34,7 @@ from app.services.resume.tailor import facts_hash, tailor
 from app.sources import SOURCES
 from app.storage import save_bytes
 
+log = logging.getLogger(__name__)
 JITTER = (75, 180)  # seconds between two emails from the same student
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
 
@@ -107,20 +109,29 @@ def subject_for(job: Job, profile: Profile) -> str:
 async def prepare(
     session: AsyncSession, user: User, match: Match, *, auto: bool = False
 ) -> Application:
-    """Create the application for a match. Email applications start as `ready` (review mode)
-    and hand-offs as `needs_action`. Raises ApplyError if it can't or shouldn't be created."""
+    """Create the application for a match. Raises ApplyError if it can't or shouldn't be created.
+
+    Auto mode (already in the worker) drafts it straight away. A student's tap must answer at
+    once: tailoring takes an LLM call and a PDF, 15-90 s on a small server, so the application
+    starts empty and `draft` fills it in the worker. Email applications start as `preparing`,
+    forms as `preparing` (the form reader drafts first), hand-offs as `needs_action`: the
+    student can open the listing while the cover letter is written."""
     job = await session.get(Job, match.job_id)
     if job is None or job.status != "open":
         raise ApplyError("This listing has closed.", "closed")
     existing = await existing_application(session, user.id, job)
     if existing is not None:
         raise ApplyError("You already have an application for this job.", "duplicate")
-    tailored = await ensure_tailored(session, user, job)
-    profile = await session.get(Profile, user.id)
-    assert profile is not None
     address = email_address(job.apply_url) if job.apply_kind == "email" else ""
     form_url = form_url_for(job) if job.apply_kind == "ats_form" and not address else ""
     channel = "email" if address else "form" if form_url else "handoff"
+    profile = await session.get(Profile, user.id)
+    if profile is None:
+        raise ApplyError("Upload your resume first.", "facts")
+    # FindIntern sends email and form applications in the student's name, so they check the facts
+    # it writes from first. On a hand-off the student submits it themselves: let them go now.
+    if channel != "handoff" and not profile.facts_confirmed_at:
+        raise ApplyError("Confirm your profile facts before applying.", "facts")
     app = Application(
         id=uuid.uuid4(),
         user_id=user.id,
@@ -134,22 +145,88 @@ async def prepare(
         auto=auto,
         to_address=address,
         subject=subject_for(job, profile),
-        body=tailored.cover_letter,
-        attachment_path=tailored.pdf_path,
     )
     session.add(app)
+    if auto:
+        await _fill(session, user, app, job)
     if app.channel == "email":
-        transition(session, app, "ready", note=f"Prepared an email to {address}.")
+        if auto:
+            transition(session, app, "ready", note=f"Prepared an email to {address}.")
+        else:
+            transition(session, app, "preparing", note="Writing your email…")
     elif app.channel == "form":
         transition(session, app, "preparing", note="Reading the application form…")
     else:
-        source = SOURCES.get(job.source)
-        site = source.display_name if source else job.source
-        app.action_reason = f"Apply on {site}: FindIntern prepared everything, but you submit it."
+        app.action_reason = handoff_reason(job)
         transition(session, app, "needs_action", note=app.action_reason)
     match.decision = "shortlisted"
     await session.flush()
     return app
+
+
+def handoff_reason(job: Job) -> str:
+    source = SOURCES.get(job.source)
+    site = source.display_name if source else job.source
+    return f"Apply on {site}: open the listing, paste your cover letter if it asks for one, submit."
+
+
+async def _fill(session: AsyncSession, user: User, app: Application, job: Job) -> None:
+    tailored = await ensure_tailored(session, user, job)
+    app.body = app.body or tailored.cover_letter
+    app.attachment_path = tailored.pdf_path
+
+
+async def draft(session: AsyncSession, app: Application) -> bool:
+    """Write the cover letter and tailored resume for an application created by `prepare`.
+    Returns False if that failed, with the reason in `app.error`; the student can still apply
+    (hand-offs) or write it themselves (email)."""
+    if app.attachment_path:
+        return True
+    user = await session.get(User, app.user_id)
+    job = await session.get(Job, app.job_id)
+    assert user is not None and job is not None
+    try:
+        await _fill(session, user, app, job)
+    except ApplyError as exc:
+        app.error = (
+            "Confirm your profile details once, and FindIntern writes a cover letter for each "
+            "application."
+            if exc.code == "facts"
+            else str(exc)
+        )
+        return False
+    except Exception:
+        log.warning("Drafting application %s failed", app.id, exc_info=True)
+        app.error = "FindIntern couldn't write a cover letter this time."
+        return False
+    return True
+
+
+async def finish_draft(session: AsyncSession, app_id: uuid.UUID) -> str:
+    """Worker side of a student's Apply tap, for email and hand-off applications."""
+    from app.services.applying.notify import send_handoff
+
+    app = await session.get(Application, app_id)
+    if app is None:
+        return "gone"
+    ok = await draft(session, app)
+    if app.channel == "email" and app.status == "preparing":
+        if ok:
+            transition(session, app, "ready", note=f"Prepared an email to {app.to_address}.")
+        else:
+            app.error = ""  # the reason below says it; `error` is for sending
+            app.action_reason = (
+                "FindIntern couldn't draft this email. Write it here, or skip the job and try "
+                "again later."
+            )
+            transition(session, app, "needs_action", note=app.action_reason)
+    elif app.channel == "handoff" and app.status == "needs_action":
+        user = await session.get(User, app.user_id)
+        job = await session.get(Job, app.job_id)
+        assert user is not None and job is not None
+        await send_handoff(session, user, app, job)
+    await session.commit()
+    return app.status
 
 
 @dataclass

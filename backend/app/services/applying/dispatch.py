@@ -23,6 +23,9 @@ from app.storage import resolve
 log = logging.getLogger(__name__)
 
 STUCK_AFTER = timedelta(minutes=10)
+# A form read or draft waits for the one heavy slot, which a harvest can hold for 20+ minutes
+# (heavy jobs retry for up to 30). Give up only after that.
+PREPARING_STUCK_AFTER = timedelta(minutes=35)
 RETRY_DELAY = timedelta(minutes=15)
 MAX_ATTEMPTS = 3
 _HOLD = {"paused", "daily_cap", "source_cap"}  # temporary: try again later
@@ -48,11 +51,16 @@ async def recover_stuck(session: AsyncSession, now: datetime) -> int:
     # A worker that died while reading a form must not leave it "preparing" forever.
     reading = await session.scalars(
         select(Application).where(
-            Application.status == "preparing", Application.updated_at < now - STUCK_AFTER
+            Application.status == "preparing",
+            Application.updated_at < now - PREPARING_STUCK_AFTER,
         )
     )
     for app in reading:
-        app.action_reason = "FindIntern couldn't finish reading this form. Try reading it again."
+        app.action_reason = (
+            "FindIntern couldn't finish writing this email. Write it here or try again later."
+            if app.channel == "email"
+            else "FindIntern couldn't finish reading this form. Try reading it again."
+        )
         transition(session, app, "needs_action", note=app.action_reason)
     await session.commit()
     return len(rows)

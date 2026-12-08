@@ -5,6 +5,7 @@ from sqlalchemy import select, update
 
 from app.db import SessionLocal
 from app.models import Application
+from app.services.applying.service import finish_draft
 from tests.matching_helpers import make_job
 from tests.test_applications import add_jobs, match_ids, setup
 
@@ -25,6 +26,7 @@ async def _form_application(client: AsyncClient) -> str:
          "value": "", "source": "", "status": "needs_answer", "note": ""},
     ]  # fmt: skip
     async with SessionLocal() as s:
+        await finish_draft(s, uuid.UUID(app["id"]))  # the form reader drafts first in the worker
         await s.execute(update(Application).values(form_plan=plan, status="needs_action",
                                                    student_submits=True))  # fmt: skip
         await s.commit()

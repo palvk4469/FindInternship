@@ -105,6 +105,9 @@ class Settings(BaseSettings):
     # "offload" for a worker on a second machine that takes the heavy, file-free jobs
     # (harvests, board mining, hiring signals) off the main server while it is online.
     worker_role: Literal["main", "offload"] = "main"
+    # When the main worker has to harvest by itself (no offload worker online), run the hourly
+    # job boards at most this often, so a small server stays quick for students. 0 = as usual.
+    solo_harvest_every_hours: int = Field(default=0, ge=0, le=24)
     # Database connections per process. Each one is a Postgres process of 10-25 MB, so a small
     # server keeps these low (docker-compose.small.yml): async requests share a few connections.
     db_pool_size: int = 5

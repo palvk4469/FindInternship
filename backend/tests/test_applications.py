@@ -2,11 +2,12 @@ from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 
 import aiosmtplib
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select, update
 
 from app.db import SessionLocal
-from app.models import Application, Job, Match, User, UserSettings
+from app.models import Application, Job, Match, Profile, User, UserSettings
 from app.security import encrypt_secret
 from app.services import mail
 from app.services.applying.auto import auto_apply
@@ -105,6 +106,7 @@ async def test_email_application_end_to_end(
     detail = (await user_client.get(f"/api/applications/{app['id']}")).json()
     assert detail["status"] == "submitted" and detail["submitted_at"]
     assert [e["to_status"] for e in detail["events"]] == [
+        "preparing",
         "ready",
         "queued",
         "submitting",
@@ -391,3 +393,94 @@ async def test_digest_can_be_turned_off(user_client: AsyncClient) -> None:
     async with SessionLocal() as s:
         settings = await s.scalar(select(UserSettings))
         assert settings is not None and not is_due(settings, datetime.now(UTC) + timedelta(days=1))
+
+
+async def test_apply_answers_before_the_draft_is_written(
+    user_client: AsyncClient, outbox: MemoryTransport, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Tailoring takes an LLM call and a PDF: the tap answers first, the worker writes it."""
+    import app.api.applications
+    from app.workers.main import prepare_application
+
+    queued: list[tuple[str, tuple[object, ...]]] = []
+
+    async def record(function: str, *args: object) -> None:
+        queued.append((function, args))
+
+    monkeypatch.setattr(app.api.applications, "enqueue", record)
+    user = await setup(user_client)
+    await add_jobs(
+        email_job(role="Backend Developer Intern"),
+        make_job(role="Python Developer Intern", apply_kind="external",
+                 apply_url="https://acme.example/careers/2"),
+    )  # fmt: skip
+    ids = await match_ids(user)
+    me = (await user_client.get("/api/auth/me")).json()
+    before = len(sent_to(outbox, me["email"]))
+    email_app = (
+        await user_client.post(
+            "/api/applications", json={"match_id": ids["Backend Developer Intern"]}
+        )
+    ).json()
+    handoff = (
+        await user_client.post(
+            "/api/applications", json={"match_id": ids["Python Developer Intern"]}
+        )
+    ).json()
+    assert (email_app["status"], email_app["body"]) == ("preparing", "")
+    assert (handoff["status"], handoff["body"]) == ("needs_action", "")
+    assert handoff["action_reason"].startswith("Apply on ")
+    assert len(sent_to(outbox, me["email"])) == before  # "ready to apply" waits for the draft
+
+    assert [f for f, _ in queued] == ["prepare_application", "prepare_application"]
+    for _, args in queued:
+        await prepare_application({}, *args)
+    email_app = (await user_client.get(f"/api/applications/{email_app['id']}")).json()
+    handoff = (await user_client.get(f"/api/applications/{handoff['id']}")).json()
+    assert email_app["status"] == "ready" and email_app["body"].startswith("Dear Acme Labs")
+    assert handoff["status"] == "needs_action" and handoff["body"].startswith("Dear Acme Labs")
+    [ready] = sent_to(outbox, me["email"])[before:]
+    assert ready["Subject"] == "Ready to apply: Python Developer Intern at Acme Labs"
+
+
+async def test_a_failed_draft_leaves_the_email_to_the_student(
+    user_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import app.services.applying.service as service
+
+    async def broken(*args: object) -> None:
+        raise RuntimeError("LLM down")
+
+    monkeypatch.setattr(service, "_fill", broken)
+    user = await setup(user_client)
+    await add_jobs(email_job(role="Backend Developer Intern"))
+    mid = (await match_ids(user))["Backend Developer Intern"]
+    app = (await user_client.post("/api/applications", json={"match_id": mid})).json()
+    assert app["status"] == "needs_action" and "couldn't draft" in app["action_reason"]
+
+
+async def test_a_handoff_needs_no_confirmed_facts(user_client: AsyncClient) -> None:
+    """The student submits a hand-off themselves, so it opens at once; only the cover letter
+    waits for confirmed facts. Email applications still need them."""
+    user = await setup(user_client)
+    await add_jobs(
+        email_job(role="Backend Developer Intern"),
+        make_job(role="Python Developer Intern", apply_kind="portal", source="internshala",
+                 apply_url="https://internshala.com/internship/detail/x"),
+    )  # fmt: skip
+    ids = await match_ids(user)
+    async with SessionLocal() as s:
+        await s.execute(update(Profile).values(facts_confirmed_at=None))
+        await s.commit()
+    email = await user_client.post(
+        "/api/applications", json={"match_id": ids["Backend Developer Intern"]}
+    )
+    assert email.status_code == 400 and "facts" in email.json()["detail"]
+    handoff = (
+        await user_client.post(
+            "/api/applications", json={"match_id": ids["Python Developer Intern"]}
+        )
+    ).json()
+    assert handoff["status"] == "needs_action" and handoff["channel"] == "handoff"
+    assert handoff["action_reason"].startswith("Apply on Internshala:")
+    assert handoff["body"] == "" and "Confirm your profile details" in handoff["error"]

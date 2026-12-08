@@ -92,6 +92,9 @@ async def analyze(session: AsyncSession, app_id: uuid.UUID) -> Application:
     assert job is not None
     if app.status != "preparing":
         return app
+    from app.services.applying.service import draft
+
+    await draft(session, app)  # the resume to upload and the cover letter, if not written yet
     try:
         async with browser() as b:
             page = await open_form(b, app.form_url)

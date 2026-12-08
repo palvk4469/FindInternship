@@ -15,6 +15,12 @@ export const SOURCE_NAMES: Record<string, string> = {
   internshala: "Internshala",
 };
 
+/** Where the student finishes an application FindIntern can't submit: the job site it came
+ *  from, or the company's own careers page. */
+export function applySite(job: { source: string; apply_kind: string }): string {
+  return job.apply_kind === "portal" ? (SOURCE_NAMES[job.source] ?? job.source) : "company site";
+}
+
 export const FLAG_LABELS: Record<string, string> = {
   unpaid: "Unpaid",
   fee_required: "Asks for a fee",

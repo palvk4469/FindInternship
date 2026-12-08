@@ -277,12 +277,15 @@ async def run_source(
     return run
 
 
-def is_due(source: Source, state: SourceState | None, now: datetime) -> bool:
+def is_due(
+    source: Source, state: SourceState | None, now: datetime, at_least: timedelta | None = None
+) -> bool:
     if state is None:
         return True
     if not state.enabled or (state.paused_until and state.paused_until > now):
         return False
-    return state.last_run_at is None or state.last_run_at < now - source.run_every + DUE_SLACK
+    every = max(source.run_every, at_least) if at_least else source.run_every
+    return state.last_run_at is None or state.last_run_at < now - every + DUE_SLACK
 
 
 async def sweep_stale_jobs(session: AsyncSession, now: datetime | None = None) -> dict[str, int]:

@@ -227,6 +227,11 @@ When it goes quiet for 90 seconds, the main worker runs them itself again.
    `docker compose -f offload-worker.compose.yml up -d`.
 4. System (admin) shows the offload worker as online.
 
+While the second machine is offline, the main server harvests by itself. A Greenhouse sweep then
+takes 15-20 minutes and pushes the web and API services into swap. Set
+`SOLO_HARVEST_EVERY_HOURS=6` in `.env` to run the hourly job boards at most every 6 hours during
+those gaps; nothing changes while the offload worker is online.
+
 Redis has no password, so anyone on the tailnet can reach it: keep the tailnet to your own
 machines, or restrict ports 15432 and 16379 to the worker machine in the tailnet's access rules.
 

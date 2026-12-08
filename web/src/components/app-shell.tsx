@@ -30,6 +30,7 @@ import {
 import { cx } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { api } from "@/lib/api";
+import { ApplyCheck } from "@/components/features/apply-check";
 import { FeedbackPrompt } from "@/components/features/feedback-prompt";
 import { SetupNudge } from "@/components/features/setup-nudge";
 import { BrandMark } from "@/components/site-chrome";
@@ -289,6 +290,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div>{children}</div>
           </ViewTransition>
         </main>
+        <ApplyCheck enabled={!!user?.verified} />
         <FeedbackPrompt enabled={!!user?.verified && !pathname.startsWith("/onboarding")} />
         <SetupNudge
           enabled={!!user?.verified && !pathname.startsWith("/onboarding") && !pathname.startsWith("/settings")}
