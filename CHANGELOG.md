@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+- "Member of Technical Staff", the plain engineer title at some companies, is no longer read as a staff-level (lead) role, so it shows for people with fewer years.
+
 ## [2.0.0] - 2026-12-08
 
 FindIntern now helps everyone looking for a job, not only students:

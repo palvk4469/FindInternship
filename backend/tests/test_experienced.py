@@ -86,6 +86,9 @@ def test_stage() -> None:
     [
         ("Software Engineer II", "", "mid"),
         ("Staff Engineer", "", "lead"),
+        ("Member of Technical Staff", "", ""),  # unstated
+        ("Member of Technical Staff", "4+ years of experience", "mid"),
+        ("Senior Member of Technical Staff", "", "senior"),
         ("Engineering Manager", "", "senior"),
         ("Software Engineer", "3-5 years of experience", "mid"),
         ("Software Engineer", "6+ years building APIs", "senior"),
