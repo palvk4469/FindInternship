@@ -26,7 +26,7 @@ const CHECKLIST: { key: keyof Onboarding; title: string; body: string; href: str
   { key: "resumes", title: "Upload your resume", body: "FindIntern fills in your details and preferences from it.", href: "/resumes" },
   { key: "profile", title: "Check your details", body: "Add anything your resume didn't include.", href: "/profile" },
   { key: "facts_confirmed", title: "Confirm your facts", body: "Review what FindIntern is allowed to say about you.", href: "/profile" },
-  { key: "preferences", title: "Check your preferences", body: "Roles are suggested from your resume. Add cities and stipend.", href: "/preferences" },
+  { key: "preferences", title: "Check your preferences", body: "Roles are suggested from your resume. Add cities and minimum pay.", href: "/preferences" },
   { key: "email", title: "Connect your email", body: "So applications come from your own address.", href: "/settings" },
   { key: "llm", title: "Add an AI key", body: "Smarter matching and tailored resumes. Gemini has a free tier.", href: "/settings", optional: true },
 ];
@@ -158,7 +158,7 @@ export default function DashboardPage() {
             <div className="font-semibold text-zinc-900 dark:text-white">
               {fresh.newCount > 0
                 ? `${fresh.newCount.toLocaleString("en-IN")} new openings since your last visit`
-                : "Hear about new internships first"}
+                : "Hear about new openings first"}
             </div>
             <div className="text-xs text-zinc-600 dark:text-zinc-400">
               {fresh.following === 0

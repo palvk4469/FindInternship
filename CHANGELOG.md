@@ -15,6 +15,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - 17 more company boards with open roles in India, all on Greenhouse, Lever or Ashby, so FindIntern fills and submits their applications itself: Bureau, SigNoz, Plane, SpotDraft, Headout, Level AI, 100ms, Gushwork, TrueFoundry, Fresh Prints, Harness, Fivetran, Glean, Pure Storage, ChargePoint, Squarepoint Capital and Qube Research & Technologies.
 - A receipt on every sent application: when the job was posted, when the student applied and how many days later, how it went (their own inbox, FindIntern's form filler, or the student on the site), and exactly what was sent: the email, the form answers or the cover letter, plus the resume PDF that went out (`GET /api/applications/{id}/resume`) and the form snapshot.
 - "Today's WhatsApp post" on the admin Insights page: the best new paid internships in India from the last two days, one per company, ranked by guaranteed stipend (the bottom of a range) with long city lists shortened, formatted for a WhatsApp channel and copied in one tap (`GET /api/admin/channel-post`).
+- Fresher jobs: full-time jobs a new graduate can get, found among the full-time jobs FindIntern already collects. Each job now has a level (intern, entry, mid, senior, or not stated), worked out at harvest from the title and any years of experience asked for. Jobs with a senior title or asking for 2 or more years aren't matched to students, but titles such as "Associate Product Manager" are no longer hidden by mistake, and "8+ years building…" or "Experience: 3-5 years" are now read.
+- A "Looking for" choice on every job list (All jobs, Open internships, Matches): internships and fresher jobs, internships only, fresher jobs only, all full-time jobs, or anything. It starts from the student's preferences, so they rarely touch it. The search box understands plain words too: "remote fresher react" or "data intern Bengaluru" set the filters and search for the rest.
+- Students graduating within about nine months, or already graduated, get fresher jobs as well as internships when their resume is read, and suggested roles drop the "Intern" suffix so they fit both. Students can change this in one tap on the "Looks right?" check.
+- Full-time pay shows as LPA ("₹6–8 LPA"), and minimum-pay filters offer LPA steps for full-time jobs. Forms asking for expected CTC are answered in LPA.
+- Open internships, the home page and Hiring now count fresher jobs beside internships.
+- `python -m app.cli backfill-jobs` sets the level, job type and pay of open jobs harvested before this change.
 - `SOLO_HARVEST_EVERY_HOURS`: while the offload worker is offline, the main server runs the hourly job boards at most this often, so a small server stays quick.
 
 ### Changed
@@ -40,6 +46,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - One FindIntern mark is shared by the site header, the app sidebar, the favicon, the app icons and a new link-preview image. Solid cards use a new `surface` colour (white, or dark grey in dark mode).
 
 ### Fixed
+- Salaries written in lakhs per year ("₹10 lakh per annum", "CTC: ₹8 lakhs") were divided by 12 twice, so a ₹10 lakh job was stored as about ₹7,000 a month. They're now read correctly, and listings already collected are fixed by `backfill-jobs`.
+- Titles such as "SWE Intern" are internships even when the job board tags them full-time.
+- "Clear filters" on Open internships now goes back to the usual view instead of switching paid-only off.
+- Saving a search on All jobs kept every filter but the minimum pay.
 - The offload worker's heartbeat stopped for good after one failed Redis write. From then on, the main server quietly ran every harvest itself and ran short of memory, so pages took up to 25 s. A failed write is now logged and retried.
 - Reading an application form gave up after 10 minutes with "couldn't finish reading this form" while a harvest held the worker's heavy slot, which takes up to 20 minutes. It now waits 35 minutes.
 - A job site that stopped answering mid-request could hold the hourly harvest until the worker's 30-minute limit, so every source after it was skipped. Each request now has a hard deadline (twice the timeout) and is retried like any other network error.

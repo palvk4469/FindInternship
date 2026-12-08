@@ -46,6 +46,7 @@ from app.services.matching.visibility import visible_clause
 from app.services.resume.ats import check_pdf
 from app.services.resume.render import RenderError, render_pdf
 from app.services.resume.tailor import facts_hash, tailor
+from app.services.search import JobKind, kind_clause
 from app.storage import resolve, save_bytes
 from app.workers.queue import enqueue
 
@@ -112,6 +113,7 @@ async def list_matches(
     decision: Literal["new", "shortlisted", "dismissed", "all"] = "new",
     min_score: Annotated[int | None, Query(ge=0, le=100)] = None,
     q: Annotated[str | None, Query(max_length=100)] = None,
+    job_type: JobKind = "",
     workplace: Annotated[list[Literal["remote", "hybrid", "onsite"]] | None, Query()] = None,
     source: Annotated[list[str] | None, Query(max_length=20)] = None,
     location: Annotated[str | None, Query(max_length=100)] = None,
@@ -145,6 +147,8 @@ async def list_matches(
                 cast(Job.skills, String).ilike(like, escape="\\"),
             )
         )
+    if (kind := kind_clause(job_type)) is not None:
+        stmt = stmt.where(kind)
     if workplace:
         stmt = stmt.where(Job.workplace.in_(workplace))
     if source:

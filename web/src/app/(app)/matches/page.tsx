@@ -28,8 +28,8 @@ import { EffortBadge } from "@/components/features/effort-badge";
 import { Alert, Badge, Button, Card, EmptyState, ScoreGauge, Skeleton, Toggle } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { APPLICATIONS_CHANGED, STATUS_LABEL, STATUS_TONE } from "@/lib/applications";
-import { FLAG_LABELS, SOURCE_NAMES, applySite, formatPay, safeHref, timeAgo } from "@/lib/format";
-import type { Application, ApplicationStatus, Match, MatchPage, MatchStatus, Message } from "@/lib/types";
+import { FLAG_LABELS, SOURCE_NAMES, applySite, formatPay, jobKind, safeHref, timeAgo } from "@/lib/format";
+import type { Application, ApplicationStatus, Match, MatchPage, MatchStatus, Message, Preferences } from "@/lib/types";
 
 type Tab = "new" | "shortlisted" | "dismissed";
 
@@ -141,6 +141,7 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
           {/* Badges */}
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             <EffortBadge effort={job.effort} />
+            {job.job_type !== "internship" && <Badge tone="brand">{jobKind(job)}</Badge>}
             {pay && <Badge tone={job.stipend_min === 0 ? "warning" : "success"}>{pay}</Badge>}
             {job.duration_months && <Badge tone="neutral">{job.duration_months} mo</Badge>}
             {match.application_status && (
@@ -325,6 +326,13 @@ function MatchesContent() {
   const [tab, setTab] = useState<Tab>("new");
   const [showLow, setShowLow] = useState(false);
   const [filters, setFilters] = useState<MatchFilters>(NO_FILTERS);
+  // Narrowing to one kind of job only makes sense when the student asked for both.
+  const [bothKinds, setBothKinds] = useState(false);
+  useEffect(() => {
+    api<Preferences>("/preferences")
+      .then((p) => setBothKinds(p.job_types.length > 1))
+      .catch(() => undefined);
+  }, []);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<MatchPage | null>(null);
   const [status, setStatus] = useState<MatchStatus | null>(null);
@@ -528,6 +536,7 @@ function MatchesContent() {
       </div>
 
       <MatchFilterBar
+        bothKinds={bothKinds}
         value={filters}
         onChange={(f) => {
           setFilters(f);
@@ -561,7 +570,7 @@ function MatchesContent() {
         <EmptyState
           icon={<Sparkles className="size-6" />}
           title="No matches fit these filters"
-          description="Try a lower score or stipend, another work mode, or clear the filters."
+          description="Try a lower score or pay, another work mode, or clear the filters."
           action={
             <Button size="sm" variant="secondary" onClick={() => { setFilters({ ...NO_FILTERS, sort: filters.sort }); setPage(1); }}>
               Clear filters

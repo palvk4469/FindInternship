@@ -7,18 +7,18 @@ jobs that the same search would list.
 from typing import Any
 
 from app.models import Job, Watch
-
-MAX_TERMS = 6
+from app.services.search import kind_matches, read_query
 
 
 def search_terms(query: str) -> list[str]:
-    return [t.lower() for t in query.split()[:MAX_TERMS]]
+    return read_query(query).terms
 
 
-def passes_filters(job: Job, filters: dict[str, Any]) -> bool:
-    if filters.get("job_type") and job.job_type != filters["job_type"]:
+def passes_filters(job: Job, filters: dict[str, Any], query: str = "") -> bool:
+    asked = read_query(query, filters.get("job_type") or "", filters.get("workplace") or "")
+    if not kind_matches(job, asked.kind):
         return False
-    if filters.get("workplace") and job.workplace != filters["workplace"]:
+    if asked.workplace and job.workplace != asked.workplace:
         return False
     if filters.get("paid_only") and job.stipend_min is not None and job.stipend_min <= 0:
         return False
@@ -29,7 +29,7 @@ def passes_filters(job: Job, filters: dict[str, Any]) -> bool:
 def matches_watch(watch: Watch, job: Job) -> bool:
     if watch.company_norm and job.company_norm != watch.company_norm:
         return False
-    if not passes_filters(job, watch.filters or {}):
+    if not passes_filters(job, watch.filters or {}, watch.query):
         return False
     terms = search_terms(watch.query)
     if not terms:

@@ -217,6 +217,7 @@ export type Job = {
   location: string;
   workplace: "remote" | "hybrid" | "onsite" | "unknown";
   job_type: JobType;
+  level?: string;
   stipend_text: string;
   stipend_min: number | null;
   stipend_max: number | null;

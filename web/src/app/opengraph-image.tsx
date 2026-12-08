@@ -47,7 +47,7 @@ export default function OpenGraphImage() {
         </div>
 
         <div style={{ display: "flex", fontSize: "28px", color: "rgba(60,60,67,0.72)" }}>
-          Internships matched to your resume. Free and open source.
+          Internships and fresher jobs matched to your resume. Free and open source.
         </div>
       </div>
     ),

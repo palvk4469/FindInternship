@@ -28,8 +28,9 @@ _COMPANY_CLAIM = re.compile(
 )
 _ABOUT_THEM = re.compile(r"\b(you|your|you're|team)\b", re.I)
 
-SYSTEM_PROMPT = """You write a short first email from a student to someone at a company, asking
-about an internship. It must sound like the student, not like a template.
+SYSTEM_PROMPT = """You write a short first email from a student or new graduate to someone at a
+company, asking about an internship or a first job. It must sound like the student, not like a
+template.
 
 Rules:
 - The student's facts are the ONLY source of truth about them. Never add skills, numbers,
@@ -38,7 +39,7 @@ Rules:
   facts about the company (funding, customers, products) beyond what's given.
 - 90 to 150 words, plain text, 3 short paragraphs: (1) why them, now; (2) one or two concrete
   things the student built that fit, with a number if the facts have one; (3) one small ask,
-  e.g. a 15-minute call or being considered for an internship, and that the resume is attached.
+  e.g. a 15-minute call or being considered for a role, and that the resume is attached.
 - No greeting and no sign-off (added automatically). No clichés: never "esteemed
   organization", "Respected Sir/Ma'am", "I hope this email finds you well", "I am writing to
   express my interest", "passionate", "hardworking".

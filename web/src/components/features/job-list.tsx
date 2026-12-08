@@ -19,19 +19,12 @@ import {
 import { EffortBadge } from "@/components/features/effort-badge";
 import { SignalChip } from "@/components/features/signal-chip";
 import { Badge, Skeleton, cx } from "@/components/ui";
-import { FLAG_LABELS, SOURCE_NAMES, formatPay, safeHref, timeAgo } from "@/lib/format";
+import { FLAG_LABELS, SOURCE_NAMES, formatPay, jobKind, safeHref, timeAgo } from "@/lib/format";
 import type { Job } from "@/lib/types";
 
 export type Layout = "grid" | "list";
 
 const WORKPLACE: Record<string, string> = { remote: "Remote", hybrid: "Hybrid", onsite: "On-site", unknown: "" };
-export const JOB_TYPES: Record<string, string> = {
-  internship: "Internship",
-  full_time: "Full-time",
-  part_time: "Part-time",
-  contract: "Contract",
-};
-
 const DAY = 86_400_000;
 
 /** Grid or list, remembered on this device. */
@@ -254,7 +247,7 @@ export function JobCard({
         </Meta>
       )}
       <Meta icon={Briefcase}>
-        {JOB_TYPES[job.job_type] ?? job.job_type}
+        {jobKind(job)}
         {job.duration_months ? ` · ${job.duration_months} mo` : ""}
       </Meta>
       {job.deadline && job.status === "open" && (

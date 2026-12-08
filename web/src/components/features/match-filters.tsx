@@ -4,10 +4,12 @@ import { useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 
 import { Select } from "@/components/ui";
-import { MIN_STIPEND_OPTIONS, POSTED_WITHIN_OPTIONS, SOURCE_NAMES } from "@/lib/format";
+import { POSTED_WITHIN_OPTIONS, SOURCE_NAMES, payOptions } from "@/lib/format";
 
 export type MatchFilters = {
   q: string;
+  /** "" = everything the student's preferences ask for; otherwise one kind of job. */
+  kind: "" | "internship" | "fresher" | "full_time";
   minScore: string;
   minStipend: string;
   workplace: string[];
@@ -19,6 +21,7 @@ export type MatchFilters = {
 
 export const NO_FILTERS: MatchFilters = {
   q: "",
+  kind: "",
   minScore: "",
   minStipend: "",
   workplace: [],
@@ -38,6 +41,7 @@ const WORKPLACES = [
 export function activeCount(f: MatchFilters): number {
   return [
     f.q.trim(),
+    f.kind,
     f.minScore,
     f.minStipend,
     f.workplace.length ? "x" : "",
@@ -51,6 +55,7 @@ export function activeCount(f: MatchFilters): number {
 export function filterQuery(f: MatchFilters): Record<string, string | string[]> {
   const q: Record<string, string | string[]> = {};
   if (f.q.trim()) q.q = f.q.trim();
+  if (f.kind) q.job_type = f.kind;
   if (f.minScore) q.min_score = f.minScore;
   if (f.minStipend) q.min_stipend = f.minStipend;
   if (f.workplace.length) q.workplace = f.workplace;
@@ -61,7 +66,16 @@ export function filterQuery(f: MatchFilters): Record<string, string | string[]> 
   return q;
 }
 
-export function MatchFilterBar({ value, onChange }: { value: MatchFilters; onChange: (f: MatchFilters) => void }) {
+export function MatchFilterBar({
+  value,
+  onChange,
+  bothKinds = false,
+}: {
+  value: MatchFilters;
+  onChange: (f: MatchFilters) => void;
+  /** The student wants internships and full-time jobs, so they may narrow to one. */
+  bothKinds?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   // Text fields apply on Enter or when you leave them, not on every keystroke.
   const [q, setQ] = useState(value.q);
@@ -143,7 +157,19 @@ export function MatchFilterBar({ value, onChange }: { value: MatchFilters; onCha
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+        <div className={`grid grid-cols-2 gap-3 ${bothKinds ? "lg:grid-cols-7" : "lg:grid-cols-6"}`}>
+          {bothKinds && (
+            <Select
+              label="Looking for"
+              value={value.kind}
+              onChange={(e) => set({ kind: e.target.value as MatchFilters["kind"], minStipend: "" })}
+            >
+              <option value="">Internships + jobs</option>
+              <option value="internship">Internships</option>
+              <option value="fresher">Fresher jobs</option>
+              <option value="full_time">All full-time jobs</option>
+            </Select>
+          )}
           <Select label="Score" value={value.minScore} onChange={(e) => set({ minScore: e.target.value })}>
             <option value="">Above my bar</option>
             <option value="0">Any score</option>
@@ -152,8 +178,8 @@ export function MatchFilterBar({ value, onChange }: { value: MatchFilters; onCha
             <option value="80">80 and up</option>
             <option value="90">90 and up</option>
           </Select>
-          <Select label="Stipend" value={value.minStipend} onChange={(e) => set({ minStipend: e.target.value })}>
-            {MIN_STIPEND_OPTIONS.map((o) => (
+          <Select label="Pay" value={value.minStipend} onChange={(e) => set({ minStipend: e.target.value })}>
+            {payOptions(value.kind || (bothKinds ? "" : "internship")).map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
@@ -201,14 +227,14 @@ export function MatchFilterBar({ value, onChange }: { value: MatchFilters; onCha
             <option value="best">Best match</option>
             <option value="newest">Latest posted</option>
             <option value="oldest">Oldest first</option>
-            <option value="stipend">Highest stipend</option>
+            <option value="stipend">Highest pay</option>
             <option value="effort">Easiest to apply</option>
             <option value="deadline">Closing soon</option>
           </Select>
         </div>
         {value.minStipend && (
           <p className="pl-1 text-xs text-label-3">
-            Listings that don&apos;t state a stipend in rupees are hidden while a minimum stipend is set.
+            Listings that don&apos;t state their pay in rupees are hidden while a minimum is set.
           </p>
         )}
       </div>

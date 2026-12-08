@@ -5,7 +5,7 @@ import re
 from app.models import Job
 from app.schemas.preferences import PreferencesData
 from app.services.matching.geo import onsite_ok, remote_ok
-from app.sources.normalize import normalize_company
+from app.sources.normalize import level_of, normalize_company
 
 REASONS = {
     "job_type": "Not a job type you want",
@@ -31,10 +31,6 @@ _BATCH = re.compile(
     rf"|((?:{_YEAR}(?:\s*(?:,|/|&|and|or|-)\s*)?)+)\s*(?:batch|pass[\s-]?outs?|graduates)",
     re.I,
 )
-_EXPERIENCE = re.compile(r"\b(\d{1,2})\s*\+?\s*(?:-\s*\d{1,2}\s*)?(?:years?|yrs?)\b[^.\n]{0,40}"
-                         r"\b(?:experience|exp)\b", re.I)  # fmt: skip
-_SENIOR = re.compile(r"\b(senior|sr\.?|staff|principal|lead|manager|director|head|vp|architect)\b",
-                     re.I)  # fmt: skip
 
 
 def batch_years(text: str) -> set[int]:
@@ -48,18 +44,9 @@ def batch_years(text: str) -> set[int]:
     return years
 
 
-_ABOUT_COMPANY = re.compile(r"\b(we|we've|our|company|founded|over the (past|last)|since)\b", re.I)
-
-
-def required_years(text: str) -> int:
-    """Years of experience the listing asks for ("3+ years of experience"), ignoring
-    statements about the company itself ("we have 10 years of experience")."""
-    years = 0
-    for m in _EXPERIENCE.finditer(text):
-        if _ABOUT_COMPANY.search(text[max(0, m.start() - 30) : m.start()]):
-            continue
-        years = max(years, int(m.group(1)))
-    return years
+def job_level(job: Job) -> str:
+    """The stored level, or worked out now for a listing stored before levels were."""
+    return job.level or level_of(job.role, job.description, job.job_type)
 
 
 def hard_filter(job: Job, prefs: PreferencesData) -> str | None:
@@ -98,8 +85,6 @@ def hard_filter(job: Job, prefs: PreferencesData) -> str | None:
         and job.duration_months > prefs.max_duration_months
     ):
         return "duration"
-    if job.job_type != "internship" and (
-        required_years(job.description) >= 2 or _SENIOR.search(job.role)
-    ):
+    if job.job_type != "internship" and job_level(job) in ("mid", "senior"):
         return "experience"
     return None

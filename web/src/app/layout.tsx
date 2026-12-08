@@ -22,19 +22,19 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "FindIntern", template: "%s · FindIntern" },
   description:
-    "FindIntern checks job sites for you, shows the internships that fit, and prepares your resume and cover letter for each one. Free and open source.",
+    "FindIntern checks job sites for you, shows the internships and fresher jobs that fit, and prepares your resume and cover letter for each one. Free and open source.",
   openGraph: {
     siteName: "FindIntern",
     title: "FindIntern — Find internships you can actually get",
     description:
-      "Find internships that fit and see how much work each is to apply for. Your resume and answers come ready from confirmed facts only. You decide what gets sent.",
+      "Find internships and fresher jobs that fit and see how much work each is to apply for. Your resume and answers come ready from confirmed facts only. You decide what gets sent.",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "FindIntern — Find internships you can actually get",
     description:
-      "Open-source internship finder: merges duplicates, flags scams, tailors resumes from confirmed facts only, and prepares applications.",
+      "Open-source internship and fresher job finder: merges duplicates, flags scams, tailors resumes from confirmed facts only, and prepares applications.",
   },
   // Opened from the home screen (see manifest.ts), it runs full screen like an app.
   appleWebApp: { capable: true, title: "FindIntern", statusBarStyle: "default" },

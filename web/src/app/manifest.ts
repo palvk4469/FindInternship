@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "FindIntern",
     short_name: "FindIntern",
-    description: "Internships matched to your resume, with honest tailored applications.",
+    description: "Internships and fresher jobs matched to your resume, with honest tailored applications.",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",

@@ -50,12 +50,21 @@ def _compact_facts(facts: ProfileFacts) -> dict[str, object]:
     }  # fmt: skip
 
 
+_KINDS = {
+    "internship": "internship",
+    "full_time": "full-time job for a new graduate (0-1 years of experience)",
+    "part_time": "part-time job",
+    "contract": "contract work",
+}
+
+
 def build_prompt(
     job: Job, facts: ProfileFacts, prefs: PreferencesData, resumes: list[Resume]
 ) -> str:
     student = {
         "facts": _compact_facts(facts),
         "wants": {
+            "looking_for": [_KINDS.get(t, t) for t in prefs.job_types],
             "roles": prefs.roles,
             "graduation_year": prefs.graduation_year,
             "locations": prefs.locations or [prefs.country],

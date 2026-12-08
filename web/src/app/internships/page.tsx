@@ -4,9 +4,9 @@ import { PublicJobs } from "@/components/features/public-jobs";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
-  title: "Open internships",
+  title: "Open internships and fresher jobs",
   description:
-    "Internships from Internshala and hundreds of company career boards in one list, with duplicates merged and risky listings flagged.",
+    "Internships and fresher jobs from Internshala and hundreds of company career boards in one list, with duplicates merged and risky listings flagged.",
 };
 
 export default function InternshipsPage() {
@@ -18,7 +18,7 @@ export default function InternshipsPage() {
           Live directory
         </p>
         <h1 className="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-white">
-          Open internships
+          Open internships and fresher jobs
         </h1>
         <p className="mt-3 max-w-2xl leading-relaxed text-zinc-600 dark:text-zinc-400">
           Every opening FindIntern has found on job sites and company career pages, newest first, with duplicates merged.

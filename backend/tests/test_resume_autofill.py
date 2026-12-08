@@ -1,6 +1,7 @@
 """Filling a student's details from their resume, with and without AI."""
 
 import asyncio
+from datetime import date
 from types import SimpleNamespace
 
 import httpx
@@ -24,7 +25,12 @@ from app.services.llm import (
     get_matching_llm,
 )
 from app.services.llm.openai_compat import OpenAICompatProvider
-from app.services.resume.autofill import fill_preferences, graduation_year, suggest_roles
+from app.services.resume.autofill import (
+    fill_preferences,
+    graduation_year,
+    job_types_for,
+    suggest_roles,
+)
 from app.services.resume.extract import heuristic_extract
 from app.services.resume.pdf import lines_from_words
 from tests.conftest import make_pdf
@@ -344,25 +350,43 @@ def test_graduation_year_skips_school() -> None:
     assert graduation_year(ProfileFacts()) is None
 
 
-def test_preferences_only_fill_blanks() -> None:
-    extraction = ExtractionResult.model_validate(
+def _extraction(end: str) -> ExtractionResult:
+    return ExtractionResult.model_validate(
         {
             "contact": {},
             "facts": {
                 "skills": ["Python"] * 1 + [f"S{i}" for i in range(20)],
-                "education": [{"institution": "X", "end": "2027"}],
+                "education": [{"institution": "X", "end": end}],
             },
-            "suggested_roles": ["Data Intern"],
+            "suggested_roles": ["Data Analyst Intern"],
         }
     )
-    filled = PreferencesData.model_validate(fill_preferences({}, extraction))
-    assert filled.roles == ["Data Intern"] and filled.graduation_year == 2027
+
+
+def test_preferences_only_fill_blanks() -> None:
+    later = date.today().year + 3  # still studying: internships only
+    filled = PreferencesData.model_validate(fill_preferences({}, _extraction(str(later))))
+    assert filled.roles == ["Data Analyst Intern"] and filled.graduation_year == later
+    assert filled.job_types == ["internship"]
     assert len(filled.keywords) == 10
     assert filled.mode == "review" and filled.locations == []
 
-    mine = {"roles": ["My Role"], "keywords": ["mine"], "graduation_year": 2030}
-    kept = PreferencesData.model_validate(fill_preferences(mine, extraction))
+    mine = {"roles": ["My Role"], "keywords": ["mine"], "graduation_year": 2030,
+            "job_types": ["full_time"]}  # fmt: skip
+    kept = PreferencesData.model_validate(fill_preferences(mine, _extraction(str(later))))
     assert kept.roles == ["My Role"] and kept.keywords == ["mine"] and kept.graduation_year == 2030
+    assert kept.job_types == ["full_time"]  # chosen before: never changed
+
+
+def test_final_years_also_get_fresher_jobs() -> None:
+    now = date.today().year
+    filled = PreferencesData.model_validate(fill_preferences({}, _extraction(str(now))))
+    assert filled.job_types == ["internship", "full_time"]
+    assert filled.roles == ["Data Analyst"]  # matches internships and jobs alike
+    assert job_types_for(2027, date(2026, 12, 8)) == ["internship", "full_time"]
+    assert job_types_for(2028, date(2026, 12, 8)) == ["internship"]
+    assert job_types_for(2024, date(2026, 12, 8)) == ["internship", "full_time"]
+    assert job_types_for(None) == ["internship"]
 
 
 PDF_LINES = [line for line in BULLETED.replace("•", "-").splitlines() if line]
