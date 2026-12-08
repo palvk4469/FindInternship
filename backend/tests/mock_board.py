@@ -44,6 +44,23 @@ QUESTIONS = (
 )
 
 
+# Shaped like a job site's own apply form: a cover letter box under a question, an
+# availability choice and the employer's questions. No resume upload, no contact fields.
+LETTER_FORM = """
+<div class="form-group"><h4>Cover letter</h4><p>Why should you be hired for this role?</p>
+  {letter}</div>
+<fieldset><legend>Confirm your availability</legend>
+  <label><input type="radio" name="availability" value="1"> Yes, I am available to join immediately</label>
+  <label><input type="radio" name="availability" value="2"> No (Please specify your availability)</label></fieldset>
+<div class="form-group"><label for="q1">Describe a project you built with Django.</label>
+  <textarea id="q1" name="q1"></textarea></div>
+<div class="form-group"><label for="q2">Which tool do you use for version control?</label>
+  <textarea id="q2" name="q2"></textarea></div>
+<div class="form-group"><label for="q3">Your portfolio link</label>
+  <input id="q3" name="q3" value="https://my.site"></div>
+"""
+
+
 def _form(fields: str, extra: str = "") -> HTMLResponse:
     return HTMLResponse(PAGE.format(fields=fields, extra=extra))
 
@@ -56,6 +73,17 @@ async def simple(board: str) -> HTMLResponse:
 @app.get("/{board}/questions")
 async def questions(board: str) -> HTMLResponse:
     return _form(QUESTIONS)
+
+
+@app.get("/{board}/letter")
+async def letter(board: str) -> HTMLResponse:
+    return _form(LETTER_FORM.format(letter='<textarea name="cover_letter"></textarea>'))
+
+
+@app.get("/{board}/editor")
+async def editor(board: str) -> HTMLResponse:
+    # A rich-text editor instead of a textarea, as some sites use for the letter.
+    return _form(LETTER_FORM.format(letter='<div class="ql-editor" contenteditable="true"></div>'))
 
 
 @app.get("/{board}/captcha")

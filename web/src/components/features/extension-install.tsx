@@ -30,7 +30,8 @@ export function ExtensionInstallSteps({ connectStep }: { connectStep: React.Reac
       </ol>
       <p className="text-xs text-label-3">
         The browser shows it as a developer-mode extension because it isn&apos;t from a store. It runs only when you click
-        it, and on FindIntern pages to connect. It never presses Submit for you.
+        it, and on FindIntern pages to connect. On Internshala it pastes your cover letter and saved answers into the form
+        you opened. It never presses Submit for you.
       </p>
     </div>
   );

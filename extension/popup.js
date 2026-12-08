@@ -22,13 +22,55 @@ async function load() {
   try {
     kit = await send({ type: "kit", url: tab.url });
   } catch (err) {
+    // Internshala's apply form doesn't always name the listing: let the student pick it.
+    if (/^https:\/\/(www\.)?internshala\.com\//.test(tab.url || "") && /No prepared/.test(err.message)) {
+      await offerPicker();
+      return;
+    }
     $("status").textContent = err.message;
     return;
   }
+  showKit();
+}
+
+async function offerPicker() {
+  const list = await send({ type: "handoffs" }).catch(() => []);
+  if (!list.length) {
+    $("status").textContent = "No application to finish here. In FindIntern, press Apply on the internship first.";
+    return;
+  }
+  $("status").hidden = true;
+  $("picker").hidden = false;
+  for (const a of list) {
+    const b = document.createElement("button");
+    b.className = "choice";
+    b.textContent = `${a.role} · ${a.company}`;
+    b.addEventListener("click", async () => {
+      try {
+        kit = await send({ type: "kit", url: tab.url, applicationId: a.application_id });
+        $("picker").hidden = true;
+        showKit();
+      } catch (err) {
+        show(err.message, "error");
+      }
+    });
+    $("pickList").append(b);
+  }
+}
+
+function showKit() {
   $("status").hidden = true;
   $("kit").hidden = false;
   $("role").textContent = kit.role;
   $("company").textContent = kit.company;
+  if (kit.channel === "handoff") {
+    const answers = kit.answers.length ? ` and ${kit.answers.length} saved answer${kit.answers.length === 1 ? "" : "s"}` : "";
+    $("summary").textContent = kit.cover_letter
+      ? `Your cover letter${answers} ready. Open the site's application form, then fill.`
+      : `FindIntern couldn't write a cover letter for this one.${kit.answers.length ? " It can still fill your saved answers." : ""}`;
+    $("hint").textContent = "FindIntern fills only your own letter and answers, and never presses Submit.";
+    return;
+  }
   $("summary").textContent = `${kit.items.length} answers ready${kit.has_resume ? " + your tailored resume" : ""}.`;
   if (kit.open_questions.length) {
     $("open").hidden = false;
@@ -61,11 +103,21 @@ $("fill").addEventListener("click", async () => {
   try {
     const resume = kit.has_resume ? (await send({ type: "resume", applicationId: kit.application_id })).data : "";
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["extract_form.js", "fill.js"] });
+    const letter = kit.channel === "handoff";
     const [{ result }] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
-      func: (k, r) => window.__findinternFill(k, r),
-      args: [kit, resume],
+      func: (k, r, l) => (l ? window.__findinternFillLetter(k, r) : window.__findinternFill(k, r)),
+      args: [kit, resume, letter],
     });
+    if (letter) {
+      if (kit.cover_letter && !result.letter) {
+        show("Couldn't find the cover letter box. Open the application form, click into the box, then press Fill again.", "error");
+        return;
+      }
+      const left = result.missing.length ? ` Answer these yourself: ${result.missing.join("; ")}.` : "";
+      show(`Filled ${result.filled} field${result.filled === 1 ? "" : "s"}. Read it through, then press Submit on the page.${left}`, "ok");
+      return;
+    }
     const missing = result.missing.length ? ` Couldn't find: ${result.missing.join(", ")}.` : "";
     show(`Filled ${result.filled} field${result.filled === 1 ? "" : "s"}${result.resume ? " and attached your resume" : ""}. Review, then press Submit on the page.${missing}`, "ok");
   } catch (err) {

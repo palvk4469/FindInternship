@@ -1,6 +1,6 @@
 # FindIntern Autofill (browser extension)
 
-Fills the answers FindIntern prepared, plus your tailored resume, into the application form you have open on Greenhouse, Lever or Ashby. **It never presses Submit**: you review the highlighted fields and submit yourself. That's also why it works on forms with bot protection: a person is doing the submitting.
+Fills the answers FindIntern prepared, plus your tailored resume, into the application form you have open on Greenhouse, Lever or Ashby. On Internshala and company career pages it fills your cover letter and the answers you saved. **It never presses Submit**: you review the highlighted fields and submit yourself. That's also why it works on forms with bot protection: a person is doing the submitting.
 
 ## Install (Chrome, Edge, Brave)
 
@@ -22,6 +22,19 @@ After changing anything in this folder, run `scripts/pack-extension.sh` to rebui
 4. Check everything, answer the orange ones, and press the form's **Submit**.
 5. Click **I submitted it** so FindIntern records the application.
 
+## Internshala and other job sites
+
+FindIntern can't submit on these sites, so you finish there, but you don't have to type the letter:
+
+1. In FindIntern, press **Apply on Internshala** on a match. The listing opens.
+2. Press Internshala's own **Apply** to open its application form.
+3. Click the FindIntern icon → **Fill this form**. Your cover letter goes into "Why should you be hired for this role?", and questions you answered before on other forms are filled the same way. Anything left gets an orange outline.
+4. Read it through and press the site's **Submit**. Then **I submitted it**.
+
+If the page's address doesn't name the internship, the extension lists your open Internshala applications so you can pick the right one. If it can't find the cover letter box, click into the box and press **Fill this form** again.
+
+The extension doesn't run on Indeed or LinkedIn: their terms forbid tools that fill their forms. Copy your cover letter from FindIntern there instead.
+
 ## Save your LeetCode stats
 
 LeetCode has no public API, so FindIntern doesn't fetch it from the server. Instead:
@@ -36,4 +49,5 @@ The extension asks LeetCode for your own solved counts, topics, contest rating a
 - On the FindIntern site only, `connect.js` tells the page the extension is installed and accepts a token from that same page when you press **Connect the extension**. It doesn't read or change anything on the page.
 - The token is stored in the extension's local storage and sent only to your FindIntern address. Revoke it any time in Settings.
 - The extension reads the page only when you click **Fill this form** or **Save my LeetCode stats**, and only on the tab you're on. On LeetCode it reads only your own stats.
+- On Internshala and other job sites it only writes your own letter and answers into the form you opened. It sends nothing from those pages to FindIntern, and it only ever looks at one application, the one you chose.
 - `extract_form.js` is the same field reader the FindIntern server uses (the tests keep the two identical).
