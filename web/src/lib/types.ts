@@ -443,6 +443,7 @@ export type Application = {
   form_plan: FormItem[];
   student_submits: boolean;
   has_screenshot: boolean;
+  has_resume?: boolean;
   warnings: string[];
 };
 

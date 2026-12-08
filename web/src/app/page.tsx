@@ -37,10 +37,26 @@ const NEVER = [
   "Apply to the same opening twice",
 ];
 
+// The promises behind "free": stated once, plainly, where students compare tools.
+const PROMISES = [
+  {
+    title: "Free, all of it.",
+    body: "Tools that apply for you usually charge ₹99 to ₹1,999 a month. Here every feature is free, with no limit on applications and nothing held back for a paid plan.",
+  },
+  {
+    title: "Nothing goes out unless you say so.",
+    body: "You check each email and form before it's sent, or switch on auto mode for your strongest matches, with a daily cap you set. Every application gets a receipt: when it went, to whom, and exactly what it said.",
+  },
+  {
+    title: "Your accounts stay safe.",
+    body: "FindIntern never mass-applies, and never fills forms where a site's rules forbid it, so your Internshala or LinkedIn profile isn't put at risk.",
+  },
+];
+
 const FAQ = [
   {
     q: "Is it free?",
-    a: "Yes. FindIntern is open source under the MIT license. Matching, resume reading, scam checks and outreach all work without AI. A shared AI allowance is included, or add your own key (Gemini has a free tier).",
+    a: "Yes, completely: no premium plan, no card, no cap on applications. FindIntern is open source under the MIT license. Matching, resume reading, scam checks and outreach all work without AI. A shared AI allowance is included, or add your own key (Gemini has a free tier).",
   },
   {
     q: "Will it apply to jobs without asking me?",
@@ -159,7 +175,10 @@ export default function Home() {
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-label-2 sm:text-xl">
             FindIntern reads your resume, checks every open internship on company career pages and job boards, and
-            shows the ones you can actually get. Free and open source.
+            shows the ones you can actually get.
+          </p>
+          <p className="mx-auto mt-3 text-base font-semibold text-label sm:text-lg">
+            ₹0 for every student. No premium plan, no card, no cap on applications.
           </p>
           <HeroActions />
           <LiveStats />
@@ -194,6 +213,23 @@ export default function Home() {
             </div>
           }
         />
+
+        {/* Why free matters: the promises, in one plain band. */}
+        <section aria-labelledby="free" className="border-y border-separator bg-surface px-5 py-20">
+          <div className="mx-auto max-w-6xl">
+            <h2 id="free" className="max-w-2xl text-3xl font-bold tracking-[-0.03em] text-label sm:text-5xl">
+              No trial. No catch.
+            </h2>
+            <dl className="mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-3">
+              {PROMISES.map((p) => (
+                <div key={p.title}>
+                  <dt className="text-[17px] font-semibold text-label">{p.title}</dt>
+                  <dd className="mt-2 text-[15px] leading-relaxed text-label-2">{p.body}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
 
         {/* What it does, one idea at a time. */}
         <section id="how" className="mx-auto flex max-w-6xl scroll-mt-20 flex-col gap-24 px-5 py-28">
@@ -233,7 +269,7 @@ export default function Home() {
               {[
                 ["Email", "Sent from your own Gmail or Outlook, with your PDF attached.", "You press Send"],
                 ["Greenhouse, Lever, Ashby", "The browser extension fills the form and attaches your PDF.", "You press Submit"],
-                ["Portals", "Your link, PDF and cover letter, ready to paste.", "You mark it done"],
+                ["Internshala and other sites", "Your cover letter is copied as you tap Apply; on a computer the extension pastes it in.", "You press Submit"],
               ].map(([where, what, you]) => (
                 <li key={where} className="flex flex-col gap-1 p-5 sm:p-6">
                   <span className="text-[17px] font-semibold text-label">{where}</span>
