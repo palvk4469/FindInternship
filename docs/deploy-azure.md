@@ -77,7 +77,21 @@ printf 'vm.swappiness=10\nvm.page-cluster=0\nvm.vfs_cache_pressure=200\n' | sudo
 sudo sysctl -p /etc/sysctl.d/90-zram.conf
 
 sudo systemctl disable --now ModemManager udisks2 fwupd multipathd multipathd.socket
+
+# Timers that wake fwupd and PackageKit (disabling fwupd alone doesn't stop the refresh timer),
+# and Ubuntu's upgrade runs moved to the night. On 1 GB they can starve the app, and systemd
+# with it, so a container fails to start mid-deploy. Security updates still install nightly.
+sudo systemctl disable --now fwupd-refresh.timer update-notifier-download.timer motd-news.timer
+sudo systemctl mask fwupd fwupd-refresh.service packagekit
+for t in apt-daily:21:00 apt-daily-upgrade:21:30; do
+  sudo mkdir -p /etc/systemd/system/${t%%:*}.timer.d
+  printf '[Timer]\nOnCalendar=\nOnCalendar=*-*-* %s UTC\nRandomizedDelaySec=15m\n' "${t#*:}" |
+    sudo tee /etc/systemd/system/${t%%:*}.timer.d/quiet-hours.conf >/dev/null
+done
+sudo systemctl daemon-reload
 ```
+
+21:00 UTC is 02:30 in India; pick a quiet hour for your students.
 
 ## 4. Point a domain at it
 

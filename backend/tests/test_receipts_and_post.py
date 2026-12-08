@@ -89,3 +89,10 @@ def test_post_format() -> None:
         "   https://acme.example/1",
     ]
     assert "Free, no card: https://findintern.tech" in text
+
+
+def test_post_keeps_long_listings_short() -> None:
+    many = make_job(company="Coco", role="Developer", location="Guntur, Tenali, Vijayawada, Amaravati",
+                    stipend_min=2500, stipend_max=55000, stipend_text="₹ 2,500 - 55,000 /month")  # fmt: skip
+    text = render([many], "https://findintern.tech")
+    assert "Guntur, Tenali +2 more · ₹ 2,500 - 55,000 /month" in text
