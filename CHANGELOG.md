@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-08
+
+FindIntern now helps everyone looking for a job, not only students:
+- People with work experience get roles at their level, with form answers, emails and interview prep written for them.
+- Fresher full-time jobs sit beside internships, and job pages explain how each company hires.
+- 343 more company boards from a list of remote-hiring companies, each checked live through its public API.
+
 ### Added
 - People with work experience are served too. FindIntern counts years of work from the resume's job dates (overlaps counted once, internships and college roles left out, "5+ years of experience" in the resume used when dates are missing) and shows it on the "Looks right?" check, where it can be changed. With 2 or more years, it looks for full-time roles only, suggests the person's own recent titles as roles, and "Looking for" starts at "Experienced roles".
 - Matching follows experience instead of hiding every experienced role. A job is hidden only when it asks for more than a year beyond the person's experience; one year beyond shows with a note ("Asks for 5 years, and you have 4"), and fitting jobs say so. Jobs meant for freshers are still shown to experienced people, with a note, so career switchers can find them.
@@ -28,6 +35,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - "How they hire" for 13 companies, including Google, Amazon, Microsoft, Meta, Apple, Netflix, OpenAI and Anthropic: the interview rounds, what the company says it looks for, and its own prep links, all from the company's own careers pages with sources and the date checked (`backend/app/content/companies.json`). Where a company doesn't publish its process, only its careers and student pages are linked. It shows in job details (with "Prep for this job"), at the top of the prep page, and as "How they hire" on match cards. Guides not re-checked for a year are hidden.
 - `python -m app.cli backfill-jobs` sets the level, job type and pay of open jobs harvested before this change.
 - 215 more company boards on Greenhouse, Ashby and Lever, from a public list of about 1,000 companies hiring remotely. Every board in that list on a provider FindIntern supports (824) was checked live through its public API; only those listing a role in India, an internship or an entry-level role were added (558 India roles, 130 internships and 271 entry-level roles at the time), since FindIntern stores every job a board lists. Closed jobs drop off at the next harvest as before.
+- 128 more boards from the same list whose roles are open to people anywhere: each was read again and kept only if a job's location says worldwide, anywhere, global, APAC or Asia, or just "Remote" with no country (about 845 such roles at the time). Boards whose remote roles are limited to the US, North America, Latin America, the UK or Europe were left out.
 - `SOLO_HARVEST_EVERY_HOURS`: while the offload worker is offline, the main server runs the hourly job boards at most this often, so a small server stays quick.
 
 ### Changed
@@ -218,5 +226,6 @@ The first public release: everything below is what FindIntern does today, hosted
 - Links from listings are limited to safe schemes, email headers are cleaned, and job text is marked untrusted in AI prompts. Auto mode leaves personal recruiter addresses for review.
 - Stricter production checks and container settings, a full Content-Security-Policy, narrower cross-origin rules, no OpenAPI schema in production, an open-redirect fix on login, pinned Python dependencies, and rate limits on password change and account deletion.
 
-[Unreleased]: https://github.com/palvk4469/FindInternship/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/palvk4469/FindInternship/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/palvk4469/FindInternship/compare/v0.1.0...v2.0.0
 [0.1.0]: https://github.com/palvk4469/FindInternship/releases/tag/v0.1.0
