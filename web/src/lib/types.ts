@@ -198,6 +198,7 @@ export type PrepPack = {
   stories: PrepStory[];
   questions: PrepQuestion[];
   ask_them: string[];
+  hiring: HiringGuide | null;
   /** The student's least-practised core topics, when they linked a coding profile. */
   coding_topics: { key: string; label: string; solved: number; links: { label: string; url: string }[] }[];
 };
@@ -252,7 +253,21 @@ export type Effort =
   | "company_account"
   | "unknown";
 
-export type JobDetail = Job & { description: string };
+/** How a company says it hires, from its own careers pages (backend content/companies.json). */
+export type HiringGuide = {
+  id: string;
+  name: string;
+  careers_url: string;
+  students_url: string | null;
+  stages: string[];
+  asks: string[];
+  prepare: { text: string; url: string }[];
+  notes: string[];
+  sources: string[];
+  last_verified: string;
+};
+
+export type JobDetail = Job & { description: string; hiring: HiringGuide | null };
 
 export type JobPage = {
   items: Job[];
@@ -353,6 +368,8 @@ export type Match = {
   resume_id: string | null;
   resume_label: string | null;
   has_tailored: boolean;
+  /** The company publishes how it hires: the card offers "How they hire". */
+  has_guide?: boolean;
   cover_letter?: string;
   application_id: string | null;
   application_status: string | null;

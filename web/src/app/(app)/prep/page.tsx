@@ -10,12 +10,14 @@ import {
   Check,
   ExternalLink,
   HelpCircle,
+  ListOrdered,
   MessageSquare,
   Minus,
   Newspaper,
   Sparkles,
 } from "lucide-react";
 
+import { HiringGuideView } from "@/components/features/hiring-guide";
 import { Alert, Badge, Button, Card, ScoreGauge, Skeleton } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { safeHref, timeAgo } from "@/lib/format";
@@ -222,6 +224,16 @@ function PrepContent() {
               </div>
             )}
           </Card>
+
+          {pack.hiring && (
+            <Card
+              title={`How ${pack.hiring.name} hires`}
+              description="The rounds and what they look for, from the company's own pages."
+              icon={<ListOrdered className="size-5" />}
+            >
+              <HiringGuideView guide={pack.hiring} />
+            </Card>
+          )}
 
           {/* Likely Questions + Questions to Ask */}
           <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">

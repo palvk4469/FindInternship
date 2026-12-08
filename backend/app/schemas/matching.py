@@ -35,6 +35,7 @@ class MatchOut(BaseModel):
     cover_letter: str = ""  # written ahead for sites the student applies on themselves
     application_id: uuid.UUID | None = None
     application_status: str | None = None
+    has_guide: bool = False  # the company publishes how it hires
     updated_at: datetime
     job: JobOut
 

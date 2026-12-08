@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, BellRing, BookmarkPlus, FileText, Handshake, Search, Send } from "lucide-react";
+import { Bell, BellRing, BookmarkPlus, FileText, GraduationCap, Handshake, Search, Send } from "lucide-react";
 
 import {
   CardAction,
@@ -16,6 +17,7 @@ import {
   ToolbarToggle,
   useLayout,
 } from "@/components/features/job-list";
+import { HiringGuideView } from "@/components/features/hiring-guide";
 import { Alert, Button, EmptyState, Modal } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import {
@@ -74,9 +76,23 @@ function JobDetails({ job, onClose }: { job: Job | null; onClose: () => void }) 
   }, [job]);
   return (
     <Modal isOpen={!!job} onClose={onClose} title={job ? `${job.role} · ${job.company}` : ""}>
+      {job && (
+        <Link
+          href={`/prep?job=${job.id}`}
+          className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-separator px-3 py-1.5 text-xs font-semibold text-tint hover:bg-fill"
+        >
+          <GraduationCap className="size-3.5" /> Prep for this job
+        </Link>
+      )}
       <div className="text-sm leading-relaxed whitespace-pre-line text-zinc-700 dark:text-zinc-300">
         {error ?? (detail ? detail.description || "No full description provided." : "Loading description…")}
       </div>
+      {detail?.hiring && (
+        <section className="mt-6 border-t border-separator pt-5" aria-label={`How ${detail.hiring.name} hires`}>
+          <h3 className="mb-3 text-[15px] font-semibold text-label">How {detail.hiring.name} hires</h3>
+          <HiringGuideView guide={detail.hiring} />
+        </section>
+      )}
     </Modal>
   );
 }
