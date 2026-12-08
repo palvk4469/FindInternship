@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 from app.services.matching.effort import Effort, effort_for
 
@@ -38,6 +38,7 @@ class JobOut(BaseModel):
     location: str
     workplace: str
     job_type: str
+    level: str = ""  # intern | entry | mid | senior, or "" when the listing doesn't say
     stipend_text: str
     stipend_min: int | None
     stipend_max: int | None
@@ -50,6 +51,12 @@ class JobOut(BaseModel):
     flags: list[str]
     also_on: list[AlsoOn] = []
     signal: SignalBrief | None = None
+
+    @field_validator("level", mode="before")
+    @classmethod
+    def _unset_level(cls, value: str | None) -> str:
+        # A job not yet saved has no column default applied.
+        return value or ""
 
     @computed_field  # type: ignore[prop-decorator]
     @property

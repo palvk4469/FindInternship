@@ -19,7 +19,7 @@ from app.services.matching.eligibility import Eligibility, check_eligibility
 from app.services.matching.engine import MAX_JOB_AGE, keyword_reasons
 from app.services.matching.filters import hard_filter
 from app.services.matching.keywords import keyword_score
-from app.services.resume.autofill import fill_preferences
+from app.services.resume.autofill import fill_preferences, job_types_for
 
 MAX_JOBS = 3000  # the newest open jobs; enough for a first look, quick to score
 TOP = 15
@@ -56,6 +56,7 @@ def preferences_for(
         prefs.locations = [city]
     if graduation_year:
         prefs.graduation_year = graduation_year
+        prefs.job_types = job_types_for(graduation_year)  # type: ignore[assignment]
     return prefs
 
 

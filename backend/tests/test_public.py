@@ -46,12 +46,13 @@ async def test_public_jobs_without_login(client: AsyncClient) -> None:
 
 async def test_public_stats(client: AsyncClient) -> None:
     await seed()
-    async with SessionLocal() as s:  # a new full-time job is not a new internship
+    async with SessionLocal() as s:  # a new fresher job counts as new; a senior one would not
         s.add(make_job(external_id="5", url="https://example.com/5", company="Acme Labs",
                        job_type="full_time", first_seen=datetime.now(UTC)))  # fmt: skip
         await s.commit()
     stats = (await client.get("/api/public/stats")).json()
-    assert stats == {"open_jobs": 4, "internships": 2, "companies": 3, "new_today": 1, "sources": 1}
+    assert stats == {"open_jobs": 4, "internships": 2, "fresher_jobs": 2, "companies": 3,
+                     "new_today": 2, "sources": 1}  # fmt: skip
 
 
 async def test_operator_can_turn_it_off(

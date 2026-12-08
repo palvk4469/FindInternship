@@ -18,11 +18,18 @@ import {
 } from "@/components/features/job-list";
 import { Alert, Button, EmptyState } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
-import { JOB_SORT_OPTIONS } from "@/lib/format";
+import { JOB_SORT_OPTIONS, LOOKING_FOR, readSearch } from "@/lib/format";
 import type { Job } from "@/lib/types";
 
 type Page = { items: Job[]; total: number; page: number; page_size: number };
-type Stats = { open_jobs: number; internships: number; companies: number; new_today: number; sources: number };
+type Stats = {
+  open_jobs: number;
+  internships: number;
+  fresher_jobs: number;
+  companies: number;
+  new_today: number;
+  sources: number;
+};
 type Filters = {
   q: string;
   job_type: string;
@@ -33,13 +40,22 @@ type Filters = {
 };
 
 const MAX_PAGE = 25;
+// The landing page's FRESH_QUERY asks for the same default, so both share one cached answer.
+const DEFAULT_FILTERS: Filters = {
+  q: "",
+  job_type: "internship",
+  workplace: "",
+  max_age_days: "30",
+  sort: "newest",
+  paid_only: true,
+};
 
 function SignUpNudge() {
   return (
     <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-indigo-200/70 bg-indigo-50/60 p-5 dark:border-indigo-900/50 dark:bg-indigo-950/30">
       <BellRing className="size-5 text-indigo-600 dark:text-indigo-400" />
       <p className="min-w-0 flex-1 text-sm text-zinc-700 dark:text-zinc-300">
-        Get an alert the moment a company you follow posts, and see which internships fit your resume.
+        Get an alert the moment a company you follow posts, and see which internships and fresher jobs fit your resume.
       </p>
       <Link href="/signup" className="rounded-full bg-tint px-3.5 py-2 text-sm font-medium text-white hover:bg-tint-hover pressable">
         Sign up free
@@ -49,14 +65,7 @@ function SignUpNudge() {
 }
 
 export function PublicJobs() {
-  const [filters, setFilters] = useState<Filters>({
-    q: "",
-    job_type: "internship",
-    workplace: "",
-    max_age_days: "30",
-    sort: "newest",
-    paid_only: true,
-  });
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Page | null>(null);
@@ -108,16 +117,17 @@ export function PublicJobs() {
   return (
     <div className="flex flex-col gap-5">
       {stats && (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {(
             [
               ["Open internships", stats.internships],
+              ["Fresher jobs", stats.fresher_jobs],
               ["Companies", stats.companies],
               ["New today", stats.new_today],
               ["Sources", stats.sources],
             ] as const
           ).map(([label, n]) => (
-            <div key={label} className="glass rounded-2xl border px-4 py-3">
+            <div key={label} className={`glass rounded-2xl border px-4 py-3 ${label === "Sources" ? "hidden sm:block" : ""}`}>
               <dt className="text-[12px] font-medium text-label-3">{label}</dt>
               <dd className="mt-0.5 text-xl font-semibold tracking-tight text-label tabular-nums">{n.toLocaleString("en-IN")}</dd>
             </div>
@@ -129,15 +139,22 @@ export function PublicJobs() {
         className="glass flex flex-col gap-3 rounded-2xl border p-3 sm:p-4"
         onSubmit={(e) => {
           e.preventDefault();
-          set({ q: query.trim() });
+          // "remote fresher react" sets the filters and searches for "react".
+          const read = readSearch(query);
+          setQuery(read.q);
+          set({
+            q: read.q,
+            ...(read.kind ? { job_type: read.kind } : {}),
+            ...(read.remote ? { workplace: "remote" } : {}),
+          });
         }}
       >
         <div className="relative flex items-center">
           <Search className="absolute left-3.5 size-4 text-label-3" />
           <input
-            aria-label="Search internships"
+            aria-label="Search internships and jobs"
             className="field h-11 w-full rounded-full border pr-24 pl-10 text-sm outline-none"
-            placeholder="Role, company or skill (e.g. react, data, Bengaluru)…"
+            placeholder="Try: react fresher remote, or data intern Bengaluru"
             maxLength={100}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -145,10 +162,10 @@ export function PublicJobs() {
           <div className="absolute right-1.5"><Button type="submit" size="sm">Search</Button></div>
         </div>
         <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
-          <ToolbarSelect label="Type" value={filters.job_type} onChange={(e) => set({ job_type: e.target.value })}>
-            <option value="internship">Internships</option>
-            <option value="">Any type</option>
-            <option value="full_time">Full-time</option>
+          <ToolbarSelect label="Looking for" value={filters.job_type} onChange={(e) => set({ job_type: e.target.value })}>
+            {LOOKING_FOR.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
           </ToolbarSelect>
           <ToolbarSelect label="Where" value={filters.workplace} onChange={(e) => set({ workplace: e.target.value })}>
             <option value="">Anywhere</option>
@@ -201,7 +218,7 @@ export function PublicJobs() {
                 variant="secondary"
                 onClick={() => {
                   setQuery("");
-                  setFilters({ q: "", job_type: "internship", workplace: "", max_age_days: "", sort: "newest", paid_only: false });
+                  setFilters(DEFAULT_FILTERS);
                   setPage(1);
                 }}
               >

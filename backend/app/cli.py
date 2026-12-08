@@ -1,4 +1,5 @@
-"""Developer commands: `harvest <source>|all` and `discover-boards <file> [--save]`."""
+"""Developer commands: `harvest <source>|all`, `discover-boards <file> [--save]` and
+`backfill-jobs` (recompute derived job fields, such as the level, for stored jobs)."""
 
 import asyncio
 import sys
@@ -6,7 +7,7 @@ from pathlib import Path
 
 from app.db import SessionLocal
 from app.services import discovery
-from app.services.harvest import run_source
+from app.services.harvest import backfill_derived, run_source
 from app.sources import SOURCES
 from app.sources.fetch import HttpFetcher, SourceError
 
@@ -54,8 +55,16 @@ async def _discover(path: str, save: bool) -> None:
         print(f"Queued {n} new boards for review on the Sources page.")
 
 
+async def _backfill() -> None:
+    async with SessionLocal() as session:
+        print(f"Updated {await backfill_derived(session)} open jobs.")
+
+
 def main() -> None:
     args = sys.argv[1:]
+    if args == ["backfill-jobs"]:
+        asyncio.run(_backfill())
+        return
     if len(args) in (2, 3) and args[0] == "discover-boards" and args[2:] in ([], ["--save"]):
         asyncio.run(_discover(args[1], save=args[2:] == ["--save"]))
         return

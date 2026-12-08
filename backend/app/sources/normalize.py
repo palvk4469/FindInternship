@@ -84,9 +84,12 @@ def detect_workplace(*texts: str | None) -> str:
     return "onsite" if joined.strip() else "unknown"
 
 
+INTERN_TITLE = re.compile(r"\bintern(ship)?s?\b|\btrainee\b|\bapprentice", re.I)
+
+
 def infer_job_type(role: str, *hints: str | None) -> str:
     joined = " ".join(h for h in hints if h).lower()
-    if re.search(r"\bintern(ship)?s?\b|\btrainee\b|\bapprentice", f"{role} {joined}", re.I):
+    if INTERN_TITLE.search(f"{role} {joined}"):
         return "internship"
     if re.search(r"part[\s_-]?time", joined):
         return "part_time"
@@ -108,18 +111,23 @@ def parse_stipend(text: str) -> tuple[int | None, int | None]:
     range_unit = re.search(r"\d\s*(k|lpa|lakhs?|l)\b", t)
     default_unit = range_unit.group(1) if range_unit else ""
     nums: list[float] = []
+    lakhs = False
     for m in re.finditer(r"(\d+(?:\.\d+)?)\s*(k|lpa|lakhs?|l)?\b", t):
         value, unit = float(m.group(1)), m.group(2) or default_unit
         if unit == "k":
             value *= 1_000
         elif unit in ("lpa", "lakh", "lakhs", "l"):
-            value = value * 100_000 / 12  # per year → per month
+            value *= 100_000
+            lakhs = True
         nums.append(value)
     if not nums:
         return None, None
     if "lump sum" in t:
         return None, None  # one-off amount; can't be compared per month
-    if re.search(r"/\s*(year|annum)|per annum|\bpa\b|lpa", t) and "lpa" not in t:
+    monthly = re.search(r"/\s*(month|mo)\b|per\s+month|monthly|a month", t)
+    yearly = re.search(r"/\s*(year|annum|yr)\b|per\s+(annum|year)|\bpa\b|lpa|annual|yearly", t)
+    # Salaries in lakh are yearly unless the text says otherwise ("8 lakhs CTC").
+    if yearly or (lakhs and not monthly):
         nums = [n / 12 for n in nums]
     if re.search(r"/\s*week|per week", t):
         nums = [n * 4.33 for n in nums]
@@ -240,3 +248,76 @@ def safe_url(url: str, *, allow_mailto: bool = False) -> str:
 
 def canonical_key(company_norm: str, role_norm: str, city: str) -> str:
     return f"{company_norm}|{role_norm}|{city}"
+
+
+# --- Experience level ------------------------------------------------------------------------
+
+_WORDS = {
+    w: i
+    for i, w in enumerate(
+        ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+    )
+}
+_NUM = rf"(\d{{1,2}}|{'|'.join(list(_WORDS)[1:])})"
+_YRS = r"(?:years?|yrs?)\b"
+_TO = r"\s*\+?\s*(?:(?:-|–|to)\s*\d{1,2}\s*\+?\s*)?"
+_EXPERIENCE = re.compile(
+    rf"\b{_NUM}{_TO}{_YRS}[^.\n]{{0,40}}\b(?:experience|exp)\b"  # 3+ years of relevant experience
+    rf"|\b(?:experience|exp)\b\s*(?:of|:|-|–|required)?\s*(?:at least|minimum|min\.?)?\s*"
+    rf"{_NUM}{_TO}{_YRS}"  # Experience: 3-5 years
+    rf"|\b(?:at least|minimum(?:\s+of)?|min\.)\s*{_NUM}{_TO}{_YRS}"  # at least 2 years
+    rf"|\b{_NUM}\s*\+\s*{_YRS}"  # 8+ years building ...
+    rf"|\b{_NUM}{_TO}{_YRS}\s+(?:of|in|building|working|developing|designing|leading|hands)\b",
+    re.I,
+)
+_ABOUT_COMPANY = re.compile(r"\b(we|we've|our|company|founded|over the (past|last)|since)\b", re.I)
+
+
+def required_years(text: str) -> int | None:
+    """Years of experience a listing asks for: the bottom of a range ("3-5 years" is 3), the
+    largest such ask in the text. None when it doesn't say. Statements about the company
+    ("we have 10 years of experience") don't count."""
+    years: int | None = None
+    for m in _EXPERIENCE.finditer(text[:20_000]):
+        if _ABOUT_COMPANY.search(text[max(0, m.start() - 30) : m.start()]):
+            continue
+        raw = next(g for g in m.groups() if g)
+        n = _WORDS.get(raw.lower()) if not raw.isdigit() else int(raw)
+        if n is not None and n <= 30:
+            years = n if years is None else max(years, n)
+    return years
+
+
+# Titles that settle the level on their own. Strong seniority beats entry words ("Associate
+# Director" is senior); entry words beat the weak ones ("Associate Product Manager" is entry).
+_SENIOR_TITLE = re.compile(
+    r"\b(senior|sr\.?|staff|principal|director|head|vp|vice president|architect|chief|founding|"
+    r"distinguished|(sde|swe|engineer|developer|scientist)[\s-]*(ii|iii|iv|2|3|4))\b",
+    re.I,
+)
+_ENTRY_TITLE = re.compile(
+    r"\b(new[\s-]*grad(uate)?s?|graduate|fresher?s?|entry[\s-]*level|junior|jr\.?|early[\s-]*career|"
+    r"campus|university|associate|(sde|swe|engineer|developer|analyst)[\s-]*(i|1))\b(?![\s-]*(i|v)\b)",
+    re.I,
+)
+_LEADS = re.compile(r"\b(lead|manager)\b", re.I)
+SENIOR_TITLE = re.compile(f"{_SENIOR_TITLE.pattern}|{_LEADS.pattern}", re.I)
+
+
+def level_of(role: str, description: str, job_type: str) -> str:
+    """intern | entry | mid | senior, or "" when the listing doesn't say. Entry means a fresher
+    or new graduate can apply (asks for at most a year)."""
+    if job_type == "internship":
+        return "intern"
+    if _SENIOR_TITLE.search(role):
+        return "senior"
+    if _ENTRY_TITLE.search(role):
+        return "entry"
+    if _LEADS.search(role):
+        return "senior"
+    years = required_years(description)
+    if years is None:
+        return ""
+    if years >= 3:
+        return "senior"
+    return "mid" if years == 2 else "entry"

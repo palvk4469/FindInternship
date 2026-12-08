@@ -82,7 +82,7 @@ export function ProfileForm({ onSaved }: { onSaved?: () => void }) {
           placeholder="Bengaluru, India"
         />
         <Input
-          label="Expected stipend (₹ / month)"
+          label="Expected pay (₹ / month)"
           type="number"
           min={0}
           value={profile.expected_stipend ?? ""}

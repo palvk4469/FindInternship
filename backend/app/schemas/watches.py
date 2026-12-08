@@ -5,12 +5,13 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.jobs import SignalBrief
+from app.services.search import JobKind
 
 
 class WatchFilters(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    job_type: Literal["", "internship", "full_time", "part_time", "contract"] = ""
+    job_type: JobKind = ""
     workplace: Literal["", "remote", "hybrid", "onsite"] = ""
     paid_only: bool = False
     min_stipend: int | None = Field(default=None, ge=0, le=10_000_000)

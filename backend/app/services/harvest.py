@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -15,11 +16,13 @@ from app.services.dedupe import link_duplicates, promote_orphans
 from app.sources import SOURCES, Board, HarvestContext, RawJob, Source
 from app.sources.fetch import BlockedError, HttpFetcher, SourceError
 from app.sources.normalize import (
+    INTERN_TITLE,
     apply_kind_for,
     canonical_key,
     city_of,
     detect_workplace,
     infer_job_type,
+    level_of,
     normalize_company,
     normalize_role,
     normalize_url,
@@ -45,6 +48,8 @@ def _cut(value: str, n: int) -> str:
 
 def job_fields(source: Source, raw: RawJob) -> dict[str, Any]:
     job_type = raw.job_type or infer_job_type(raw.role, raw.job_type_hint)
+    if job_type != "internship" and INTERN_TITLE.search(raw.role):
+        job_type = "internship"  # the title wins over a board's "full time" tag
     workplace = raw.workplace or detect_workplace(raw.location, raw.role)
     stipend_min, stipend_max = raw.stipend_min, raw.stipend_max
     if stipend_min is None and raw.stipend_text:
@@ -69,6 +74,7 @@ def job_fields(source: Source, raw: RawJob) -> dict[str, Any]:
         "city": _cut(city, 100),
         "workplace": workplace,
         "job_type": job_type,
+        "level": level_of(raw.role, raw.description, job_type),
         "stipend_text": _cut(raw.stipend_text, 200),
         "stipend_min": stipend_min,
         "stipend_max": stipend_max,
@@ -306,3 +312,36 @@ async def sweep_stale_jobs(session: AsyncSession, now: datetime | None = None) -
     )
     await session.commit()
     return {"expired": expired.rowcount or 0, "closed": closed.rowcount or 0}  # type: ignore[attr-defined]
+
+
+BACKFILL_BATCH = 500
+
+
+async def backfill_derived(session: AsyncSession, batch: int = BACKFILL_BATCH) -> int:
+    """Work out, for open jobs stored before it existed, what `job_fields` now derives: the
+    level, interns tagged full-time by their board, and yearly salaries in lakh (once divided
+    by 12 twice). Runs in batches, committing each, so a small server stays responsive.
+    Returns how many jobs changed."""
+    changed, after = 0, None
+    while True:
+        stmt = select(Job).where(Job.status == "open").order_by(Job.id).limit(batch)
+        if after is not None:
+            stmt = stmt.where(Job.id > after)
+        jobs = list(await session.scalars(stmt))
+        if not jobs:
+            return changed
+        for job in jobs:
+            before = (job.job_type, job.level, job.stipend_min, job.stipend_max)
+            if job.job_type != "internship" and INTERN_TITLE.search(job.role):
+                job.job_type = "internship"
+            job.level = level_of(job.role, job.description, job.job_type)
+            if re.search(r"lakh", f"{job.stipend_text} {job.description[:20_000]}", re.I):
+                lo, hi = parse_stipend(job.stipend_text) if job.stipend_text else (None, None)
+                if lo is None:
+                    lo, hi = stipend_from_text(job.description)
+                if lo is not None:
+                    job.stipend_min, job.stipend_max = lo, hi
+            changed += before != (job.job_type, job.level, job.stipend_min, job.stipend_max)
+        after = jobs[-1].id
+        await session.commit()
+        session.expunge_all()

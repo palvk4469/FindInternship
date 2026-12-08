@@ -13,6 +13,7 @@ from typing import Any, Literal
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
 from app.services.matching.filters import batch_years
+from app.sources.normalize import required_years
 
 Status = Literal["yes", "no", "unknown"]
 
@@ -174,6 +175,13 @@ def check_eligibility(description: str, facts: ProfileFacts, prefs: PreferencesD
         else:
             blocked = True
             notes.append(f"Asks for {names}, and your degree looks different")
+
+    asked = required_years(description)
+    if asked == 0:
+        met.append("Open to freshers")
+    elif asked == 1:
+        undecided = True
+        notes.append("Asks for about a year of experience. Internships and projects can count")
 
     if blocked:
         return Eligibility("no", notes)

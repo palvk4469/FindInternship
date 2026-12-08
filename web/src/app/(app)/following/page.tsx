@@ -54,6 +54,7 @@ function jobsLink(w: Watch): string {
   const params = new URLSearchParams();
   if (w.company) params.set("company", w.company);
   if (w.query) params.set("q", w.query);
+  if (w.filters.job_type) params.set("type", w.filters.job_type);
   return `/jobs?${params.toString()}`;
 }
 

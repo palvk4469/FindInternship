@@ -10,6 +10,7 @@ from app.deps import SessionDep, VerifiedUser
 from app.models import Job
 from app.schemas.jobs import AlsoOn, JobDetail, JobOut, JobPage, SignalBrief
 from app.services.matching.effort import effort_rank_sql
+from app.services.search import JobKind, kind_clause, read_query
 from app.services.signals import latest_by_company
 from app.sources.normalize import normalize_company
 
@@ -42,6 +43,7 @@ def filtered_jobs(
     max_age_days: int | None = None,
 ) -> Select[Job]:  # fmt: skip
     """The Jobs page filters. Saved searches (`services/watches.py`) follow the same rules."""
+    query = read_query(q, job_type, workplace)
     stmt = select(Job)
     if company_norm:
         stmt = stmt.where(Job.company_norm == company_norm)
@@ -51,10 +53,10 @@ def filtered_jobs(
         stmt = stmt.where(Job.duplicate_of.is_(None))
     if source:
         stmt = stmt.where(Job.source == source)
-    if job_type:
-        stmt = stmt.where(Job.job_type == job_type)
-    if workplace:
-        stmt = stmt.where(Job.workplace == workplace)
+    if (kind := kind_clause(query.kind)) is not None:
+        stmt = stmt.where(kind)
+    if query.workplace:
+        stmt = stmt.where(Job.workplace == query.workplace)
     if paid_only:
         stmt = stmt.where(or_(Job.stipend_min.is_(None), Job.stipend_min > 0))
     if min_stipend:
@@ -62,7 +64,7 @@ def filtered_jobs(
     if max_age_days is not None:
         cutoff = datetime.now(UTC) - timedelta(days=max_age_days)
         stmt = stmt.where(listing_timestamp() >= cutoff)
-    for term in q.split()[:6]:
+    for term in query.terms:
         like = f"%{term}%"
         stmt = stmt.where(
             or_(Job.role.ilike(like), Job.company.ilike(like), Job.location.ilike(like),
@@ -107,7 +109,7 @@ async def list_jobs(
     q: Annotated[str, Query(max_length=200)] = "",
     company: Annotated[str, Query(max_length=200)] = "",
     source: str = "",
-    job_type: Literal["", "internship", "full_time", "part_time", "contract"] = "",
+    job_type: JobKind = "",
     workplace: Literal["", "remote", "hybrid", "onsite"] = "",
     paid_only: bool = False,
     min_stipend: Annotated[int | None, Query(ge=0)] = None,

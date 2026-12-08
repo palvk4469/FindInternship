@@ -13,6 +13,7 @@ from app.models import CompanyBoard, CompanySignal, Job, Watch
 from app.ratelimit import limit
 from app.schemas.jobs import SignalBrief
 from app.services.contacts import counts as contact_counts
+from app.services.search import FRESHER_LEVELS
 from app.sources.normalize import normalize_company
 
 router = APIRouter(tags=["signals"])
@@ -29,6 +30,7 @@ class HiringCompany(BaseModel):
     student_friendly: bool  # a hiring post that mentions interns or junior roles
     open_jobs: int
     internships: int
+    fresher_jobs: int = 0  # full-time jobs a new graduate can get
     tracked: bool  # FindIntern checks this company's jobs (a board, or jobs found before)
     contacts: int = 0  # hiring addresses the company published
     followed: bool = False
@@ -51,16 +53,18 @@ async def hiring_now(
             (row.details or {}).get("student")
         )
     norms = list(newest)[:MAX_COMPANIES]
-    jobs: dict[str, tuple[int, int]] = {}
+    jobs: dict[str, tuple[int, int, int]] = {}
     seen: set[str] = set()
     if norms:
-        for norm, total, interns in await session.execute(
+        for norm, total, interns, fresher in await session.execute(
             select(Job.company_norm, func.count(),
-                   func.count().filter(Job.job_type == "internship"))
+                   func.count().filter(Job.job_type == "internship"),
+                   func.count().filter(Job.job_type == "full_time",
+                                       Job.level.in_(FRESHER_LEVELS)))
             .where(Job.company_norm.in_(norms), Job.status == "open", Job.duplicate_of.is_(None))
             .group_by(Job.company_norm)
         ):  # fmt: skip
-            jobs[norm] = (total, interns)
+            jobs[norm] = (total, interns, fresher)
         seen = set(
             await session.scalars(
                 select(Job.company_norm).where(Job.company_norm.in_(norms)).distinct()
@@ -72,17 +76,18 @@ async def hiring_now(
         HiringCompany(
             company=newest[n].company, company_norm=n,
             signal=SignalBrief.model_validate(newest[n]), signals=count[n],
-            student_friendly=student[n], open_jobs=jobs.get(n, (0, 0))[0],
-            internships=jobs.get(n, (0, 0))[1], tracked=n in boards or n in seen,
+            student_friendly=student[n], open_jobs=jobs.get(n, (0, 0, 0))[0],
+            internships=jobs.get(n, (0, 0, 0))[1], fresher_jobs=jobs.get(n, (0, 0, 0))[2],
+            tracked=n in boards or n in seen,
             contacts=published.get(n, 0),
         )
         for n in norms
     ]  # fmt: skip
-    # Companies with internships open, then student-friendly posts, then the freshest news.
+    # Companies with roles a student can get, then student-friendly posts, then the freshest.
     return sorted(
         out,
         key=lambda c: (
-            c.internships == 0,
+            c.internships + c.fresher_jobs == 0,
             not c.student_friendly,
             -c.signal.published_at.timestamp(),
         ),

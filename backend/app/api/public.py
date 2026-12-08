@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 
 from app.api.jobs import JobSort, filtered_jobs, job_order_by, job_outs
 from app.cache import TTLCache
@@ -16,6 +16,7 @@ from app.config import get_settings
 from app.deps import SessionDep
 from app.ratelimit import limit
 from app.schemas.jobs import JobOut
+from app.services.search import FRESHER_LEVELS, JobKind
 
 router = APIRouter(prefix="/public", tags=["public"])
 
@@ -43,6 +44,7 @@ class PublicJobPage(BaseModel):
 class PublicStats(BaseModel):
     open_jobs: int
     internships: int
+    fresher_jobs: int
     companies: int
     new_today: int
     sources: int
@@ -61,7 +63,7 @@ async def public_jobs(
     response: Response,
     session: SessionDep,
     q: Annotated[str, Query(max_length=100)] = "",
-    job_type: Literal["", "internship", "full_time", "part_time", "contract"] = "",
+    job_type: JobKind = "",
     workplace: Literal["", "remote", "hybrid", "onsite"] = "",
     paid_only: bool = False,
     max_age_days: Annotated[int | None, Query(ge=1, le=365)] = None,
@@ -107,17 +109,27 @@ async def public_stats(response: Response, session: SessionDep) -> PublicStats:
             select(
                 func.count(),
                 func.count().filter(open_roots.c.job_type == "internship"),
-                func.count(func.distinct(open_roots.c.company_norm)),
-                # New internships, to sit beside the internship count on the directory page.
                 func.count().filter(
-                    open_roots.c.job_type == "internship", open_roots.c.first_seen > since
+                    open_roots.c.job_type == "full_time", open_roots.c.level.in_(FRESHER_LEVELS)
+                ),
+                func.count(func.distinct(open_roots.c.company_norm)),
+                # New internships and fresher jobs, to sit beside those counts.
+                func.count().filter(
+                    or_(
+                        open_roots.c.job_type == "internship",
+                        and_(
+                            open_roots.c.job_type == "full_time",
+                            open_roots.c.level.in_(FRESHER_LEVELS),
+                        ),
+                    ),
+                    open_roots.c.first_seen > since,
                 ),
                 func.count(func.distinct(open_roots.c.source)),
             ).select_from(open_roots)
         )
     ).one()
-    stats = PublicStats(open_jobs=row[0], internships=row[1], companies=row[2], new_today=row[3],
-                        sources=row[4])  # fmt: skip
+    stats = PublicStats(open_jobs=row[0], internships=row[1], fresher_jobs=row[2],
+                        companies=row[3], new_today=row[4], sources=row[5])  # fmt: skip
     if _cached():
         _stats.set("all", stats)
     return stats

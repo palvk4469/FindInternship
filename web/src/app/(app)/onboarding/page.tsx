@@ -43,7 +43,7 @@ export default function OnboardingPage() {
         </h1>
         <p className="mt-1.5 text-sm text-label-2">
           {step === 0
-            ? "Drop in your resume. FindIntern reads it and finds internships that fit, usually in under a minute."
+            ? "Drop in your resume. FindIntern reads it and finds internships and fresher jobs that fit, usually in under a minute."
             : "Then we'll check every open listing against your resume."}
         </p>
       </div>

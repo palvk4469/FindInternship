@@ -10,7 +10,7 @@ export default function PreferencesPage() {
           Targeting &amp; Match Preferences
         </h1>
         <p className="mt-1 text-sm text-zinc-500">
-          Define the roles, locations, minimum stipends, and automation caps that govern matching and applying.
+          Define the roles, locations, minimum pay, and automation caps that govern matching and applying.
         </p>
       </div>
       <PreferencesForm />

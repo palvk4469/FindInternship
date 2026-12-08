@@ -14,7 +14,7 @@ import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { REPO_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: { absolute: "FindIntern: internships that fit your resume, free and open source" },
+  title: { absolute: "FindIntern: internships and fresher jobs that fit your resume, free and open source" },
 };
 
 const SOURCES = "Internshala, Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Workable, Breezy HR, funding news and Hacker News hiring threads";
@@ -174,7 +174,7 @@ export default function Home() {
             <span className="text-tint">Internships out.</span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-label-2 sm:text-xl">
-            FindIntern reads your resume, checks every open internship on company career pages and job boards, and
+            FindIntern reads your resume, checks every open internship and fresher job on company career pages and job boards, and
             shows the ones you can actually get.
           </p>
           <p className="mx-auto mt-3 text-base font-semibold text-label sm:text-lg">
@@ -186,7 +186,7 @@ export default function Home() {
           <div className="relative mx-auto mt-14 max-w-5xl sm:mb-12">
             <Shot
               name="matches-desktop"
-              alt="The FindIntern matches page: internships ranked by fit, each with the reasons it fits."
+              alt="The FindIntern matches page: openings ranked by fit, each with the reasons it fits."
               width={1280}
               height={800}
               priority

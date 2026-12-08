@@ -7,6 +7,7 @@ which they still confirm themselves.
 
 import json
 import re
+from datetime import UTC, date, datetime
 from typing import Any
 
 from app.schemas.preferences import PreferencesData
@@ -56,16 +57,41 @@ def graduation_year(facts: ProfileFacts) -> int | None:
     return max(years) if years else None
 
 
+FRESHER_WITHIN_MONTHS = 9
+_INTERN_SUFFIX = re.compile(r"\s+intern(ship)?$", re.I)
+
+
+def job_types_for(year: int | None, today: date | None = None) -> list[str]:
+    """Internships, plus full-time fresher jobs once graduation is close (classes end around
+    June) or already done."""
+    if year is None:
+        return ["internship"]
+    today = today or datetime.now(UTC).date()
+    months_left = (year - today.year) * 12 + (6 - today.month)
+    return ["internship", "full_time"] if months_left <= FRESHER_WITHIN_MONTHS else ["internship"]
+
+
+def plain_role(role: str) -> str:
+    """ "Backend Developer Intern" -> "Backend Developer", which matches both kinds of job."""
+    return _INTERN_SUFFIX.sub("", role.strip()) or role
+
+
 def fill_preferences(current: dict[str, Any], extraction: ExtractionResult) -> dict[str, Any]:
     """The student's preferences with any blank suggested fields filled in."""
     prefs = PreferencesData.model_validate(current or {})
     facts = extraction.facts
-    if not prefs.roles:
-        prefs.roles = (extraction.suggested_roles or suggest_roles(facts))[:MAX_ROLES]
-    if not prefs.keywords:
-        prefs.keywords = facts.skills[:MAX_KEYWORDS]
     if prefs.graduation_year is None:
         prefs.graduation_year = graduation_year(facts)
+    if "job_types" not in (current or {}):
+        # Never chosen yet (the stored dict has no key): decide from the resume.
+        prefs.job_types = job_types_for(prefs.graduation_year)  # type: ignore[assignment]
+    if not prefs.roles:
+        roles = extraction.suggested_roles or suggest_roles(facts)
+        if "full_time" in prefs.job_types:
+            roles = list({plain_role(r).lower(): plain_role(r) for r in roles}.values())
+        prefs.roles = roles[:MAX_ROLES]
+    if not prefs.keywords:
+        prefs.keywords = facts.skills[:MAX_KEYWORDS]
     return prefs.model_dump(mode="json")
 
 

@@ -33,14 +33,55 @@ export const FLAG_LABELS: Record<string, string> = {
 
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
-export function formatPay(job: { stipend_min: number | null; stipend_max: number | null; stipend_text: string }) {
+/** Yearly pay in lakh, as salaries are quoted in India: 50000 a month is "6". */
+const lpa = (monthly: number) => {
+  const value = (monthly * 12) / 100_000;
+  return value >= 10 ? Math.round(value).toString() : value.toFixed(1).replace(/\.0$/, "");
+};
+
+/** Stipends per month; salaries for full-time jobs as LPA ("₹6–8 LPA"). */
+export function formatPay(job: {
+  stipend_min: number | null;
+  stipend_max: number | null;
+  stipend_text: string;
+  job_type?: string;
+}) {
   if (job.stipend_min === 0) return "Unpaid";
   if (job.stipend_min != null && job.stipend_max != null) {
+    if (job.job_type === "full_time") {
+      return job.stipend_min === job.stipend_max
+        ? `₹${lpa(job.stipend_min)} LPA`
+        : `₹${lpa(job.stipend_min)}–${lpa(job.stipend_max)} LPA`;
+    }
     return job.stipend_min === job.stipend_max
       ? `${inr.format(job.stipend_min)}/month`
       : `${inr.format(job.stipend_min)} – ${inr.format(job.stipend_max)}/month`;
   }
   return job.stipend_text || "";
+}
+
+/** What kind of job it is, as a student reads it: a full-time job a new graduate can get is a
+ *  fresher job. */
+export function jobKind(job: { job_type: string; level?: string }): string {
+  if (job.job_type === "internship") return "Internship";
+  if (job.job_type === "full_time") return job.level === "entry" ? "Fresher job" : "Full-time";
+  return { part_time: "Part-time", contract: "Contract" }[job.job_type] ?? job.job_type;
+}
+
+/** The "Looking for" choices every job list shares (backend: services/search.py). */
+export const LOOKING_FOR = [
+  { value: "early", label: "Internships + fresher jobs" },
+  { value: "internship", label: "Internships" },
+  { value: "fresher", label: "Fresher jobs" },
+  { value: "full_time", label: "All full-time jobs" },
+  { value: "", label: "Any type" },
+] as const;
+
+export type LookingFor = (typeof LOOKING_FOR)[number]["value"] | "part_time" | "contract";
+
+/** The student's default: internships, plus fresher jobs if their preferences include full-time. */
+export function lookingForFrom(jobTypes: string[] | undefined): LookingFor {
+  return jobTypes?.includes("full_time") ? (jobTypes.includes("internship") ? "early" : "fresher") : "internship";
 }
 
 export function timeAgo(iso: string | null): string {
@@ -84,3 +125,42 @@ export const MIN_STIPEND_OPTIONS = [
   { value: "20000", label: "₹20,000+ / mo" },
   { value: "40000", label: "₹40,000+ / mo" },
 ] as const;
+
+// Salaries, stored per month like stipends: 3 LPA is ₹25,000 a month.
+const SALARY_OPTIONS = [
+  { value: "25000", label: "₹3 LPA+" },
+  { value: "50000", label: "₹6 LPA+" },
+  { value: "83333", label: "₹10 LPA+" },
+  { value: "125000", label: "₹15 LPA+" },
+] as const;
+
+/** Minimum-pay steps that fit what the student is looking for. */
+export function payOptions(kind: string): { value: string; label: string }[] {
+  if (kind === "internship") return [...MIN_STIPEND_OPTIONS];
+  if (kind === "fresher" || kind === "full_time") return [{ value: "", label: "Any pay" }, ...SALARY_OPTIONS];
+  return [...MIN_STIPEND_OPTIONS, ...SALARY_OPTIONS.slice(1)];
+}
+
+// Words in the search box that name a filter (mirrors backend services/search.py), so the
+// filters change to match what the student typed: "remote fresher react".
+const KIND_WORDS: [RegExp, LookingFor][] = [
+  [/\b(new[\s-]?grads?|entry[\s-]?level|full[\s-]?time|freshers?|fresher jobs?)\b/gi, "fresher"],
+  [/\b(internships?|interns?)\b/gi, "internship"],
+];
+const REMOTE_WORDS = /\b(remote|wfh|work[\s-]from[\s-]home)\b/gi;
+
+export function readSearch(q: string): { q: string; kind?: LookingFor; remote: boolean } {
+  let text = q;
+  const named = new Set<LookingFor>();
+  for (const [pattern, wordKind] of KIND_WORDS) {
+    if (text.match(pattern)) {
+      text = text.replace(pattern, " ");
+      named.add(wordKind);
+    }
+  }
+  // "intern or fresher" asks for both.
+  const kind: LookingFor | undefined = named.size > 1 ? "early" : [...named][0];
+  const remote = !!text.match(REMOTE_WORDS);
+  if (remote) text = text.replace(REMOTE_WORDS, " ");
+  return { q: text.replace(/\s+/g, " ").trim(), kind, remote };
+}

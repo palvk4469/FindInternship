@@ -5,7 +5,6 @@ import { Bell, BellRing, BookmarkPlus, FileText, Handshake, Search, Send } from 
 
 import {
   CardAction,
-  JOB_TYPES,
   JobCard,
   JobGrid,
   JobGridSkeleton,
@@ -19,8 +18,16 @@ import {
 } from "@/components/features/job-list";
 import { Alert, Button, EmptyState, Modal } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
-import { JOB_SORT_OPTIONS, JOB_STATUS_OPTIONS, MIN_STIPEND_OPTIONS, SOURCE_NAMES } from "@/lib/format";
-import type { Job, JobDetail, JobPage, Watch } from "@/lib/types";
+import {
+  JOB_SORT_OPTIONS,
+  JOB_STATUS_OPTIONS,
+  LOOKING_FOR,
+  SOURCE_NAMES,
+  lookingForFrom,
+  payOptions,
+  readSearch,
+} from "@/lib/format";
+import type { Job, JobDetail, JobPage, Preferences, Watch } from "@/lib/types";
 
 type Filters = {
   q: string;
@@ -97,14 +104,19 @@ export default function JobsPage() {
     wantNew.current = params.get("new") === "1";
     const company = params.get("company") ?? "";
     const q = params.get("q") ?? "";
+    const type = params.get("type") ?? "";
     // Reading the URL is only possible after mounting, so this has to be an effect.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setQuery(q);
-    setFilters(
-      company || q || wantNew.current
-        ? { ...NO_FILTERS, company, q }
-        : { ...NO_FILTERS, job_type: "internship", paid_only: true, max_age_days: "30" },
-    );
+    if (company || q || type || wantNew.current) {
+      setFilters({ ...NO_FILTERS, company, q, job_type: type });
+    } else {
+      // What the student is looking for comes from their preferences: no filter to set.
+      void api<Preferences>("/preferences")
+        .then((p) => lookingForFrom(p.job_types))
+        .catch(() => "internship" as const)
+        .then((job_type) => setFilters({ ...NO_FILTERS, job_type, paid_only: true, max_age_days: "30" }));
+    }
     void api<Watch[]>("/watches").then(setWatches).catch(() => undefined);
   }, []);
 
@@ -163,7 +175,12 @@ export default function JobsPage() {
         json: {
           company: filters.company,
           query: filters.q,
-          filters: { job_type: filters.job_type, workplace: filters.workplace, paid_only: filters.paid_only },
+          filters: {
+            job_type: filters.job_type,
+            workplace: filters.workplace,
+            paid_only: filters.paid_only,
+            min_stipend: filters.min_stipend ? Number(filters.min_stipend) : null,
+          },
         },
       });
       setWatches((ws) => [watch, ...ws.filter((w) => w.id !== watch.id)]);
@@ -228,7 +245,14 @@ export default function JobsPage() {
         className="glass flex flex-col gap-3 rounded-2xl border p-3 sm:p-4"
         onSubmit={(e) => {
           e.preventDefault();
-          set({ q: query.trim() });
+          // "remote fresher react": the words that name a filter set it, the rest is searched.
+          const read = readSearch(query);
+          setQuery(read.q);
+          set({
+            q: read.q,
+            ...(read.kind ? { job_type: read.kind } : {}),
+            ...(read.remote ? { workplace: "remote" } : {}),
+          });
         }}
       >
         <div className="relative flex items-center">
@@ -236,7 +260,7 @@ export default function JobsPage() {
           <input
             aria-label="Search jobs"
             className="field h-11 w-full rounded-full border pr-24 pl-10 text-sm outline-none"
-            placeholder="Role, company or skill (e.g. backend python react)…"
+            placeholder="Try: react fresher remote, or data intern Bengaluru"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -245,10 +269,13 @@ export default function JobsPage() {
           </div>
         </div>
         <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
-          <ToolbarSelect label="Type" value={filters.job_type} onChange={(e) => set({ job_type: e.target.value })}>
-            <option value="">Any type</option>
-            {Object.entries(JOB_TYPES).map(([v, l]) => (
-              <option key={v} value={v}>{l}</option>
+          <ToolbarSelect
+            label="Looking for"
+            value={filters.job_type}
+            onChange={(e) => set({ job_type: e.target.value, min_stipend: "" })}
+          >
+            {LOOKING_FOR.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </ToolbarSelect>
           <ToolbarSelect label="Where" value={filters.workplace} onChange={(e) => set({ workplace: e.target.value })}>
@@ -264,7 +291,7 @@ export default function JobsPage() {
             ))}
           </ToolbarSelect>
           <ToolbarSelect label="Minimum pay" value={filters.min_stipend} onChange={(e) => set({ min_stipend: e.target.value })}>
-            {MIN_STIPEND_OPTIONS.map((o) => (
+            {payOptions(filters.job_type).map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </ToolbarSelect>

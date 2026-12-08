@@ -107,6 +107,15 @@ def _degree_option(options: list[str], degree: str) -> str | None:
     return None
 
 
+def _expected_pay(monthly: int | None, job_type: str) -> str:
+    """Stipends are asked per month; salaries in India are usually asked as yearly CTC."""
+    if not monthly:
+        return ""
+    if job_type == "internship":
+        return f"₹{monthly:,} per month"
+    return f"₹{monthly * 12 / 100_000:.1f} LPA (₹{monthly:,} per month)"
+
+
 def _first_last(full: str) -> tuple[str, str]:
     parts = full.split()
     return (parts[0], " ".join(parts[1:])) if parts else ("", "")
@@ -167,7 +176,7 @@ def _profile_value(f: FormField, ctx: AnswerContext) -> str | None:
         (r"\b(c?gpa|grade|percentage|cpi)\b", lambda: edu.grade if edu else ""),
         (r"cover letter", lambda: ctx.cover_letter),
         (r"(expected|desired).*(salary|stipend|ctc|compensation)|(salary|stipend|ctc).*expect",
-         lambda: f"₹{p.expected_stipend:,} per month" if p.expected_stipend else ""),
+         lambda: _expected_pay(p.expected_stipend, ctx.job.job_type)),
         (r"notice period|earliest.*(start|join)|when can you (start|join)|availab|start date",
          lambda: p.availability),
         (r"work authori[sz]ation|authori[sz]ed to work|eligible to work|right to work",

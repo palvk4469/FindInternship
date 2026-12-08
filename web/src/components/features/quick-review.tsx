@@ -12,7 +12,7 @@ import type { JobType, Preferences, Profile } from "@/lib/types";
 
 const JOB_TYPES: { value: JobType; label: string }[] = [
   { value: "internship", label: "Internship" },
-  { value: "full_time", label: "Full-time" },
+  { value: "full_time", label: "Full-time (fresher)" },
   { value: "part_time", label: "Part-time" },
 ];
 const SKILLS_SHOWN = 14;
@@ -64,7 +64,7 @@ export function QuickReview() {
             label="Roles you want"
             values={prefs.roles}
             onChange={(roles) => set({ roles })}
-            placeholder="Backend Intern, Data Analyst Intern…"
+            placeholder="Backend Developer, Data Analyst…"
             hint="Press Enter after each one."
           />
 
@@ -139,7 +139,7 @@ export function QuickReview() {
       {save.error && <Alert tone="error">{save.error}</Alert>}
 
       <Link href="/preferences" className="pl-1 text-xs text-label-3 hover:text-label">
-        More filters: stipend, duration, auto-apply
+        More filters: pay, duration, auto-apply
       </Link>
 
       {/* Stays in reach above the phone tab bar while the form scrolls. */}

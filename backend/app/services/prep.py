@@ -101,7 +101,7 @@ def _questions(company: str, role: str, matched: list[str], missing: list[str],
     first = stories[0].title.removeprefix("Project: ") if stories else ""
     qs = [Question("Tell me about yourself.",
                    "Ninety seconds: what you study, the one thing you built that fits this role"
-                   + (f" ({first})" if first else "") + ", and why this internship.")]  # fmt: skip
+                   + (f" ({first})" if first else "") + ", and why this role.")]  # fmt: skip
     why = f"Why {company}?"
     if news:
         qs.append(
@@ -129,7 +129,7 @@ def _questions(company: str, role: str, matched: list[str], missing: list[str],
                            "learn it in the first weeks."))  # fmt: skip
     qs.append(
         Question(
-            f"Why this {role or 'internship'}, and what do you want to learn?",
+            f"Why this {role or 'role'}, and what do you want to learn?",
             "Tie it to what you've built and the skill you want to grow next.",
         )
     )

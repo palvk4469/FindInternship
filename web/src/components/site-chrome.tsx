@@ -12,7 +12,7 @@ import { REPO_URL } from "@/lib/site";
 
 const NAV_LINKS = [
   { href: "/try", label: "Try it" },
-  { href: "/internships", label: "Internships" },
+  { href: "/internships", label: "Openings" },
   { href: "/programs", label: "Programs" },
   { href: "/paths", label: "Paths" },
   { href: "/check", label: "Offer check" },
@@ -144,7 +144,7 @@ export function SiteFooter() {
           <div className="flex flex-col gap-3">
             <SiteLogo />
             <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-              Open-source internship search, truthful resume tailoring, and direct outreach with you in control.
+              Open-source internship and fresher job search, truthful resume tailoring, and direct outreach with you in control.
             </p>
             <span className="tabular-nums text-[11px] text-zinc-400">MIT License · Self-hostable</span>
           </div>
@@ -152,7 +152,7 @@ export function SiteFooter() {
           <div className="flex flex-col gap-2 text-sm">
             <span className="text-[13px] font-semibold text-zinc-400">Explore</span>
             <Link href="/try" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Try with your resume</Link>
-            <Link href="/internships" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Open internships</Link>
+            <Link href="/internships" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Internships and fresher jobs</Link>
             <Link href="/programs" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Paid programs</Link>
             <Link href="/paths" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Career paths</Link>
             <Link href="/reviews" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">Student reviews</Link>

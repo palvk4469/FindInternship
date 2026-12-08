@@ -81,7 +81,7 @@ export function FinalCtaButton() {
   );
 }
 
-type Stats = { internships: number; companies: number; sources: number };
+type Stats = { internships: number; fresher_jobs?: number; companies: number; sources: number };
 
 /** Live numbers from this instance, so the landing page never claims more than it has. */
 export function LiveStats() {
@@ -95,6 +95,12 @@ export function LiveStats() {
       {stats && (
         <>
           <strong className="font-semibold tabular-nums text-label-2">{n(stats.internships)}</strong> open internships
+          {stats.fresher_jobs ? (
+            <>
+              {" "}and <strong className="font-semibold tabular-nums text-label-2">{n(stats.fresher_jobs)}</strong> fresher
+              jobs
+            </>
+          ) : null}{" "}
           from <strong className="font-semibold tabular-nums text-label-2">{n(stats.companies)}</strong> companies,
           updated through the day
         </>

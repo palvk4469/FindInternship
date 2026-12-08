@@ -250,7 +250,7 @@ export function TryIt() {
         )}
         {usingSample && (
           <Alert tone="info">
-            Sample CS student profile loaded—click <strong>Find matching internships</strong> to see live scoring, or replace it with your own resume before signing up.
+            Sample CS student profile loaded—click <strong>Find what fits me</strong> to see live scoring, or replace it with your own resume before signing up.
           </Alert>
         )}
 
@@ -284,7 +284,7 @@ export function TryIt() {
             icon={<Sparkles />}
             className="rounded-full bg-tint font-semibold text-white"
           >
-            {run.pending ? "Scoring openings…" : "Find matching internships"}
+            {run.pending ? "Scoring openings…" : "Find what fits me"}
           </GlassButton>
           <LinkedInHowTo />
         </div>
@@ -297,7 +297,7 @@ export function TryIt() {
           <div>
             <h2 className="text-xl font-semibold text-zinc-900 dark:text-white">
               {result.matches.length
-                ? `${result.matches.length} internships that fit${result.extraction.contact.full_name ? `, ${result.extraction.contact.full_name.split(" ")[0]}` : ""}`
+                ? `${result.matches.length} openings that fit${result.extraction.contact.full_name ? `, ${result.extraction.contact.full_name.split(" ")[0]}` : ""}`
                 : "No strong matches right now"}
             </h2>
             <p className="mt-1 text-sm text-zinc-500">

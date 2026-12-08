@@ -20,6 +20,7 @@ type HiringCompany = {
   student_friendly: boolean;
   open_jobs: number;
   internships: number;
+  fresher_jobs: number;
   tracked: boolean;
   followed: boolean;
   contacts: number;
@@ -102,8 +103,8 @@ export default function HiringNowPage() {
         <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Hiring now</h1>
         <p className="mt-1 max-w-2xl text-sm text-zinc-500">
           Companies that just raised money or posted in Hacker News&apos; monthly &quot;Who is hiring?&quot; thread. Freshly
-          funded startups hire before they advertise, so this is the best time to reach out. Companies with internships
-          open come first.
+          funded startups hire before they advertise, so this is the best time to reach out. Companies with internships or
+          fresher jobs open come first.
         </p>
       </div>
 
@@ -179,8 +180,13 @@ export default function HiringNowPage() {
                     <SignalChip signal={c.signal} />
                     {c.open_jobs > 0 ? (
                       <Link href={`/jobs?company=${encodeURIComponent(c.company)}`} className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">
-                        {c.internships > 0
-                          ? `${c.internships} internship${c.internships === 1 ? "" : "s"} open`
+                        {c.internships > 0 || c.fresher_jobs > 0
+                          ? [
+                              c.internships > 0 && `${c.internships} internship${c.internships === 1 ? "" : "s"}`,
+                              c.fresher_jobs > 0 && `${c.fresher_jobs} fresher job${c.fresher_jobs === 1 ? "" : "s"}`,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") + " open"
                           : `${c.open_jobs} open job${c.open_jobs === 1 ? "" : "s"}`}
                       </Link>
                     ) : c.tracked ? (

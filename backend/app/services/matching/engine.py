@@ -31,7 +31,7 @@ LLM_MIN_KEYWORD_SCORE = 25
 MAX_LLM_ERRORS = 3
 MAX_JOB_AGE = timedelta(days=60)
 # Raise this when scoring changes, so existing matches are scored again instead of kept.
-SCORING_VERSION = 3
+SCORING_VERSION = 4
 
 
 def profile_hash(facts: ProfileFacts, prefs: PreferencesData, resumes: list[Resume]) -> str:

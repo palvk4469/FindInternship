@@ -24,7 +24,7 @@ const COUNTRIES = [
 
 const JOB_TYPES: { value: JobType; label: string }[] = [
   { value: "internship", label: "Internship" },
-  { value: "full_time", label: "Full-time" },
+  { value: "full_time", label: "Full-time (fresher)" },
   { value: "part_time", label: "Part-time" },
   { value: "contract", label: "Contract / Freelance" },
 ];
@@ -66,7 +66,7 @@ export function PreferencesForm({ onSaved }: { onSaved?: () => void }) {
             label="Target Roles"
             values={prefs.roles}
             onChange={(roles) => set({ roles })}
-            placeholder="Backend Intern, SDE Intern, Data Analyst…"
+            placeholder="Backend Developer, SDE Intern, Data Analyst…"
             hint="Press Enter after each role title."
           />
 
@@ -145,8 +145,14 @@ export function PreferencesForm({ onSaved }: { onSaved?: () => void }) {
 
           <div className="grid gap-4 sm:grid-cols-4">
             <Input
-              label="Min. Stipend (₹/mo)"
-              hint="Applies to listings that state pay in rupees"
+              label="Minimum pay (₹/month)"
+              hint={
+                prefs.job_types.includes("full_time")
+                  ? `For full-time jobs this is the salary per month: ₹50,000 is 6 LPA${
+                      prefs.min_stipend ? `, so yours is ${(prefs.min_stipend * 12 / 100000).toFixed(1)} LPA` : ""
+                    }`
+                  : "Applies to listings that state pay in rupees"
+              }
               type="number"
               min={0}
               placeholder="15000"
