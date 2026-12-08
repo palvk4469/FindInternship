@@ -194,10 +194,15 @@ async def list_matches(
             )
         )
     }
-    tailored = set(
-        await session.scalars(
-            select(TailoredResume.job_id).where(TailoredResume.user_id == user.id)
-        )
+    tailored = dict(
+        (
+            await session.execute(
+                select(TailoredResume.job_id, TailoredResume.cover_letter).where(
+                    TailoredResume.user_id == user.id,
+                    TailoredResume.job_id.in_([j.id for _, j in rows]),
+                )
+            )
+        ).all()
     )
     items = [
         _match_out(
@@ -206,6 +211,7 @@ async def list_matches(
             resume_labels.get(m.resume_id) if m.resume_id else None,
             applications.get(j.id, (None, None)),
             j.id in tailored,
+            tailored.get(j.id, ""),
         )
         for m, j in rows
     ]
@@ -218,6 +224,7 @@ def _match_out(
     resume_label: str | None,
     app_info: tuple[uuid.UUID | None, str | None],
     has_tailored: bool,
+    cover_letter: str = "",
 ) -> MatchOut:
     return MatchOut(
         id=m.id,
@@ -230,6 +237,7 @@ def _match_out(
         resume_id=m.resume_id,
         resume_label=resume_label,
         has_tailored=has_tailored,
+        cover_letter=cover_letter if j.apply_kind not in ("email", "ats_form") else "",
         application_id=app_info[0],
         application_status=app_info[1],
         updated_at=m.updated_at,
@@ -254,18 +262,15 @@ async def get_match(match_id: uuid.UUID, user: VerifiedUser, session: SessionDep
             )
         )
     ).first()
-    has_tailored = (
-        await session.scalar(
-            select(TailoredResume.id).where(
-                TailoredResume.user_id == user.id, TailoredResume.job_id == j.id
-            )
+    letter = await session.scalar(
+        select(TailoredResume.cover_letter).where(
+            TailoredResume.user_id == user.id, TailoredResume.job_id == j.id
         )
-        is not None
     )
     app_info: tuple[uuid.UUID | None, str | None] = (
         (app_row[0], app_row[1]) if app_row else (None, None)
     )
-    return _match_out(m, j, resume_label, app_info, has_tailored)
+    return _match_out(m, j, resume_label, app_info, letter is not None, letter or "")
 
 
 @router.put("/{match_id}/feedback")

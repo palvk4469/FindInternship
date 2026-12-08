@@ -23,6 +23,7 @@ from app.services.alerts import send_alerts
 from app.services.applying.auto import auto_apply
 from app.services.applying.digest import send_due_digests
 from app.services.applying.dispatch import dispatch_due
+from app.services.applying.service import predraft
 from app.services.coding import codeforces
 from app.services.coding import sync as coding_sync
 from app.services.contacts import collect as collect_contacts
@@ -231,6 +232,10 @@ async def match_user(ctx: dict[str, Any], user_id: str) -> str:
         run = await run_matching(session, user, llm)
         auto = await auto_apply(session, user)
         alerted = await send_alerts(session, user)
+    redis: ArqRedis | None = ctx.get("redis")
+    if redis is not None:
+        # In its own job: each letter is an LLM call, and match_all holds the heavy slot.
+        await redis.enqueue_job("predraft_letters", user_id, _job_id=f"predraft_letters:{user_id}")
     return (
         f"{user_id}: passed={run.passed}/{run.considered} llm={run.llm_scored} auto={auto} "
         f"alerted={alerted} {run.error[:100]}"
@@ -341,6 +346,15 @@ async def cleanup(ctx: dict[str, Any]) -> dict[str, int]:
         return await purge(session)
 
 
+async def predraft_letters(ctx: dict[str, Any], user_id: str) -> int:
+    """Cover letters for a student's best matches on sites they apply on themselves."""
+    async with SessionLocal() as session:
+        user = await session.get(User, uuid.UUID(user_id))
+        if user is None or not user.is_active:
+            return 0
+        return await predraft(session, user, datetime.now(UTC))
+
+
 async def prepare_application(ctx: dict[str, Any], application_id: str) -> str:
     """Write the cover letter and tailored resume after a student taps Apply."""
     from app.services.applying.service import finish_draft
@@ -390,7 +404,8 @@ async def _match_everyone(ctx: dict[str, Any]) -> int:
 class WorkerSettings:
     functions = [
         harvest_source, harvest_due, match_user, match_all, dispatch, digests,
-        analyze_application, prepare_application, cleanup, telegram_poll, program_reminders,
+        analyze_application, prepare_application, predraft_letters, cleanup, telegram_poll,
+        program_reminders,
         signals_due, outreach_followups, mail_sync, daily_picks, check_suggestion, mine_boards,
         sync_coding_profile, coding_due, sweep_jobs,
     ]  # fmt: skip

@@ -352,6 +352,7 @@ export type Match = {
   resume_id: string | null;
   resume_label: string | null;
   has_tailored: boolean;
+  cover_letter?: string;
   application_id: string | null;
   application_status: string | null;
   updated_at: string;

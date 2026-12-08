@@ -32,6 +32,7 @@ class MatchOut(BaseModel):
     resume_id: uuid.UUID | None
     resume_label: str | None
     has_tailored: bool
+    cover_letter: str = ""  # written ahead for sites the student applies on themselves
     application_id: uuid.UUID | None = None
     application_status: str | None = None
     updated_at: datetime

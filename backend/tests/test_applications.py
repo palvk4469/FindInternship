@@ -460,8 +460,8 @@ async def test_a_failed_draft_leaves_the_email_to_the_student(
 
 
 async def test_a_handoff_needs_no_confirmed_facts(user_client: AsyncClient) -> None:
-    """The student submits a hand-off themselves, so it opens at once; only the cover letter
-    waits for confirmed facts. Email applications still need them."""
+    """The student submits a hand-off themselves, so it opens at once. Email applications, sent
+    in their name, still need confirmed facts."""
     user = await setup(user_client)
     await add_jobs(
         email_job(role="Backend Developer Intern"),
@@ -483,4 +483,5 @@ async def test_a_handoff_needs_no_confirmed_facts(user_client: AsyncClient) -> N
     ).json()
     assert handoff["status"] == "needs_action" and handoff["channel"] == "handoff"
     assert handoff["action_reason"].startswith("Apply on Internshala:")
-    assert handoff["body"] == "" and "Confirm your profile details" in handoff["error"]
+    # The student pastes the letter themselves, so it's written from the resume's facts anyway.
+    assert handoff["body"].startswith("Dear Acme Labs") and handoff["error"] == ""

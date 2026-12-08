@@ -61,9 +61,16 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
     }
   }
 
+  const [letterCopied, setLetterCopied] = useState(false);
+
   async function apply() {
     setApplying(true);
     setApplyError(null);
+    // A letter written ahead is copied in the tap itself (clipboard access needs the tap), so
+    // the student only pastes it on the other site.
+    if (handoff && match.cover_letter) {
+      navigator.clipboard?.writeText(match.cover_letter).then(() => setLetterCopied(true), () => undefined);
+    }
     // Opened inside the tap (browsers block pop-ups opened later), pointed at the listing once
     // the application is saved.
     const tab = handoff ? window.open("", "_blank") : null;
@@ -142,6 +149,9 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
                   {STATUS_LABEL[match.application_status as ApplicationStatus]}
                 </Badge>
               </Link>
+            )}
+            {handoff && match.cover_letter && !match.application_status && (
+              <Badge tone="brand">Cover letter ready</Badge>
             )}
             {match.resume_label && (
               <Badge tone="neutral">Best resume: {match.resume_label}</Badge>
@@ -283,6 +293,13 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
               ) : (
                 <Alert tone="error">{applyError}</Alert>
               )}
+            </div>
+          )}
+          {letterCopied && (
+            <div className="mt-3">
+              <Alert tone="success">
+                Cover letter copied. On {site}, paste it where it asks why you should be hired.
+              </Alert>
             </div>
           )}
           {application && (
