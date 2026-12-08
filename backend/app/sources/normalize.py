@@ -294,7 +294,10 @@ def required_years(text: str) -> int | None:
 # Titles that settle the level on their own. Strong seniority beats entry words ("Associate
 # Director" is a lead role); entry words beat the weak ones ("Associate Product Manager" is entry).
 _LEAD_TITLE = re.compile(
-    r"\b(staff|principal|director|head|vp|vice president|architect|chief|distinguished)\b", re.I
+    # "Member of Technical Staff" is the plain engineer title at some companies, not a staff role.
+    r"\b((?<!technical )staff|principal|director|head|vp|vice president|architect|chief"
+    r"|distinguished)\b",
+    re.I,
 )
 _SENIOR_TITLE = re.compile(
     r"\b(senior|sr\.?|founding|iii|iv|(sde|swe|engineer|developer|scientist|analyst)[\s-]*(3|4))\b",
