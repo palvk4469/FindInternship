@@ -176,7 +176,9 @@ async def test_auto_mode_never_emails_personal_addresses_unreviewed(
     assert not [m for m in outbox.outbox if m["To"] == "hr.jobs@gmail.com"]
 
 
-async def test_stuck_form_recovers(user_client: AsyncClient) -> None:
+async def test_stuck_form_recovers(
+    user_client: AsyncClient, enqueued: list[tuple[str, tuple[object, ...]]]
+) -> None:
     user = await setup(user_client)
     await add_jobs(make_job(role="Backend Developer Intern", apply_kind="ats_form",
                             apply_url="https://jobs.lever.co/acme/1/apply"))  # fmt: skip
@@ -191,6 +193,19 @@ async def test_stuck_form_recovers(user_client: AsyncClient) -> None:
         await s.commit()
         await dispatch_due(s)
     assert (await user_client.get(f"/api/applications/{app['id']}")).json()["status"] == "preparing"
+    # A worker restart lost the read: FindIntern tries again on its own, twice.
+    for _ in range(2):
+        enqueued.clear()
+        async with SessionLocal() as s:
+            await s.execute(
+                update(Application).values(updated_at=datetime.now(UTC) - timedelta(hours=1))
+            )
+            await s.commit()
+            await dispatch_due(s)
+        detail = (await user_client.get(f"/api/applications/{app['id']}")).json()
+        assert detail["status"] == "preparing"
+        assert enqueued == [("analyze_application", (app["id"],))]
+    # Still stuck after that: now the student is asked.
     async with SessionLocal() as s:
         await s.execute(
             update(Application).values(updated_at=datetime.now(UTC) - timedelta(hours=1))
