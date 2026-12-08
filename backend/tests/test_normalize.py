@@ -56,6 +56,8 @@ def test_location_and_type() -> None:
     assert infer_job_type("Analyst", "Internship") == "internship"
     assert infer_job_type("Analyst", "part time") == "part_time"
     assert infer_job_type("Internal Tools Engineer") == "full_time"
+    assert infer_job_type("Praktikum im Vertrieb") == "internship"
+    assert infer_job_type("Working Student - Paralegal") == "internship"
     assert parse_duration_months("6 Months") == 6
     assert parse_duration_months("8 Weeks") == 2
 

@@ -84,7 +84,10 @@ def detect_workplace(*texts: str | None) -> str:
     return "onsite" if joined.strip() else "unknown"
 
 
-INTERN_TITLE = re.compile(r"\bintern(ship)?s?\b|\btrainee\b|\bapprentice", re.I)
+INTERN_TITLE = re.compile(
+    r"\bintern(ship)?s?\b|\btrainee\b|\bapprentice|\bpraktikum|\bworking student\b|\bwerkstudent",
+    re.I,
+)
 
 
 def infer_job_type(role: str, *hints: str | None) -> str:
@@ -292,7 +295,7 @@ def required_years(text: str) -> int | None:
 # Director" is senior); entry words beat the weak ones ("Associate Product Manager" is entry).
 _SENIOR_TITLE = re.compile(
     r"\b(senior|sr\.?|staff|principal|director|head|vp|vice president|architect|chief|founding|"
-    r"distinguished|(sde|swe|engineer|developer|scientist)[\s-]*(ii|iii|iv|2|3|4))\b",
+    r"distinguished|ii|iii|iv|(sde|swe|engineer|developer|scientist|analyst)[\s-]*(2|3|4))\b",
     re.I,
 )
 _ENTRY_TITLE = re.compile(
@@ -301,6 +304,9 @@ _ENTRY_TITLE = re.compile(
     re.I,
 )
 _LEADS = re.compile(r"\b(lead|manager)\b", re.I)
+_MID_TITLE = re.compile(r"\b(mid[\s-]*level|intermediate)\b", re.I)
+# Entry-level even with "manager" in the title: an associate product or program manager.
+_ENTRY_MANAGER = re.compile(r"\b(associate (product|program) manager|apm)\b", re.I)
 SENIOR_TITLE = re.compile(f"{_SENIOR_TITLE.pattern}|{_LEADS.pattern}", re.I)
 
 
@@ -311,11 +317,14 @@ def level_of(role: str, description: str, job_type: str) -> str:
         return "intern"
     if _SENIOR_TITLE.search(role):
         return "senior"
+    if _MID_TITLE.search(role):
+        return "mid"
+    if _LEADS.search(role) and not _ENTRY_MANAGER.search(role):
+        return "senior"  # "Associate Manager" manages people
     if _ENTRY_TITLE.search(role):
         return "entry"
-    if _LEADS.search(role):
-        return "senior"
-    years = required_years(description)
+    # Some titles carry the ask: "Growth Manager (Experience: 6-9 yrs)".
+    years = required_years(f"{role}\n{description}")
     if years is None:
         return ""
     if years >= 3:
