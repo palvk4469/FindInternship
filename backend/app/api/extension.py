@@ -1,5 +1,10 @@
 """API for the FindIntern browser extension (fills prepared answers into the form the student
-has open; the student presses Submit). Authenticated with personal access tokens."""
+has open; the student presses Submit). Authenticated with personal access tokens.
+
+On job sites FindIntern can't submit to (Internshala, company career pages), the extension
+fills only the student's own cover letter and saved answers into the form they opened. It reads
+nothing from those pages back to FindIntern. Sites whose terms forbid any such tools get no
+kit at all."""
 
 import re
 import secrets
@@ -14,7 +19,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.deps import TOKEN_PREFIX, SessionDep, TokenUser, VerifiedUser, hash_token
-from app.models import Application, Job, PersonalToken
+from app.models import Application, Job, PersonalToken, SavedAnswer
 from app.ratelimit import limit
 from app.schemas.auth import Message
 from app.services.applying.state import InvalidTransition, transition
@@ -23,6 +28,10 @@ from app.storage import resolve
 
 router = APIRouter(tags=["extension"])
 MAX_TOKENS = 10
+MAX_ANSWERS = 200
+# Their terms forbid browser tools on the site, so the extension never fills anything there.
+NO_FILL = {"indeed.com": "Indeed", "linkedin.com": "LinkedIn"}
+OPEN = ("ready", "needs_action", "preparing")
 
 
 class TokenIn(BaseModel):
@@ -100,17 +109,37 @@ def _job_ids_in_url(url: str) -> tuple[str, str]:
     return "", ""
 
 
+def _host(url: str) -> str:
+    host = (urlsplit(url).hostname or "").lower()
+    return host.removeprefix("www.")
+
+
+def _blocked_site(url: str) -> str | None:
+    host = _host(url)
+    return next((name for d, name in NO_FILL.items() if host == d or host.endswith("." + d)), None)
+
+
+def _internshala_slug(url: str) -> str:
+    """The listing's own slug: internshala.com/internship/detail/<slug> or /job/detail/<slug>."""
+    m = re.search(r"/(?:internship|job)/detail/([^/?#]+)", url)
+    return m.group(1).lower() if m else ""
+
+
+async def _open_applications(
+    session: SessionDep, user_id: uuid.UUID
+) -> list[tuple[Application, Job]]:
+    rows = await session.execute(
+        select(Application, Job).join(Job, Job.id == Application.job_id)
+        .where(Application.user_id == user_id, Application.status.in_(OPEN))
+        .order_by(Application.updated_at.desc())
+    )  # fmt: skip
+    return [(app, job) for app, job in rows.all()]
+
+
 async def _find_application(
     session: SessionDep, user_id: uuid.UUID, url: str
 ) -> Application | None:
-    rows = (
-        await session.execute(
-            select(Application, Job).join(Job, Job.id == Application.job_id)
-            .where(Application.user_id == user_id,
-                   Application.status.in_(("ready", "needs_action", "preparing")))
-            .order_by(Application.updated_at.desc())
-        )
-    ).all()  # fmt: skip
+    rows = await _open_applications(session, user_id)
     source, external = _job_ids_in_url(url)
     page = normalize_url(url)
     for app, job in rows:
@@ -118,14 +147,47 @@ async def _find_application(
             return app
         if page and page in {normalize_url(u) for u in (app.form_url, job.apply_url, job.url) if u}:
             return app
+    # Internshala's apply form lives at a different address than the listing, but carries the
+    # listing's slug.
+    if _host(url) == "internshala.com":
+        path = urlsplit(url).path.lower()
+        for app, job in rows:
+            slug = _internshala_slug(job.url) or _internshala_slug(job.apply_url or "")
+            if job.source == "internshala" and len(slug) > 8 and slug in path:
+                return app
     return None
+
+
+@ext.get("/handoffs")
+async def handoffs(user: TokenUser, session: SessionDep) -> list[dict[str, str]]:
+    """The student's open applications to finish on another site, newest first, for the
+    extension to offer when the page's address doesn't say which job it is."""
+    return [
+        {"application_id": str(app.id), "role": job.role, "company": job.company}
+        for app, job in await _open_applications(session, user.id)
+        if app.channel == "handoff" and app.status == "needs_action"
+    ][:10]
 
 
 @ext.get("/kit")
 async def kit(
-    user: TokenUser, session: SessionDep, url: str = Query(max_length=2000)
+    user: TokenUser,
+    session: SessionDep,
+    url: str = Query(max_length=2000),
+    application_id: uuid.UUID | None = None,
 ) -> dict[str, Any]:
-    app = await _find_application(session, user.id, url)
+    if site := _blocked_site(url):
+        raise HTTPException(
+            403,
+            f"{site} doesn't allow tools that fill its forms. Copy your cover letter from "
+            "FindIntern and paste it yourself.",
+        )
+    if application_id is not None:
+        app: Application | None = await _owned(session, user.id, application_id)
+        if app is not None and app.status not in OPEN:
+            app = None
+    else:
+        app = await _find_application(session, user.id, url)
     if app is None:
         raise HTTPException(
             404,
@@ -135,12 +197,25 @@ async def kit(
     assert job is not None
     if app.status == "preparing":
         raise HTTPException(409, "FindIntern is still reading this form. Try again in a minute.")
+    if app.channel == "handoff" and not app.body and not app.error:
+        raise HTTPException(
+            409, "FindIntern is still writing your cover letter. Try again in a minute."
+        )
+    answers = []
+    if app.channel == "handoff":
+        saved = await session.scalars(
+            select(SavedAnswer).where(SavedAnswer.user_id == user.id)
+            .order_by(SavedAnswer.updated_at.desc()).limit(MAX_ANSWERS)
+        )  # fmt: skip
+        answers = [{"question": a.question, "answer": a.answer} for a in saved]
     return {
         "application_id": str(app.id),
+        "channel": app.channel,
         "role": job.role,
         "company": job.company,
         "cover_letter": app.body,
         "has_resume": bool(app.attachment_path),
+        "answers": answers,
         "items": [
             {k: i[k] for k in ("key", "kind", "label", "required", "options", "value", "source",
                                "status")}

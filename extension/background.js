@@ -30,7 +30,11 @@ async function resumeBase64(appId) {
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   (async () => {
     if (msg.type === "ping") return (await call("/ping")).json();
-    if (msg.type === "kit") return (await call(`/kit?url=${encodeURIComponent(msg.url)}`)).json();
+    if (msg.type === "kit") {
+      const pick = msg.applicationId ? `&application_id=${encodeURIComponent(msg.applicationId)}` : "";
+      return (await call(`/kit?url=${encodeURIComponent(msg.url)}${pick}`)).json();
+    }
+    if (msg.type === "handoffs") return (await call("/handoffs")).json();
     if (msg.type === "resume") return { data: await resumeBase64(msg.applicationId) };
     if (msg.type === "leetcode") {
       const res = await call("/coding/leetcode", {

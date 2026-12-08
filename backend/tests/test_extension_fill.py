@@ -73,3 +73,58 @@ async def test_fill_script_fills_but_never_submits() -> None:
             files = await page.evaluate("document.querySelector('[name=resume]').files.length")
             assert files == 1
         assert mock_board.submissions == []  # nothing was submitted
+
+
+LETTER_KIT = {
+    "channel": "handoff",
+    "cover_letter": "Dear Acme Labs,\nI built a Django API used by 300 students.",
+    "answers": [
+        {"question": "Confirm your availability", "answer": "Yes"},
+        {"question": "Describe a project you built with Django", "answer": "A hostel mess app."},
+        {"question": "Your portfolio link", "answer": "https://riya.dev"},
+    ],
+    "items": [],
+    "open_questions": [],
+}
+
+
+@pytest.mark.parametrize("form", ["letter", "editor"])
+async def test_letter_fill_on_a_job_site_form(form: str) -> None:
+    with mock_board.Server() as board:
+        mock_board.submissions.clear()
+        async with browser() as b:
+            page = await open_form(b, board.url(f"/internshala/{form}"))
+            await page.add_script_tag(content=(EXT / "extract_form.js").read_text())
+            await page.add_script_tag(content=(EXT / "fill.js").read_text())
+            result = await page.evaluate(
+                "([k]) => window.__findinternFillLetter(k, '')", [LETTER_KIT]
+            )
+
+            assert result["letter"] and result["filled"] == 3  # letter, availability, Django
+            box = "[name=cover_letter]" if form == "letter" else ".ql-editor"
+            text = await (page.input_value(box) if form == "letter" else page.inner_text(box))
+            assert text.strip().startswith("Dear Acme Labs") and "300 students" in text
+            assert await page.is_checked('input[name="availability"][value="1"]')
+            assert await page.input_value("[name=q1]") == "A hostel mess app."
+            assert await page.input_value("[name=q3]") == "https://my.site"  # the student's own
+            # The employer's question nobody answered yet is left to the student.
+            assert result["missing"] == ["Which tool do you use for version control?"]
+        assert mock_board.submissions == []  # nothing was submitted
+
+
+async def test_letter_fill_uses_the_box_the_student_clicked() -> None:
+    with mock_board.Server() as board:
+        async with browser() as b:
+            page = await open_form(b, board.url("/internshala/letter"))
+            # A box with no question the filler recognises: the student clicks into it first.
+            await page.evaluate(
+                "document.querySelector('.form-group p').textContent = 'Anything else?'"
+            )
+            await page.evaluate("document.querySelector('h4').textContent = 'Message'")
+            await page.click("[name=cover_letter]")
+            await page.add_script_tag(content=(EXT / "extract_form.js").read_text())
+            await page.add_script_tag(content=(EXT / "fill.js").read_text())
+            kit = {**LETTER_KIT, "answers": []}
+            result = await page.evaluate("([k]) => window.__findinternFillLetter(k, '')", [kit])
+            assert result["letter"]
+            assert (await page.input_value("[name=cover_letter]")).startswith("Dear Acme Labs")
