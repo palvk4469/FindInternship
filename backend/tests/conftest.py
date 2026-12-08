@@ -65,7 +65,7 @@ def enqueued(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple[object, .
     """Background jobs are recorded instead of sent to Redis."""
     calls: list[tuple[str, tuple[object, ...]]] = []
 
-    async def fake_enqueue(function: str, *args: object) -> None:
+    async def fake_enqueue(function: str, *args: object, retry: int = 0) -> None:
         calls.append((function, args))
         if function == "prepare_application":  # quick and local: run it as the worker would
             from app.workers.main import prepare_application
@@ -80,10 +80,12 @@ def enqueued(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple[object, .
     import app.api.sources
     import app.api.suggestions
     import app.services.applying.auto
+    import app.services.applying.dispatch
 
     for module in (
         app.api.sources, app.api.matches, app.api.profile, app.api.resumes, app.api.applications,
         app.api.suggestions, app.api.coding, app.services.applying.auto,
+        app.services.applying.dispatch,
     ):  # fmt: skip
         monkeypatch.setattr(module, "enqueue", fake_enqueue)
     return calls

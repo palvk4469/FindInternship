@@ -9,16 +9,17 @@ import logging
 from datetime import UTC, datetime, timedelta
 
 import aiosmtplib
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Application, Job, Profile, UserSettings
+from app.models import Application, ApplicationEvent, Job, Profile, UserSettings
 from app.services.applying.notify import send_attention
 from app.services.applying.service import send_check
 from app.services.applying.state import transition
 from app.services.mail import OutgoingEmail, send_email
 from app.services.mail.sender import Attachment, explain_smtp_error, personal_smtp
 from app.storage import resolve
+from app.workers.queue import enqueue
 
 log = logging.getLogger(__name__)
 
@@ -26,6 +27,9 @@ STUCK_AFTER = timedelta(minutes=10)
 # A form read or draft waits for the one heavy slot, which a harvest can hold for 20+ minutes
 # (heavy jobs retry for up to 30). Give up only after that.
 PREPARING_STUCK_AFTER = timedelta(minutes=35)
+# A worker restart (a deploy) loses the read or draft it was doing. That isn't the student's
+# doing, so it is tried again this many times before they are asked.
+PREPARE_RETRIES = 2
 RETRY_DELAY = timedelta(minutes=15)
 MAX_ATTEMPTS = 3
 _HOLD = {"paused", "daily_cap", "source_cap"}  # temporary: try again later
@@ -48,14 +52,23 @@ async def recover_stuck(session: AsyncSession, now: datetime) -> int:
             "company's site, then mark it as applied or try again."
         )
         transition(session, app, "needs_action", note=app.action_reason)
-    # A worker that died while reading a form must not leave it "preparing" forever.
+    # A worker that died while reading a form must not leave it "preparing" forever: try again,
+    # and ask the student only if it keeps failing.
     reading = await session.scalars(
         select(Application).where(
             Application.status == "preparing",
             Application.updated_at < now - PREPARING_STUCK_AFTER,
         )
     )
-    for app in reading:
+    for app in list(reading):
+        retries = await _prepare_retries(session, app)
+        if retries < PREPARE_RETRIES:
+            transition(session, app, "preparing", note="Trying again: the worker was restarted.")
+            app.updated_at = now  # restarts the wait
+            await session.commit()
+            job = "analyze_application" if app.channel == "form" else "prepare_application"
+            await enqueue(job, str(app.id), retry=retries + 1)
+            continue
         app.action_reason = (
             "FindIntern couldn't finish writing this email. Write it here or try again later."
             if app.channel == "email"
@@ -64,6 +77,25 @@ async def recover_stuck(session: AsyncSession, now: datetime) -> int:
         transition(session, app, "needs_action", note=app.action_reason)
     await session.commit()
     return len(rows)
+
+
+async def _prepare_retries(session: AsyncSession, app: Application) -> int:
+    """Automatic tries since this read or draft started (a student's "read again" starts anew)."""
+    started = await session.scalar(
+        select(func.max(ApplicationEvent.at)).where(
+            ApplicationEvent.application_id == app.id,
+            ApplicationEvent.to_status == "preparing",
+            ApplicationEvent.from_status != "preparing",
+        )
+    )
+    retried = select(func.count()).where(
+        ApplicationEvent.application_id == app.id,
+        ApplicationEvent.from_status == "preparing",
+        ApplicationEvent.to_status == "preparing",
+    )
+    if started is not None:
+        retried = retried.where(ApplicationEvent.at >= started)
+    return await session.scalar(retried) or 0
 
 
 async def _send_one(session: AsyncSession, app: Application, now: datetime) -> str:
