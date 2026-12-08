@@ -58,6 +58,12 @@ def test_ctc_in_lakh_from_a_description() -> None:
         ("Software Engineer", "Minimum 1 year of experience with Go", "entry"),
         ("Software Engineer", "We have 20 years of experience. 0-1 years of experience.", "entry"),
         ("Data Analyst", "Join our team.", ""),
+        ("Complaints Analyst III", "", "senior"),
+        ("Warehouse Associate III (2nd Shift)", "", "senior"),
+        ("MID-LEVEL - SOFTWARE QUALITY ANALYST", "", "mid"),
+        ("Associate Manager, Strategic Partnership", "", "senior"),
+        ("Growth Management (Experience : 6-9 yrs)", "", "senior"),
+        ("Software Engineer, New Grad", "", "entry"),
     ],
 )
 def test_level_of(role: str, description: str, level: str) -> None:
@@ -113,16 +119,19 @@ async def _roles(client: AsyncClient, **params: str) -> set[str]:
 
 async def test_looking_for_on_the_public_directory(client: AsyncClient) -> None:
     await _seed()
-    early = {"Backend Intern", "Backend Engineer, New Grad", "Data Analyst"}
+    # "Data Analyst" doesn't say its level: a full-time job, but not called a fresher job.
+    early = {"Backend Intern", "Backend Engineer, New Grad"}
     assert await _roles(client, job_type="early") == early
-    assert await _roles(client, job_type="fresher") == early - {"Backend Intern"}
-    assert await _roles(client, job_type="full_time") == early - {"Backend Intern"} | {
-        "Senior Backend Engineer"
+    assert await _roles(client, job_type="fresher") == {"Backend Engineer, New Grad"}
+    assert await _roles(client, job_type="full_time") == {
+        "Backend Engineer, New Grad",
+        "Data Analyst",
+        "Senior Backend Engineer",
     }
     assert await _roles(client, q="remote fresher backend") == {"Backend Engineer, New Grad"}
     assert await _roles(client, q="backend intern") == {"Backend Intern"}
     stats = (await client.get("/api/public/stats")).json()
-    assert stats["internships"] == 1 and stats["fresher_jobs"] == 2
+    assert stats["internships"] == 1 and stats["fresher_jobs"] == 1
 
 
 async def test_saved_searches_agree_with_the_list() -> None:
@@ -132,8 +141,8 @@ async def test_saved_searches_agree_with_the_list() -> None:
     for kind, query in (("early", ""), ("fresher", ""), ("", "remote fresher")):
         listed = {j.role for j in jobs if passes_filters(j, {"job_type": kind}, query)}
         want = {
-            "early": {"Backend Intern", "Backend Engineer, New Grad", "Data Analyst"},
-            "fresher": {"Backend Engineer, New Grad", "Data Analyst"},
+            "early": {"Backend Intern", "Backend Engineer, New Grad"},
+            "fresher": {"Backend Engineer, New Grad"},
             "": {"Backend Engineer, New Grad"},
         }[kind]
         assert listed == want, kind

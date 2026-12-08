@@ -1,7 +1,7 @@
 """What a student is looking for, read the same way by every job list and by saved searches.
 
 "Looking for" kinds widen the plain job types: `fresher` is a full-time job a new graduate can
-get (entry level, or a listing that doesn't say), `early` is internships and fresher jobs
+get (one whose title or experience ask says entry level), `early` is internships and fresher jobs
 together. The search box also understands plain words, so "remote fresher react" means remote
 fresher jobs mentioning React.
 """
@@ -15,7 +15,10 @@ from sqlalchemy import ColumnElement, and_, or_
 from app.models import Job
 
 JobKind = Literal["", "early", "internship", "fresher", "full_time", "part_time", "contract"]
-FRESHER_LEVELS = ("entry", "")
+# Only listings that say so (a new-grad, junior or associate title, or at most a year asked for).
+# Unstated levels were mostly experienced roles when checked on 2026-12-08, so they stay under
+# "All full-time" instead.
+FRESHER_LEVELS = ("entry",)
 MAX_TERMS = 6
 
 # Phrases first, so "full time" isn't read as two search words.
