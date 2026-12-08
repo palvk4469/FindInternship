@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
+from app.services.companies import HiringGuide
 from app.services.matching.effort import Effort, effort_for
 
 
@@ -66,6 +67,7 @@ class JobOut(BaseModel):
 
 class JobDetail(JobOut):
     description: str
+    hiring: HiringGuide | None = None  # how the company says it hires, if we have it
 
 
 class JobPage(BaseModel):

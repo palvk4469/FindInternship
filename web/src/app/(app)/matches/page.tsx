@@ -8,6 +8,7 @@ import {
   Bookmark,
   Check,
   ExternalLink,
+  GraduationCap,
   Minus,
   MoreHorizontal,
   RefreshCw,
@@ -251,6 +252,14 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
             >
               <Handshake className="size-3.5" /> Ask for a referral
             </Link>
+            {match.has_guide && (
+              <Link
+                href={`/prep?job=${job.id}`}
+                className={`${extra} inline-flex items-center gap-1 px-2 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200`}
+              >
+                <GraduationCap className="size-3.5" /> How they hire
+              </Link>
+            )}
             <Button size="sm" variant="ghost" className="sm:hidden" aria-expanded={more} onClick={() => setMore(!more)} icon={<MoreHorizontal className="size-3.5" />}>
               {more ? "Less" : "More"}
             </Button>

@@ -39,6 +39,7 @@ from app.schemas.tailoring import (
     TailoredContent,
     TailoredOut,
 )
+from app.services.companies import guide_for, has_process
 from app.services.llm import for_user, get_llm, llm_available, shared_ai_status
 from app.services.matching.effort import effort_rank_sql
 from app.services.matching.filters import REASONS
@@ -244,6 +245,7 @@ def _match_out(
         cover_letter=cover_letter if j.apply_kind not in ("email", "ats_form") else "",
         application_id=app_info[0],
         application_status=app_info[1],
+        has_guide=has_process(guide_for(j.company_norm)),
         updated_at=m.updated_at,
         job=JobOut.model_validate(j),
     )

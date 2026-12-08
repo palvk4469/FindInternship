@@ -102,7 +102,8 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">
-          {["submitted", "replied"].includes(app.status) && (
+          {/* Prepare before the reply comes, not after. */}
+          {!["skipped", "failed", "withdrawn"].includes(app.status) && (
             <Link
               href={`/prep?application=${app.id}`}
               className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-500/10 dark:text-indigo-400"

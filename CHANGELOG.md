@@ -20,6 +20,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Students graduating within about nine months, or already graduated, get fresher jobs as well as internships when their resume is read, and suggested roles drop the "Intern" suffix so they fit both. Students can change this in one tap on the "Looks right?" check.
 - Full-time pay shows as LPA ("₹6–8 LPA"), and minimum-pay filters offer LPA steps for full-time jobs. Forms asking for expected CTC are answered in LPA.
 - Open internships, the home page and Hiring now count fresher jobs beside internships.
+- "Interview prep" is on every application that's still going, not only sent ones, so students can prepare before a reply comes. Its "questions to ask them" fit full-time jobs too.
+- "How they hire" for 13 companies, including Google, Amazon, Microsoft, Meta, Apple, Netflix, OpenAI and Anthropic: the interview rounds, what the company says it looks for, and its own prep links, all from the company's own careers pages with sources and the date checked (`backend/app/content/companies.json`). Where a company doesn't publish its process, only its careers and student pages are linked. It shows in job details (with "Prep for this job"), at the top of the prep page, and as "How they hire" on match cards. Guides not re-checked for a year are hidden.
 - `python -m app.cli backfill-jobs` sets the level, job type and pay of open jobs harvested before this change.
 - `SOLO_HARVEST_EVERY_HOURS`: while the offload worker is offline, the main server runs the hourly job boards at most this often, so a small server stays quick.
 

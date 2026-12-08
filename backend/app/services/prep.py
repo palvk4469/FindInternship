@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import CompanySignal, Job
 from app.schemas.profile import ProfileFacts
+from app.services.companies import guide_for
 from app.services.matching.report import build_report
 from app.services.resume.tailor import _relevance
 
@@ -49,6 +50,7 @@ class PrepPack:
     stories: list[Story] = field(default_factory=list)
     questions: list[Question] = field(default_factory=list)
     ask_them: list[str] = field(default_factory=list)
+    hiring: dict[str, Any] | None = None  # how the company says it hires (content/companies.json)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -163,11 +165,14 @@ async def build(
         pack.coverage, pack.matched, pack.missing = report.coverage, report.matched, report.missing
     pack.stories = _stories(facts, context, wanted)
     pack.questions = _questions(company, pack.role, pack.matched, pack.missing, pack.stories, news)
+    newcomers = "interns" if not job or job.job_type == "internship" else "new graduates"
     pack.ask_them = [
         "What would I work on in the first month, and who would I work with?",
-        "What does a great intern do here that a good one doesn't?",
-        "How do interns get feedback, and how often?",
+        f"What do the best {newcomers} here do differently?",
+        f"How do {newcomers} get feedback, and how often?",
     ]
+    if guide := guide_for(company_norm, now.date()):
+        pack.hiring = guide.model_dump(mode="json")
     if news and news[0]["kind"] == "funding":
         pack.ask_them.insert(0, "What changes for the team after the new funding?")
     return pack

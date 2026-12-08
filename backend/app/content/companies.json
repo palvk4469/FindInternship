@@ -1,0 +1,235 @@
+{
+ "note": "How each company says it hires: only what its own careers pages state, checked on the date shown, with links to those pages. Where a company doesn't publish its process, only its careers links are here. Processes change, so read the company's page before an interview. Add or fix a company with a pull request.",
+ "companies": [
+  {
+   "id": "google",
+   "name": "Google",
+   "aliases": ["Google", "Alphabet"],
+   "careers_url": "https://www.google.com/about/careers/applications/",
+   "students_url": "https://www.google.com/about/careers/applications/students/",
+   "stages": [],
+   "asks": [],
+   "prepare": [
+    {"text": "Google's own page on how it hires", "url": "https://www.google.com/about/careers/applications/how-we-hire/"},
+    {"text": "Google's interview tips", "url": "https://www.google.com/about/careers/applications/interview-tips/"}
+   ],
+   "notes": [],
+   "sources": ["https://www.google.com/about/careers/applications/how-we-hire/"],
+   "last_verified": "2026-12-08"
+  },
+  {
+   "id": "amazon",
+   "name": "Amazon",
+   "aliases": ["Amazon", "Amazon Web Services", "AWS", "Amazon Development Centre"],
+   "careers_url": "https://www.amazon.jobs/",
+   "students_url": "",
+   "stages": ["Online application", "Online assessments", "Phone screen", "Interview loop"],
+   "asks": [
+    "Amazon's Leadership Principles, through behavioural questions. Amazon suggests answering with the STAR method: situation, task, action, result.",
+    "For software roles: data structures, algorithms, coding, object-oriented design, databases, distributed computing, operating systems and system design."
+   ],
+   "prepare": [
+    {"text": "Read Amazon's Leadership Principles and think of a real example for each", "url": "https://atoz.amazon/en-us/discover/leadership-principles"},
+    {"text": "Amazon's software development interview prep", "url": "https://atoz.amazon/jobs/hiring-process/interview-prep/software-development"},
+    {"text": "The software topics Amazon lists", "url": "https://atoz.amazon/en-us/jobs/hiring-process/interview-prep/software-development-topics"}
+   ],
+   "notes": [],
+   "sources": [
+    "https://atoz.amazon/en-us/jobs/hiring-process",
+    "https://atoz.amazon/en-us/jobs/hiring-process/interview-loop",
+    "https://atoz.amazon/en-us/jobs/hiring-process/interview-prep/software-development-topics"
+   ],
+   "last_verified": "2026-12-08"
+  },
+  {
+   "id": "microsoft",
+   "name": "Microsoft",
+   "aliases": ["Microsoft", "Microsoft India", "Microsoft Corporation"],
+   "careers_url": "https://careers.microsoft.com/",
+   "students_url": "",
+   "stages": ["Application", "Application review (sometimes a short screening call)", "Interviews: usually 2-4 conversations of up to an hour each, with possible teammates and colleagues from other teams", "Offer"],
+   "asks": [
+    "Specific examples from your past experience.",
+    "How you would approach tasks in the role, and how your skills fit it.",
+    "For some roles: writing code, or sharing a portfolio or other work samples.",
+    "Microsoft's values: respect, integrity, accountability and a growth mindset."
+   ],
+   "prepare": [
+    {"text": "Microsoft's interview tips", "url": "https://careers.microsoft.com/v2/global/en/hiring-tips/interview-tips.html"}
+   ],
+   "notes": ["Microsoft asks candidates to show their own skills without outside help in assessments and interviews unless it is explicitly allowed."],
+   "sources": ["https://careers.microsoft.com/v2/global/en/hiring-tips.html"],
+   "last_verified": "2026-12-08"
+  },
+  {
+   "id": "meta",
+   "name": "Meta",
+   "aliases": ["Meta", "Facebook", "Meta Platforms"],
+   "careers_url": "https://www.metacareers.com/",
+   "students_url": "https://www.metacareers.com/careerprograms/students/",
+   "stages": ["Recruiter call", "Initial screening", "Full interview loop"],
+   "asks": [
+    "Your technical background and how you solve problems.",
+    "Depending on the role: writing code, algorithms, or a case study.",
+    "Some coding interviews let you use AI tools, and look at problem-solving, coding, debugging and how you work with others."
+   ],
+   "prepare": [
+    {"text": "Read about Meta's culture and values", "url": "https://www.metacareers.com/culture"},
+    {"text": "Practise coding with AI tools, and reading and debugging code", "url": "https://www.metacareers.com/hiring-process/"}
+   ],
+   "notes": ["Meta says the whole process usually takes about 2 to 3 months."],
+   "sources": ["https://www.metacareers.com/hiring-process/"],
+   "last_verified": "2026-12-08"
+  },
+  {
+   "id": "apple",
+   "name": "Apple",
+   "aliases": ["Apple"],
+   "careers_url": "https://www.apple.com/careers/",
+   "students_url": "https://www.apple.com/careers/us/students.html",
+   "stages": [],
+   "asks": [],
+   "prepare": [],
+   "notes": ["Apple's internships are for students enrolled full-time in a bachelor's, master's or doctorate."],
+   "sources": ["https://www.apple.com/careers/us/students.html"],
+   "last_verified": "2026-12-08"
+  },
+  {
+   "id": "netflix",
+   "name": "Netflix",
+   "aliases": ["Netflix"],
+   "careers_url": "https://jobs.netflix.com/",
+   "students_url": "",
+   "stages": [],
+   "asks": [],
+   "prepare": [],
+   "notes": [],
+   "sources": ["https://jobs.netflix.com/"],
+   "last_verified": "2026-12-08"
+  },
+  {
+   "id": "openai",
+   "name": "OpenAI",
+   "aliases": ["OpenAI"],
+   "careers_url": "https://openai.com/careers/",
+   "students_url": "https://openai.com/careers/emerging-talent/",
+   "stages": [
+    "Résumé review (about a week)",
+    "Introductory call",
+    "Skills assessment: pair coding, a take-home or technical tests, depending on the team",
+    "Interviews on how you think",
+    "Final interviews: 4-6 hours with 4-6 people, over 1-2 days",
+    "Decision, usually within a week"
+   ],
+   "asks": [
+    "Well-designed solutions and high-quality code, with attention to performance and test coverage.",
+    "How clearly you explain your thinking.",
+    "Why OpenAI's mission matters to you."
+   ],
+   "prepare": [
+    {"text": "Read the OpenAI Charter", "url": "https://openai.com/charter/"},
+    {"text": "Read recent OpenAI research", "url": "https://openai.com/news/research/"},
+    {"text": "For research roles: Deep Learning, the book OpenAI points to", "url": "https://www.deeplearningbook.org/"},
+    {"text": "For research roles: Spinning Up in Deep RL", "url": "https://spinningup.openai.com/en/latest/"}
+   ],
+   "notes": [],
+   "sources": ["https://openai.com/interview-guide/"],
+   "last_verified": "2026-12-08"
+  },
+  {
+   "id": "anthropic",
+   "name": "Anthropic",
+   "aliases": ["Anthropic"],
+   "careers_url": "https://www.anthropic.com/careers",
+   "students_url": "",
+   "stages": ["Interviews over Google Meet", "Technical roles: live coding (in tools such as Colab or CodeSignal)", "Other roles: conversational interviews"],
+   "asks": [
+    "Your experience and why you want to work there.",
+    "How you think through problems.",
+    "In coding interviews: basic syntax and the standard library of the language you use."
+   ],
+   "prepare": [
+    {"text": "Anthropic's guidance on using AI while you apply", "url": "https://www.anthropic.com/candidate-ai-guidance"}
+   ],
+   "notes": ["Anthropic says it doesn't currently offer internships."],
+   "sources": ["https://www.anthropic.com/careers"],
+   "last_verified": "2026-12-08"
+  },
+  {
+   "id": "stripe",
+   "name": "Stripe",
+   "aliases": ["Stripe"],
+   "careers_url": "https://stripe.com/jobs",
+   "students_url": "https://stripe.com/in/careers/emerging-talent",
+   "stages": ["Recruiter screen", "Technical or skills assessment", "Team interviews"],
+   "asks": [],
+   "prepare": [
+    {"text": "Stripe's page on who does well there", "url": "https://stripe.com/in/careers/compatibility"}
+   ],
+   "notes": [],
+   "sources": ["https://stripe.com/jobs"],
+   "last_verified": "2026-12-08"
+  },
+  {
+   "id": "databricks",
+   "name": "Databricks",
+   "aliases": ["Databricks"],
+   "careers_url": "https://www.databricks.com/company/careers",
+   "students_url": "https://www.databricks.com/company/careers/university-recruiting",
+   "stages": ["Recruiter call", "Pre-onsite screen (may include a technical assessment)", "Onsite loop of 4-6 interviews", "A presentation, for some roles"],
+   "asks": ["The skills the role needs.", "Databricks' culture principles, through behavioural questions."],
+   "prepare": [
+    {"text": "Databricks' engineering interview prep guide (PDF)", "url": "https://www.databricks.com/sites/default/files/2025-04/engineering-careers-site-interview-prep-april-2025-002.pdf"}
+   ],
+   "notes": [],
+   "sources": ["https://www.databricks.com/company/careers/interview-prep"],
+   "last_verified": "2026-12-08"
+  },
+  {
+   "id": "cloudflare",
+   "name": "Cloudflare",
+   "aliases": ["Cloudflare"],
+   "careers_url": "https://www.cloudflare.com/careers/",
+   "students_url": "",
+   "stages": ["First conversations with a recruiter", "Panel interviews with the team", "Calls with leaders, including the \"Orange Cloud\" interview"],
+   "asks": ["How you think and solve problems.", "Cloudflare's values."],
+   "prepare": [],
+   "notes": [],
+   "sources": ["https://www.cloudflare.com/careers/"],
+   "last_verified": "2026-12-08"
+  },
+  {
+   "id": "razorpay",
+   "name": "Razorpay",
+   "aliases": ["Razorpay"],
+   "careers_url": "https://razorpay.com/jobs/",
+   "students_url": "",
+   "stages": ["Role Fit round", "Synergy round", "AI Edge round"],
+   "asks": [
+    "Role Fit: your skills and how you think about real problems.",
+    "Synergy: communication, working with others and ownership.",
+    "AI Edge: how you use AI in your work."
+   ],
+   "prepare": [],
+   "notes": [],
+   "sources": ["https://razorpay.com/jobs/"],
+   "last_verified": "2026-12-08"
+  },
+  {
+   "id": "zscaler",
+   "name": "Zscaler",
+   "aliases": ["Zscaler"],
+   "careers_url": "https://www.zscaler.com/careers",
+   "students_url": "",
+   "stages": ["Application", "Recruiter review", "Hiring manager review", "Interviews", "Decision", "Offer"],
+   "asks": ["Knowledge for the role.", "General problem-solving ability.", "What you would add to the culture (Zscaler's values)."],
+   "prepare": [
+    {"text": "Zscaler's culture and values", "url": "https://www.zscaler.com/culture"},
+    {"text": "Zscaler's candidate guide", "url": "https://www.zscaler.com/aicandidateguide"}
+   ],
+   "notes": [],
+   "sources": ["https://www.zscaler.com/candidate-resource-hub"],
+   "last_verified": "2026-12-08"
+  }
+ ]
+}

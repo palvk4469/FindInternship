@@ -9,6 +9,7 @@ from app.api.settings import get_user_settings
 from app.deps import SessionDep, VerifiedUser
 from app.models import Job
 from app.schemas.jobs import AlsoOn, JobDetail, JobOut, JobPage, SignalBrief
+from app.services.companies import guide_for
 from app.services.matching.effort import effort_rank_sql
 from app.services.search import JobKind, kind_clause, read_query
 from app.services.signals import latest_by_company
@@ -166,4 +167,5 @@ async def get_job(job_id: uuid.UUID, user: VerifiedUser, session: SessionDep) ->
         job.company_norm
     )
     out.signal = SignalBrief.model_validate(sig) if sig else None
+    out.hiring = guide_for(job.company_norm)
     return out
