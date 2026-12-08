@@ -14,12 +14,13 @@ import {
   Send,
 } from "lucide-react";
 
+import { rememberHandoff } from "@/components/features/apply-check";
 import { ExtensionTip } from "@/components/features/extension-tip";
 import { FormKit } from "@/components/features/form-kit";
 import { Alert, Badge, Button, Input, Toggle, cx, useAction } from "@/components/ui";
 import { api } from "@/lib/api";
 import { APPLICATIONS_CHANGED, STATUS_LABEL, STATUS_TONE } from "@/lib/applications";
-import { safeHref } from "@/lib/format";
+import { applySite, safeHref } from "@/lib/format";
 import type { Application, ApplicationDetail, ApplicationResult } from "@/lib/types";
 
 const RESULTS: { value: Exclude<ApplicationResult, "">; label: string; on: string }[] = [
@@ -45,19 +46,23 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
     setApp(application);
   }, [application]);
 
-  // While the worker reads the form, check back every few seconds.
+  // The worker writes the cover letter (and reads a form) after the tap: check back every few
+  // seconds until it's done. A hand-off can be opened meanwhile; its letter arrives here.
+  const drafting = app.channel === "handoff" && app.status === "needs_action" && !app.body && !app.error;
   useEffect(() => {
-    if (app.status !== "preparing") return;
+    if (app.status !== "preparing" && !drafting) return;
+    const started = Date.now();
     const t = setInterval(async () => {
+      if (drafting && Date.now() - started > 120_000) return clearInterval(t);
       // A failed check just tries again on the next tick.
       const fresh = await api<Application>(`/applications/${app.id}`).catch(() => null);
-      if (fresh && fresh.status !== "preparing") {
+      if (fresh && (fresh.status !== app.status || fresh.body !== app.body || fresh.error !== app.error)) {
         setApp(fresh);
         onChange(fresh);
       }
     }, 4000);
     return () => clearInterval(t);
-  }, [app.id, app.status, onChange]);
+  }, [app.id, app.status, app.body, app.error, drafting, onChange]);
 
   const update = (next: Application) => {
     setApp(next);
@@ -73,7 +78,8 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
       .run(() => api<Application>(`/applications/${app.id}/result`, { method: "PUT", json: { result } }))
       .then((a) => a && update(a));
 
-  const pdfUrl = app.match_id ? `/api/matches/${app.match_id}/tailored/pdf` : null;
+  // Written with the cover letter: a hand-off still being drafted has none yet.
+  const pdfUrl = app.match_id && (app.body || app.channel !== "handoff") ? `/api/matches/${app.match_id}/tailored/pdf` : null;
   const cooldown = app.warnings.some((w) => w.includes("days"));
   const editable = app.channel === "email" && ["ready", "needs_action", "failed"].includes(app.status);
 
@@ -143,7 +149,8 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
       )}
 
       {app.action_reason && app.status === "needs_action" && (
-        <Alert tone="warning">{app.action_reason}</Alert>
+        // Finishing on another site is the normal path, not a problem.
+        <Alert tone={app.channel === "handoff" ? "info" : "warning"}>{app.action_reason}</Alert>
       )}
       {app.error && ["failed", "queued"].includes(app.status) && (
         <Alert tone="error">{app.error}</Alert>
@@ -156,7 +163,11 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
       {app.status === "preparing" ? (
         <div className="flex items-center gap-3 py-6 text-xs text-zinc-500">
           <div className="size-4 animate-spin rounded-full border-2 border-zinc-900 border-t-transparent dark:border-white" />
-          <span>Reading the application form and drafting your answers. This usually takes under a minute.</span>
+          <span>
+            {app.channel === "email"
+              ? "Writing your email and tailoring your resume. This usually takes under a minute."
+              : "Reading the application form and drafting your answers. This usually takes a minute or two."}
+          </span>
         </div>
       ) : app.channel === "email" ? (
         <div className="flex flex-col gap-3.5">
@@ -278,14 +289,23 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
       ) : (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-2">
-            <a href={safeHref(app.job.apply_url || app.job.url)} target="_blank" rel="noreferrer">
+            <a
+              href={safeHref(app.job.apply_url || app.job.url)}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() =>
+                rememberHandoff({ id: app.id, role: app.job.role, company: app.job.company, site: applySite(app.job) })
+              }
+            >
               <Button size="sm" icon={<ExternalLink className="size-3.5" />}>
-                Open application form
+                Open on {applySite(app.job)}
               </Button>
             </a>
             <Button
               size="sm"
               variant="secondary"
+              loading={drafting}
+              disabled={!app.body}
               icon={copied ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
               onClick={() => {
                 void navigator.clipboard.writeText(app.body);
@@ -293,9 +313,20 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
                 setTimeout(() => setCopied(false), 2000);
               }}
             >
-              {copied ? "Copied" : "Copy cover letter"}
+              {drafting ? "Writing cover letter…" : copied ? "Copied" : "Copy cover letter"}
             </Button>
           </div>
+          {app.channel === "handoff" && !app.body && app.error && (
+            <p className="text-xs text-label-2">
+              {app.error}{" "}
+              {/profile details/.test(app.error) && (
+                <Link href="/profile" className="font-semibold underline">
+                  Check them
+                </Link>
+              )}
+            </p>
+          )}
+          {app.body && (
           <details className="rounded-xl border glass p-3.5">
             <summary className="cursor-pointer text-xs font-semibold text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
               View Cover Letter Draft
@@ -304,6 +335,7 @@ export function ApplicationPanel({ application, onChange }: { application: Appli
               {app.body}
             </pre>
           </details>
+          )}
         </div>
       )}
 

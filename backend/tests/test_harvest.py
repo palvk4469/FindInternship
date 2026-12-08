@@ -233,3 +233,15 @@ async def test_only_new_or_changed_listings_are_checked_for_duplicates(
     await harvest("greenhouse", default_routes({"boards-api.greenhouse.io": board}),
                   NOW + timedelta(hours=4))  # fmt: skip
     assert checked == [3, 0, 1]
+
+
+def test_a_solo_server_can_harvest_boards_less_often() -> None:
+    """Without the offload worker, a small server may space out the hourly board sources."""
+    state = SourceState(name="greenhouse", enabled=True, last_run_at=NOW)
+    greenhouse = SOURCES["greenhouse"]
+    assert is_due(greenhouse, state, NOW + timedelta(hours=1))
+    assert not is_due(greenhouse, state, NOW + timedelta(hours=1), timedelta(hours=6))
+    assert is_due(greenhouse, state, NOW + timedelta(hours=6), timedelta(hours=6))
+    # Sources already slower than that keep their own interval.
+    slow = SourceState(name="internshala", enabled=True, last_run_at=NOW)
+    assert not is_due(SOURCES["internshala"], slow, NOW + timedelta(hours=6), timedelta(hours=6))

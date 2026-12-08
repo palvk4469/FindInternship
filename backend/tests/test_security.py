@@ -184,6 +184,14 @@ async def test_stuck_form_recovers(user_client: AsyncClient) -> None:
     app = (await user_client.post("/api/applications", json={"match_id": mid})).json()
     assert app["status"] == "preparing"
     async with SessionLocal() as s:
+        # Still waiting for the heavy slot (a harvest can hold it for 20+ minutes): left alone.
+        await s.execute(
+            update(Application).values(updated_at=datetime.now(UTC) - timedelta(minutes=25))
+        )
+        await s.commit()
+        await dispatch_due(s)
+    assert (await user_client.get(f"/api/applications/{app['id']}")).json()["status"] == "preparing"
+    async with SessionLocal() as s:
         await s.execute(
             update(Application).values(updated_at=datetime.now(UTC) - timedelta(hours=1))
         )

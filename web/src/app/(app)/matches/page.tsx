@@ -19,6 +19,7 @@ import {
 
 import { GlassTabs } from "@/components/liquid-glass";
 import { ApplicationPanel } from "@/components/features/application-panel";
+import { rememberHandoff } from "@/components/features/apply-check";
 import { ByoAiBanner } from "@/components/features/byo-ai-banner";
 import { TailorPanel } from "@/components/features/tailor-panel";
 import { TelegramNudge } from "@/components/features/telegram-nudge";
@@ -27,7 +28,7 @@ import { EffortBadge } from "@/components/features/effort-badge";
 import { Alert, Badge, Button, Card, EmptyState, ScoreGauge, Skeleton, Toggle } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { APPLICATIONS_CHANGED, STATUS_LABEL, STATUS_TONE } from "@/lib/applications";
-import { FLAG_LABELS, SOURCE_NAMES, formatPay, safeHref, timeAgo } from "@/lib/format";
+import { FLAG_LABELS, SOURCE_NAMES, applySite, formatPay, safeHref, timeAgo } from "@/lib/format";
 import type { Application, ApplicationStatus, Match, MatchPage, MatchStatus, Message } from "@/lib/types";
 
 type Tab = "new" | "shortlisted" | "dismissed";
@@ -41,20 +42,44 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
   const [applyError, setApplyError] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
 
+  const { job, reasons } = match;
+  // Listings FindIntern can't submit itself are finished on the other site: the same tap opens
+  // it, and the student is asked "Did you apply?" when they come back.
+  const handoff = job.apply_kind !== "email" && job.apply_kind !== "ats_form";
+  const site = applySite(job);
+  const listingUrl = safeHref(job.apply_url || job.url);
+
+  function openListing(applicationId: string, tab: Window | null = null) {
+    rememberHandoff({ id: applicationId, role: job.role, company: job.company, site });
+    if (!listingUrl) {
+      tab?.close();
+    } else if (tab) {
+      tab.opener = null;
+      tab.location.href = listingUrl;
+    } else {
+      window.open(listingUrl, "_blank", "noopener");
+    }
+  }
+
   async function apply() {
     setApplying(true);
     setApplyError(null);
+    // Opened inside the tap (browsers block pop-ups opened later), pointed at the listing once
+    // the application is saved.
+    const tab = handoff ? window.open("", "_blank") : null;
     try {
-      setApplication(await api<Application>("/applications", { json: { match_id: match.id } }));
+      const created = await api<Application>("/applications", { json: { match_id: match.id } });
+      setApplication(created);
       window.dispatchEvent(new Event(APPLICATIONS_CHANGED));
+      if (handoff) openListing(created.id, tab);
     } catch (err) {
+      tab?.close();
       setApplyError(errorMessage(err));
     } finally {
       setApplying(false);
     }
   }
 
-  const { job, reasons } = match;
   const pay = formatPay(job);
   const warnings = [...(reasons.warnings ?? []).map((w) => FLAG_LABELS[w] ?? w)];
 
@@ -173,8 +198,22 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
           {/* Action Row */}
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-separator pt-3">
             {!match.application_status && !application && (
-              <Button size="sm" loading={applying} onClick={apply} icon={<Send className="size-3.5" />}>
-                {applying ? "Preparing…" : "Apply"}
+              <Button
+                size="sm"
+                loading={applying}
+                onClick={apply}
+                icon={handoff ? <ExternalLink className="size-3.5" /> : <Send className="size-3.5" />}
+              >
+                {handoff ? `Apply on ${site}` : "Apply"}
+              </Button>
+            )}
+            {handoff && match.application_status === "needs_action" && match.application_id && !application && (
+              <Button
+                size="sm"
+                onClick={() => openListing(match.application_id!)}
+                icon={<ExternalLink className="size-3.5" />}
+              >
+                Finish on {site}
               </Button>
             )}
             <Button size="sm" variant="secondary" className={extra} onClick={() => setOpen(!open)} icon={<Sparkles className="size-3.5" />}>
@@ -333,14 +372,14 @@ function MatchesContent() {
   const hidden = data && status && !filtered && !filters.minScore ? Math.max(0, (status.counts.new ?? 0) - data.total) : 0;
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-col gap-4 sm:gap-6">
+      {/* Header: kept short on phones so the first match shows without scrolling. */}
+      <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
             Matches
           </h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400 max-sm:hidden">
             Open jobs that fit your preferences, best first.
           </p>
         </div>
@@ -349,9 +388,12 @@ function MatchesContent() {
           size="sm"
           loading={refreshing || waitingSince !== null}
           onClick={refresh}
+          aria-label="Refresh matches"
           icon={<RefreshCw className="size-3.5" />}
         >
-          {refreshing || waitingSince !== null ? "Finding matches…" : "Refresh matches"}
+          <span className="max-sm:sr-only">
+            {refreshing || waitingSince !== null ? "Finding matches…" : "Refresh matches"}
+          </span>
         </Button>
       </div>
 
@@ -371,10 +413,14 @@ function MatchesContent() {
         </div>
       )}
 
+      {/* Phones skip this: Internshala-style listings open without it, and an email or form
+          application asks for it at the tap. */}
       {status && !status.facts_confirmed && (
-        <Alert tone="warning">
-          Before your first application, <Link href="/profile" className="underline font-semibold">check your details</Link> once.
-        </Alert>
+        <div className="max-sm:hidden">
+          <Alert tone="warning">
+            Before FindIntern sends an application for you, <Link href="/profile" className="underline font-semibold">check your details</Link> once.
+          </Alert>
+        </div>
       )}
 
       {status?.shared_ai_exhausted ||
@@ -442,7 +488,8 @@ function MatchesContent() {
                 <span>{{ new: "New", shortlisted: "Shortlisted", dismissed: "Dismissed" }[t]}</span>
                 {status?.counts[t] ? (
                   <span className="rounded-full bg-black/10 px-1.5 py-0.5 tabular-nums text-[10px] dark:bg-white/15">
-                    {status.counts[t]}
+                    {/* The list hides weaker matches: count what it shows. */}
+                    {t === "new" && tab === "new" && data && !showLow ? data.total : status.counts[t]}
                   </span>
                 ) : null}
               </span>
@@ -452,7 +499,7 @@ function MatchesContent() {
         {tab === "new" && (
           <div className="ml-auto">
             <Toggle
-              label="Show weaker matches"
+              label="Weaker matches"
               checked={showLow}
               onChange={(v) => {
                 setShowLow(v);
@@ -519,7 +566,7 @@ function MatchesContent() {
           description={
             tab === "new"
               ? run
-                ? "None of the latest listings met your current match criteria. Try enabling “Show weaker matches” or widening your preferences."
+                ? "None of the latest listings met your current match criteria. Turn on “Weaker matches” or widen your preferences."
                 : "Configure your target roles and preferences, then trigger a match refresh to evaluate jobs."
               : tab === "shortlisted"
                 ? "Jobs you bookmark for later will appear here."

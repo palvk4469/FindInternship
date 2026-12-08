@@ -194,11 +194,14 @@ async def harvest_due(ctx: dict[str, Any]) -> list[str]:
     new turns up, score it for everyone and send alerts straight away instead of waiting for
     the next scheduled match."""
     now = datetime.now(UTC)
+    settings = get_settings()
+    solo = settings.worker_role == "main" and settings.solo_harvest_every_hours
+    at_least = timedelta(hours=settings.solo_harvest_every_hours) if solo else None
     runs = []
     for name, source in SOURCES.items():
         async with SessionLocal() as session:
             state = await session.get(SourceState, name)
-        if is_due(source, state, now):
+        if is_due(source, state, now, at_least):
             runs.append(await _harvest(name))
     if any(r.new for r in runs):
         await _after_new_jobs(ctx)
@@ -338,6 +341,15 @@ async def cleanup(ctx: dict[str, Any]) -> dict[str, int]:
         return await purge(session)
 
 
+async def prepare_application(ctx: dict[str, Any], application_id: str) -> str:
+    """Write the cover letter and tailored resume after a student taps Apply."""
+    from app.services.applying.service import finish_draft
+
+    async with SessionLocal() as session:
+        status = await finish_draft(session, uuid.UUID(application_id))
+    return f"{application_id}: {status}"
+
+
 @heavy
 async def analyze_application(ctx: dict[str, Any], application_id: str) -> str:
     """Read an application form and prepare the answers."""
@@ -378,8 +390,8 @@ async def _match_everyone(ctx: dict[str, Any]) -> int:
 class WorkerSettings:
     functions = [
         harvest_source, harvest_due, match_user, match_all, dispatch, digests,
-        analyze_application, cleanup, telegram_poll, program_reminders, signals_due,
-        outreach_followups, mail_sync, daily_picks, check_suggestion, mine_boards,
+        analyze_application, prepare_application, cleanup, telegram_poll, program_reminders,
+        signals_due, outreach_followups, mail_sync, daily_picks, check_suggestion, mine_boards,
         sync_coding_profile, coding_due, sweep_jobs,
     ]  # fmt: skip
     cron_jobs = [

@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - FindIntern can be installed to a phone's home screen. It has a web app manifest and app icons, and opens full screen like an app.
 - The dashboard lists the student's five best matches at the top.
 - A one-tap card on the dashboard and matches page sends the 3 best new matches to Telegram every morning.
+- "Did you apply?" when a student comes back from finishing an application on Internshala or a company site. One tap marks it applied or not for them.
+- `SOLO_HARVEST_EVERY_HOURS`: while the offload worker is offline, the main server runs the hourly job boards at most this often, so a small server stays quick.
 
 ### Changed
 - Onboarding is two steps: upload a resume, then one "Looks right?" check of roles, job types, batch and cities. Matching starts as soon as the resume is read, and the matches page shows progress until the first results arrive.
@@ -17,6 +19,9 @@ All notable changes to this project are documented here. The format follows [Kee
   - Match cards show Apply and Shortlist, with the other actions under More.
   - Applications open as a list.
   - The matches page leads with the matches.
+- Apply answers at once. The cover letter and tailored resume are written in the background instead of during the tap, which took 15-95 s on a small server.
+- Listings FindIntern can't submit (Internshala, company sites) say "Apply on Internshala", and that tap opens the listing. They no longer wait for a confirmed profile, because the student submits them; the cover letter is written once the profile is confirmed. Finishing elsewhere is shown as a next step, not a warning.
+- The phone matches page shows the first match without scrolling, and the New count matches the list.
 - The favicon uses the same blue mark as the site header.
 - The home page was rewritten around the product:
   - A short headline over real screenshots of the app, in light and dark (pre-sized WebP files, so the server does no image work).
@@ -29,6 +34,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 - The offload worker's heartbeat stopped for good after one failed Redis write. From then on, the main server quietly ran every harvest itself and ran short of memory, so pages took up to 25 s. A failed write is now logged and retried.
+- Reading an application form gave up after 10 minutes with "couldn't finish reading this form" while a harvest held the worker's heavy slot, which takes up to 20 minutes. It now waits 35 minutes.
 - A job site that stopped answering mid-request could hold the hourly harvest until the worker's 30-minute limit, so every source after it was skipped. Each request now has a hard deadline (twice the timeout) and is retried like any other network error.
 
 ## [0.1.0] - 2026-12-07

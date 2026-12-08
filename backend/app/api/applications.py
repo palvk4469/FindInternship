@@ -27,7 +27,6 @@ from app.schemas.auth import Message
 from app.schemas.jobs import JobOut
 from app.security import decode_signed_token
 from app.services.applying.forms import save_answers
-from app.services.applying.notify import send_handoff
 from app.services.applying.service import ApplyError, prepare, schedule, send_check
 from app.services.applying.state import InvalidTransition, transition
 from app.services.resume.render import RenderError
@@ -97,11 +96,10 @@ async def create_application(
         raise HTTPException(500, str(exc)) from None
     job = await session.get(Job, app.job_id)
     assert job is not None
-    if app.channel == "handoff":
-        await send_handoff(session, user, app, job)
     await session.commit()
-    if app.channel == "form":
-        await enqueue("analyze_application", str(app.id))
+    # The cover letter and tailored resume are written in the worker, so the tap answers at once.
+    job_name = "analyze_application" if app.channel == "form" else "prepare_application"
+    await enqueue(job_name, str(app.id))
     await session.refresh(app)
     return _out(app, job, await _warnings(session, app, job))
 

@@ -67,6 +67,10 @@ def enqueued(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple[object, .
 
     async def fake_enqueue(function: str, *args: object) -> None:
         calls.append((function, args))
+        if function == "prepare_application":  # quick and local: run it as the worker would
+            from app.workers.main import prepare_application
+
+            await prepare_application({}, *args)
 
     import app.api.applications
     import app.api.coding
