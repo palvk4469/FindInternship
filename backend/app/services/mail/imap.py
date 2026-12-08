@@ -2,8 +2,10 @@
 
 Only messages that answer an email FindIntern sent are looked at: their headers are matched
 against the Message-IDs we stored, and for those (and bounces) the first 2 KB of text is read to
-tell a reply from an out-of-office or a bounce. Nothing from the inbox is stored except what
-kind of reply it was and when. The connection uses the same app password as sending, over TLS.
+tell a reply from an out-of-office or a bounce. (Emails from job sites about applications the
+student finished there are read separately, in `platforms`.) Nothing from the inbox is stored
+except what kind of reply it was and when. The connection uses the same app password as sending,
+over TLS.
 """
 
 import asyncio

@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - The dashboard lists the student's five best matches at the top.
 - A one-tap card on the dashboard and matches page sends the 3 best new matches to Telegram every morning.
 - "Did you apply?" when a student comes back from finishing an application on Internshala or a company site. One tap marks it applied or not for them.
+- Cover letters are written ahead of time for a student's best matches on Internshala and other sites they apply on themselves (up to 5 a day, 2 per hourly run). The card says "Cover letter ready", and "Apply on Internshala" copies it in the same tap, so the student only pastes and submits.
+- Reply tracking also reads job sites' own emails (Internshala, Naukri, Indeed, LinkedIn, Unstop, Wellfound, foundit) about applications the student finished there. "Applied" marks the application sent, "shortlisted" marks it as a positive reply and notifies the student, and "not selected" or an offer sets the result. It only opens mail from those senders, ignores job alerts and promotions, and acts only when the email names the company of one of the student's own applications. It keeps only the status change.
 - `SOLO_HARVEST_EVERY_HOURS`: while the offload worker is offline, the main server runs the hourly job boards at most this often, so a small server stays quick.
 
 ### Changed
@@ -20,7 +22,7 @@ All notable changes to this project are documented here. The format follows [Kee
   - Applications open as a list.
   - The matches page leads with the matches.
 - Apply answers at once. The cover letter and tailored resume are written in the background instead of during the tap, which took 15-95 s on a small server.
-- Listings FindIntern can't submit (Internshala, company sites) say "Apply on Internshala", and that tap opens the listing. They no longer wait for a confirmed profile, because the student submits them; the cover letter is written once the profile is confirmed. Finishing elsewhere is shown as a next step, not a warning.
+- Listings FindIntern can't submit (Internshala, company sites) say "Apply on Internshala", and that tap opens the listing. They no longer wait for a confirmed profile, because the student submits them and sees the cover letter before pasting it. Finishing elsewhere is shown as a next step, not a warning.
 - The phone matches page shows the first match without scrolling, and the New count matches the list.
 - The favicon uses the same blue mark as the site header.
 - The home page was rewritten around the product:

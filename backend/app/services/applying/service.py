@@ -28,6 +28,7 @@ from app.schemas.profile import ProfileFacts
 from app.services.applying.state import transition
 from app.services.llm import for_user, get_llm
 from app.services.mail.sender import personal_smtp
+from app.services.matching.visibility import visible_clause
 from app.services.resume.ats import check_pdf
 from app.services.resume.render import render_pdf
 from app.services.resume.tailor import facts_hash, tailor
@@ -72,12 +73,35 @@ def email_address(apply_url: str) -> str:
     return address if EMAIL.fullmatch(address) else ""
 
 
-async def ensure_tailored(session: AsyncSession, user: User, job: Job) -> TailoredResume:
-    """The tailored resume for this job, generated (or regenerated if facts changed) as needed."""
+async def cached_tailored(
+    session: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID
+) -> TailoredResume | None:
+    """The tailored resume already written for this job, if the profile hasn't changed since."""
+    profile = await session.get(Profile, user_id)
+    row = await session.scalar(
+        select(TailoredResume).where(
+            TailoredResume.user_id == user_id, TailoredResume.job_id == job_id
+        )
+    )
+    if profile is None or row is None or not row.pdf_path:
+        return None
+    return row if row.facts_hash == facts_hash(ProfileFacts.model_validate(profile.facts)) else None
+
+
+async def ensure_tailored(
+    session: AsyncSession, user: User, job: Job, *, confirmed_only: bool = True
+) -> TailoredResume:
+    """The tailored resume for this job, generated (or regenerated if facts changed) as needed.
+
+    Anything FindIntern sends in the student's name needs facts they confirmed. A cover letter
+    the student pastes into another site themselves (`confirmed_only=False`) may be written from
+    the facts read off their resume: they see every word before using it."""
     profile = await session.get(Profile, user.id)
-    if profile is None or not profile.facts_confirmed_at:
+    if profile is None or (confirmed_only and not profile.facts_confirmed_at):
         raise ApplyError("Confirm your profile facts before applying.", "facts")
     facts = ProfileFacts.model_validate(profile.facts)
+    if not facts.skills and not facts.experience and not facts.projects:
+        raise ApplyError("Upload your resume first.", "facts")
     row = await session.scalar(
         select(TailoredResume).where(
             TailoredResume.user_id == user.id, TailoredResume.job_id == job.id
@@ -149,6 +173,8 @@ async def prepare(
     session.add(app)
     if auto:
         await _fill(session, user, app, job)
+    elif channel == "handoff" and (ready := await cached_tailored(session, user.id, job.id)):
+        app.body, app.attachment_path = ready.cover_letter, ready.pdf_path  # written ahead
     if app.channel == "email":
         if auto:
             transition(session, app, "ready", note=f"Prepared an email to {address}.")
@@ -171,7 +197,7 @@ def handoff_reason(job: Job) -> str:
 
 
 async def _fill(session: AsyncSession, user: User, app: Application, job: Job) -> None:
-    tailored = await ensure_tailored(session, user, job)
+    tailored = await ensure_tailored(session, user, job, confirmed_only=app.channel != "handoff")
     app.body = app.body or tailored.cover_letter
     app.attachment_path = tailored.pdf_path
 
@@ -188,18 +214,74 @@ async def draft(session: AsyncSession, app: Application) -> bool:
     try:
         await _fill(session, user, app, job)
     except ApplyError as exc:
-        app.error = (
-            "Confirm your profile details once, and FindIntern writes a cover letter for each "
-            "application."
-            if exc.code == "facts"
-            else str(exc)
-        )
+        app.error = str(exc)
         return False
     except Exception:
         log.warning("Drafting application %s failed", app.id, exc_info=True)
         app.error = "FindIntern couldn't write a cover letter this time."
         return False
     return True
+
+
+PREDRAFT_TOP = 5  # best hand-off matches that get a cover letter before the student taps
+PREDRAFT_PER_DAY = 5  # new ones per student a day: each is an LLM call
+PREDRAFT_PER_RUN = 2  # spread over the hourly runs, within the free AI's per-minute limits
+
+
+async def predraft(
+    session: AsyncSession, user: User, now: datetime, per_run: int = PREDRAFT_PER_RUN
+) -> int:
+    """Write cover letters for the student's best matches on sites FindIntern can't submit to,
+    so "Apply on Internshala" copies a ready letter in the same tap. Returns how many."""
+    prefs_row = await session.get(Preferences, user.id)
+    prefs = PreferencesData.model_validate(prefs_row.data if prefs_row else {})
+    written_today = await session.scalar(
+        select(func.count()).where(
+            TailoredResume.user_id == user.id, TailoredResume.created_at > now - timedelta(days=1)
+        )
+    ) or 0  # fmt: skip
+    budget = min(per_run, PREDRAFT_PER_DAY - written_today)
+    if budget <= 0:
+        return 0
+    applied = select(Application.job_id).where(Application.user_id == user.id)
+    rows = (
+        (
+            await session.execute(
+                select(Job)
+                .join(Match, Match.job_id == Job.id)
+                .where(
+                    Match.user_id == user.id,
+                    Match.decision.in_(("new", "shortlisted")),
+                    visible_clause(prefs.score_threshold),
+                    Job.status == "open",
+                    Job.apply_kind.not_in(("email", "ats_form")),
+                    Job.id.not_in(applied),
+                )
+                .order_by(Match.score.desc())
+                .limit(PREDRAFT_TOP)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    written = 0
+    for job in rows:
+        if written >= budget:
+            break
+        if await cached_tailored(session, user.id, job.id):
+            continue
+        try:
+            await ensure_tailored(session, user, job, confirmed_only=False)
+            await session.commit()
+        except ApplyError:
+            await session.rollback()
+            return written  # no resume facts yet: nothing to write from
+        except Exception:
+            log.warning("Pre-drafting for %s failed", job.id, exc_info=True)
+            await session.rollback()
+            return written  # likely the AI quota: try again on the next run
+        written += 1
+    return written
 
 
 async def finish_draft(session: AsyncSession, app_id: uuid.UUID) -> str:

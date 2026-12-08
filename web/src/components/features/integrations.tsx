@@ -230,7 +230,7 @@ export function ReplyTracking() {
       title="Reply tracking"
       icon={<Inbox className="size-4" />}
       actions={s.imap_enabled ? <Badge tone="success">On</Badge> : <Badge>Off</Badge>}
-      description="Notice when a company answers your outreach or application, so follow-ups stop and you hear about it right away."
+      description="Notice when a company answers, and when Internshala, Naukri, Indeed or LinkedIn confirms, shortlists or turns down an application you made there. Your applications update by themselves."
     >
       <div className="space-y-3 text-sm text-zinc-600 dark:text-zinc-400">
         <ul className="list-disc space-y-1 pl-5">
@@ -238,8 +238,14 @@ export function ReplyTracking() {
             Reads your inbox{s.imap_host ? <> at <span className="font-mono">{s.imap_host}</span></> : null} in read-only mode,
             with the same app password. Nothing is marked as read, moved or deleted.
           </li>
-          <li>Only looks at replies to emails FindIntern sent. Other mail is never opened.</li>
-          <li>Keeps only the kind of reply (interested, no, auto-reply, bounce) and when. Never the text.</li>
+          <li>
+            Only opens replies to emails FindIntern sent, and emails from job sites (Internshala, Naukri, Indeed,
+            LinkedIn, Unstop, Wellfound, foundit). Other mail is never opened.
+          </li>
+          <li>
+            Keeps only what changed (applied, shortlisted, not selected, offer, or the kind of reply) and when. Never the
+            text.
+          </li>
         </ul>
         {!s.smtp_verified && <Alert tone="warning">Connect and test your email above first.</Alert>}
         {s.imap_error && <Alert tone="error">{s.imap_error}</Alert>}
