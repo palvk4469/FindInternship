@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from app.models import CompanySignal, Job, Profile
 from app.schemas.profile import ProfileFacts
+from app.services import career
 from app.services.llm import LLMError, LLMProvider
 from app.services.resume.guard import guard_cover_letter
 from app.services.resume.tailor import _as_sentence, _relevance
@@ -28,22 +29,24 @@ _COMPANY_CLAIM = re.compile(
 )
 _ABOUT_THEM = re.compile(r"\b(you|your|you're|team)\b", re.I)
 
-SYSTEM_PROMPT = """You write a short first email from a student or new graduate to someone at a
-company, asking about an internship or a first job. It must sound like the student, not like a
-template.
+SYSTEM_PROMPT = """You write a short first email from a job seeker to someone at a company,
+asking about a role. <sender> says who they are (a student, a new graduate or an experienced
+professional) and what they're after; write at that level. It must sound like the sender, not
+like a template.
 
 Rules:
-- The student's facts are the ONLY source of truth about them. Never add skills, numbers,
+- The sender's facts are the ONLY source of truth about them. Never add skills, numbers,
   projects, employers or achievements. Unsupported claims are removed automatically.
 - Say why this company, using only the job listing or the news headline given. Never invent
   facts about the company (funding, customers, products) beyond what's given.
 - 90 to 150 words, plain text, 3 short paragraphs: (1) why them, now; (2) one or two concrete
-  things the student built that fit, with a number if the facts have one; (3) one small ask,
-  e.g. a 15-minute call or being considered for a role, and that the resume is attached.
+  things the sender built or achieved that fit, with a number if the facts have one; (3) one
+  small ask, e.g. a 15-minute call or being considered for a role, and that the resume is
+  attached.
 - No greeting and no sign-off (added automatically). No clichés: never "esteemed
   organization", "Respected Sir/Ma'am", "I hope this email finds you well", "I am writing to
   express my interest", "passionate", "hardworking".
-- Subject: under 60 characters, specific (the role, or what the student built).
+- Subject: under 60 characters, specific (the role, or what the sender built).
 - If a writing sample is given, match its tone and sentence length, not its content.
 - `fact_ids`: the ids of the facts you used.
 
@@ -121,17 +124,20 @@ def _best_entry(facts: ProfileFacts, context: str) -> tuple[str, str, str] | Non
 
 
 def _study(facts: ProfileFacts) -> str:
-    if not facts.education:
-        return ""
-    edu = facts.education[0]
-    degree = " ".join(x for x in (edu.degree, edu.field) if x)
-    return f"I'm a {degree} student at {edu.institution}." if degree else ""
+    """Who the sender is, in one line: a job they hold, or their degree."""
+    return career.introduce(facts)
+
+
+def _sender(facts: ProfileFacts) -> str:
+    words = career.WORDING[career.stage_of(facts)]
+    return f"<sender>{words['who']}, looking for {words['after']}</sender>\n\n"
 
 
 def template(
     facts: ProfileFacts, company: str, job: Job | None, signal: CompanySignal | None
 ) -> Draft:
     context = _context(company, job, signal)
+    student = career.stage_of(facts) != "experienced"  # interns and freshers ask the same way
     evidence: list[dict[str, Any]] = []
     if signal and signal.kind == "funding":
         amount = f" {signal.amount}" if signal.amount else ""
@@ -142,7 +148,7 @@ def template(
     elif job:
         hook = f"I'm writing about the {job.role} role at {company}."
     else:
-        hook = f"I'd love to learn about internships at {company}."
+        hook = f"I'd love to learn about {'internships' if student else 'open roles'} at {company}."
     if signal:
         evidence.append({"kind": "signal", "label": signal.title, "url": signal.url})
     if job:
@@ -165,12 +171,17 @@ def template(
     ask = (
         "Would you be open to considering me for the role? My resume is attached."
         if job
-        else f"Would you be open to a 15-minute call about interning at {company}? "
+        else f"Would you be open to a 15-minute call about "
+        f"{'interning' if student else 'roles'} at {company}? "
         "My resume is attached."
     )
     paragraphs = [first, " ".join(proof), ask] if proof else [first, ask]
-    subject = f"{job.role} at {company}" if job else f"Internship at {company}"
-    if best and not job:
+    subject = (
+        f"{job.role} at {company}"
+        if job
+        else f"{'Internship' if student else 'Roles'} at {company}"
+    )
+    if best and not job and best[1].startswith("Project: "):
         subject += f": I built {best[1].removeprefix('Project: ')}"
     return Draft(subject=subject[:70], body="\n\n".join(paragraphs), evidence=evidence)
 
@@ -217,7 +228,8 @@ async def write(
         else {"company": company}
     )  # fmt: skip
     prompt = (
-        f"<facts>\n{json.dumps(_facts_prompt(facts), ensure_ascii=False)}\n</facts>\n\n"
+        _sender(facts)
+        + f"<facts>\n{json.dumps(_facts_prompt(facts), ensure_ascii=False)}\n</facts>\n\n"
         f"<job>\n{json.dumps(listing, ensure_ascii=False)}\n</job>\n\n"
         + (f"<news>\n{signal.title}\n</news>\n\n" if signal else "")
         + (f"Writing to: {to_name}\n\n" if to_name else "")
@@ -249,10 +261,10 @@ def greeting(company: str, to_name: str) -> str:
 
 
 def signoff(profile: Profile | None) -> str:
-    name = (profile.full_name if profile else "") or "A student"
+    name = (profile.full_name if profile else "") or ""
     links = profile.links if profile and profile.links else {}
     extra = [links[k] for k in ("linkedin", "github", "portfolio") if links.get(k)]
-    return "\n".join(["Thanks,", name, *extra[:3]])
+    return "\n".join(x for x in ["Thanks,", name, *extra[:3]] if x)
 
 
 def full_body(draft_body: str, company: str, to_name: str, profile: Profile | None) -> str:
@@ -263,18 +275,19 @@ def full_body(draft_body: str, company: str, to_name: str, profile: Profile | No
 
 NOTE_MAX = 300  # LinkedIn's limit for a connection note
 
-REFERRAL_PROMPT = """You write a short message from a student asking someone at a company for a
-referral, usually after they posted that their team is hiring. Two versions: a connection note
+REFERRAL_PROMPT = """You write a short message from a job seeker asking someone at a company for
+a referral, usually after they posted that their team is hiring. <sender> says who they are;
+write at that level. Two versions: a connection note
 (at most 280 characters) and a direct message.
 
 Rules:
-- The student's facts are the ONLY source of truth about them. Never add skills, numbers,
+- The sender's facts are the ONLY source of truth about them. Never add skills, numbers,
   projects, employers or achievements. Unsupported claims are removed automatically.
 - Never claim anything about the company or the person beyond the role and company given.
 - The message: 60 to 110 words, plain text, 2 or 3 short paragraphs: (1) the role and where
-  they saw it; (2) one concrete thing the student built that fits, with a number if the facts
-  have one; (3) the ask: would they be comfortable referring the student, and an offer to send
-  the resume and a short blurb they can forward.
+  they saw it; (2) one concrete thing the sender built or achieved that fits, with a number if
+  the facts have one; (3) the ask: would they be comfortable referring the sender, and an
+  offer to send the resume and a short blurb they can forward.
 - No greeting and no sign-off (added automatically). No clichés: never "Respected Sir/Ma'am",
   "I hope you are doing well", "passionate", "hardworking", "esteemed".
 - If a writing sample is given, match its tone and sentence length, not its content.
@@ -378,7 +391,8 @@ async def write_referral(
     if job:
         listing |= {"skills": job.skills, "description": job.description[:4000]}
     prompt = (
-        f"<facts>\n{json.dumps(_facts_prompt(facts), ensure_ascii=False)}\n</facts>\n\n"
+        _sender(facts)
+        + f"<facts>\n{json.dumps(_facts_prompt(facts), ensure_ascii=False)}\n</facts>\n\n"
         f"<job>\n{json.dumps(listing, ensure_ascii=False)}\n</job>\n\n"
         + (f"Writing to: {poster_name}\n\n" if poster_name else "")
         + (f"<sample>\n{voice_sample[:2000]}\n</sample>" if voice_sample.strip() else "")

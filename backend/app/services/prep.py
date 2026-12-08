@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import CompanySignal, Job
 from app.schemas.profile import ProfileFacts
+from app.services import career
 from app.services.companies import guide_for
 from app.services.matching.report import build_report
 from app.services.resume.tailor import _relevance
@@ -66,7 +67,9 @@ def facts_text(facts: ProfileFacts) -> str:
     return "\n".join(x for x in parts if x)
 
 
-def _stories(facts: ProfileFacts, context: str, wanted: list[str]) -> list[Story]:
+def _stories(
+    facts: ProfileFacts, context: str, wanted: list[str], experienced: bool = False
+) -> list[Story]:
     candidates: list[tuple[int, Story]] = []
     low = context.lower()
     for p in facts.projects:
@@ -83,7 +86,9 @@ def _stories(facts: ProfileFacts, context: str, wanted: list[str]) -> list[Story
             continue
         text = " ".join(b.text for b in e.bullets)
         skills = [w for w in wanted if w.lower() in text.lower()]
-        candidates.append((_relevance(text, context) + 3 * bool(_NUMBER.search(text)) + 2,
+        # Jobs beat projects, and for someone experienced they're what interviewers ask about.
+        bonus = 6 if experienced else 2
+        candidates.append((_relevance(text, context) + 3 * bool(_NUMBER.search(text)) + bonus,
                            Story(f"{e.title} at {e.company}", [b.text for b in e.bullets[:3]],
                                  skills[:5], "")))  # fmt: skip
     candidates.sort(key=lambda c: -c[0])
@@ -99,11 +104,18 @@ def _stories(facts: ProfileFacts, context: str, wanted: list[str]) -> list[Story
 
 
 def _questions(company: str, role: str, matched: list[str], missing: list[str],
-               stories: list[Story], news: list[dict[str, Any]]) -> list[Question]:  # fmt: skip
+               stories: list[Story], news: list[dict[str, Any]],
+               experienced: bool = False) -> list[Question]:  # fmt: skip
     first = stories[0].title.removeprefix("Project: ") if stories else ""
-    qs = [Question("Tell me about yourself.",
-                   "Ninety seconds: what you study, the one thing you built that fits this role"
-                   + (f" ({first})" if first else "") + ", and why this role.")]  # fmt: skip
+    if experienced:
+        qs = [Question("Tell me about yourself.",
+                       "Ninety seconds: what you do now, the result you're proudest of"
+                       + (f" ({first})" if first else "") + ", and why this move.")]  # fmt: skip
+    else:
+        built = f" ({first})" if first else ""
+        qs = [Question("Tell me about yourself.",
+                       f"Ninety seconds: what you study, the one thing you built that fits this "
+                       f"role{built}, and why this role.")]  # fmt: skip
     why = f"Why {company}?"
     if news:
         qs.append(
@@ -129,6 +141,15 @@ def _questions(company: str, role: str, matched: list[str], missing: list[str],
         qs.append(Question(f"Have you worked with {skill}?",
                            "Be honest. Say what's closest that you have used, and how you'd "
                            "learn it in the first weeks."))  # fmt: skip
+    if experienced:
+        qs.append(
+            Question(
+                "Why are you looking to move, and why this role?",
+                "Keep it forward-looking: what you want to do more of here, not what you "
+                "dislike now.",
+            )
+        )
+        return qs
     qs.append(
         Question(
             f"Why this {role or 'role'}, and what do you want to learn?",
@@ -163,14 +184,23 @@ async def build(
                               facts_text(facts))  # fmt: skip
         wanted = report.job_terms
         pack.coverage, pack.matched, pack.missing = report.coverage, report.matched, report.missing
-    pack.stories = _stories(facts, context, wanted)
-    pack.questions = _questions(company, pack.role, pack.matched, pack.missing, pack.stories, news)
-    newcomers = "interns" if not job or job.job_type == "internship" else "new graduates"
-    pack.ask_them = [
-        "What would I work on in the first month, and who would I work with?",
-        f"What do the best {newcomers} here do differently?",
-        f"How do {newcomers} get feedback, and how often?",
-    ]
+    experienced = career.stage_of(facts) == "experienced"
+    pack.stories = _stories(facts, context, wanted, experienced)
+    pack.questions = _questions(company, pack.role, pack.matched, pack.missing, pack.stories,
+                                news, experienced)  # fmt: skip
+    if experienced:
+        pack.ask_them = [
+            "What would success look like in this role after six months?",
+            "How is the team structured, and who would I work with most?",
+            "What's the biggest challenge the team is working on this year?",
+        ]
+    else:
+        newcomers = "interns" if not job or job.job_type == "internship" else "new graduates"
+        pack.ask_them = [
+            "What would I work on in the first month, and who would I work with?",
+            f"What do the best {newcomers} here do differently?",
+            f"How do {newcomers} get feedback, and how often?",
+        ]
     if guide := guide_for(company_norm, now.date()):
         pack.hiring = guide.model_dump(mode="json")
     if news and news[0]["kind"] == "funding":

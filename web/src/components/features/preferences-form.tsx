@@ -24,7 +24,7 @@ const COUNTRIES = [
 
 const JOB_TYPES: { value: JobType; label: string }[] = [
   { value: "internship", label: "Internship" },
-  { value: "full_time", label: "Full-time (fresher)" },
+  { value: "full_time", label: "Full-time" },
   { value: "part_time", label: "Part-time" },
   { value: "contract", label: "Contract / Freelance" },
 ];
@@ -58,7 +58,7 @@ export function PreferencesForm({ onSaved }: { onSaved?: () => void }) {
       {/* Target Criteria */}
       <Card
         title="Targeting &amp; Eligibility"
-        description="Specify the roles, locations, and batch criteria you want FindIntern to match against."
+        description="The roles, places and experience FindIntern matches you against."
         icon={<Target className="size-5 text-zinc-500" />}
       >
         <div className="flex flex-col gap-4">
@@ -143,7 +143,7 @@ export function PreferencesForm({ onSaved }: { onSaved?: () => void }) {
             <Toggle label="Paid listings only" checked={prefs.paid_only} onChange={(paid_only) => set({ paid_only })} hint="Filter out unpaid positions" />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
             <Input
               label="Minimum pay (₹/month)"
               hint={
@@ -160,6 +160,16 @@ export function PreferencesForm({ onSaved }: { onSaved?: () => void }) {
               onChange={(e) => set({ min_stipend: numberOrNull(e.target.value) })}
             />
             <Input
+              label="Work experience (years)"
+              type="number"
+              min={0}
+              max={50}
+              placeholder="0"
+              value={prefs.experience_years ?? ""}
+              onChange={(e) => set({ experience_years: numberOrNull(e.target.value) })}
+              hint="From your resume. Jobs asking for much more are hidden."
+            />
+            <Input
               label="Graduation Year"
               type="number"
               min={2000}
@@ -167,17 +177,19 @@ export function PreferencesForm({ onSaved }: { onSaved?: () => void }) {
               placeholder="2026"
               value={prefs.graduation_year ?? ""}
               onChange={(e) => set({ graduation_year: numberOrNull(e.target.value) })}
-              hint="Filters out other batches."
+              hint="Hides listings for other batches."
             />
-            <Input
-              label="Max Duration (months)"
-              type="number"
-              min={1}
-              max={24}
-              placeholder="6"
-              value={prefs.max_duration_months ?? ""}
-              onChange={(e) => set({ max_duration_months: numberOrNull(e.target.value) })}
-            />
+            {prefs.job_types.includes("internship") && (
+              <Input
+                label="Max Duration (months)"
+                type="number"
+                min={1}
+                max={24}
+                placeholder="6"
+                value={prefs.max_duration_months ?? ""}
+                onChange={(e) => set({ max_duration_months: numberOrNull(e.target.value) })}
+              />
+            )}
             <Input
               label="Available From"
               type="date"

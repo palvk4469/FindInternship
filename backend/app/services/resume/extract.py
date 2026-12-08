@@ -19,7 +19,7 @@ from app.services.resume.sections import (
     split_sections,
 )
 
-SYSTEM_PROMPT = """You convert a student's resume into structured data.
+SYSTEM_PROMPT = """You convert a resume into structured data.
 
 Rules:
 - Copy facts exactly as they appear in the resume. Do not invent, infer or embellish anything:
@@ -30,8 +30,10 @@ Rules:
 - Leave every `id` field as an empty string.
 - `skills` lists individual technologies and skills (e.g. "Python", "React", "SQL"), not
   sentences.
-- `suggested_roles` is the one place you judge rather than copy: up to 5 job titles this student
-  could realistically apply for, such as "Backend Developer Intern", based only on the resume.
+- `suggested_roles` is the one place you judge rather than copy: up to 5 job titles this person
+  could realistically apply for, based only on the resume and at their level: "Backend
+  Developer Intern" for a student, "Backend Developer" for a graduate, "Senior Backend
+  Engineer" for someone with several years of work.
 """
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")

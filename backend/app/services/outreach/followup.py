@@ -34,7 +34,7 @@ def text(o: Outreach, profile: Profile | None, n: int) -> str:
                   f"still love to help at {o.company}, and I'm happy to share anything else that "
                   "would be useful.")  # fmt: skip
     else:
-        middle = ("Last note from me on this. If someone else handles internships at "
+        middle = ("Last note from me on this. If someone else handles hiring at "
                   f"{o.company}, I'd be grateful if you could point me to them.")  # fmt: skip
     return f"{hello}\n\n{middle}\n\nThanks,\n{name}".strip()
 

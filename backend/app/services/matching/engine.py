@@ -16,6 +16,7 @@ from app.config import get_settings
 from app.models import Job, Match, MatchRun, Preferences, Profile, Resume, User
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
+from app.services import career
 from app.services.llm import LLMError, LLMProvider, LLMQuotaError, is_shared
 from app.services.matching import checkpoint
 from app.services.matching.assess import assess
@@ -31,7 +32,7 @@ LLM_MIN_KEYWORD_SCORE = 25
 MAX_LLM_ERRORS = 3
 MAX_JOB_AGE = timedelta(days=60)
 # Raise this when scoring changes, so existing matches are scored again instead of kept.
-SCORING_VERSION = 4
+SCORING_VERSION = 5
 
 
 def profile_hash(facts: ProfileFacts, prefs: PreferencesData, resumes: list[Resume]) -> str:
@@ -72,6 +73,8 @@ async def run_matching(
     profile = await session.get(Profile, user.id)
     prefs = PreferencesData.model_validate(prefs_row.data if prefs_row else {})
     facts = ProfileFacts.model_validate(profile.facts if profile else {})
+    # Years of work decide which jobs fit; work them out from the resume if never set.
+    prefs.experience_years = career.experience(prefs, facts)
     resumes = list(await session.scalars(select(Resume).where(Resume.user_id == user.id)))
     if not prefs.roles and not facts.skills:
         run.error = "Add the roles you want (Preferences) or your skills (Profile) first."

@@ -21,7 +21,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           </span>
         </Link>
         <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-          Internship &amp; job applications, with you in control
+          Job applications, with you in control
         </p>
       </div>
 

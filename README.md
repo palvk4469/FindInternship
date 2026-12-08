@@ -2,10 +2,10 @@
 
 **Find internships you can actually get, and apply in a minute or two. Free, and you stay in control.**
 
-FindIntern is an open-source, self-hostable assistant for students. You set your preferences once and upload the resumes you already have. FindIntern then:
+FindIntern is an open-source, self-hostable assistant for students, and it works just as well for people with years of experience: it reads your experience from your resume and shows roles at your level. You set your preferences once and upload the resumes you already have. FindIntern then:
 
 1. **Finds** internships and jobs on Internshala and company career boards (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Workable, Breezy HR), merging the same opening listed on several sites. Students can suggest companies to add.
-2. **Matches** each one to you, skipping wrong-location, unpaid, wrong-batch, senior or scammy listings and telling you why, and scores the rest with reasons ("Built REST APIs with FastAPI" / "No Docker experience").
+2. **Matches** each one to you, skipping wrong-location, unpaid, wrong-batch or scammy listings, and ones asking for more experience than you have, and telling you why, and scores the rest with reasons ("Built REST APIs with FastAPI" / "No Docker experience").
 3. **Tailors** your resume and cover letter for each job using **only facts you've confirmed**. A guard reverts anything the AI invents (new numbers, tools or skills) and shows you what it changed.
 4. **Applies** where it can do so safely:
    - **Email applications** go from your own Gmail/Outlook with the tailored PDF attached, after you approve each one (or automatically in auto mode).

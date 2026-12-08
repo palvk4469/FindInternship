@@ -37,6 +37,8 @@ class PreferencesData(BaseModel):
     min_stipend: int | None = Field(default=None, ge=0)
     paid_only: bool = False
     graduation_year: int | None = Field(default=None, ge=2000, le=2100)
+    # Years of work, read from the resume and changeable; None means "work it out from it".
+    experience_years: int | None = Field(default=None, ge=0, le=50)
     available_from: date | None = None
     max_duration_months: int | None = Field(default=None, ge=1, le=24)
 

@@ -7,6 +7,7 @@ from app.models import Preferences, Profile
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import FactsUpdate, Links, ProfileFacts, ProfileIn, ProfileOut
 from app.services.auth import now
+from app.services.career import years_of_experience
 from app.services.resume.merge import ensure_ids
 from app.workers.queue import enqueue
 
@@ -31,6 +32,9 @@ def profile_out(profile: Profile) -> ProfileOut:
         work_authorization=profile.work_authorization,
         availability=profile.availability,
         expected_stipend=profile.expected_stipend,
+        current_ctc=profile.current_ctc,
+        expected_ctc=profile.expected_ctc,
+        notice_period_days=profile.notice_period_days,
         facts=ProfileFacts.model_validate(profile.facts or {}),
         facts_confirmed_at=profile.facts_confirmed_at,
     )
@@ -69,7 +73,13 @@ async def update_facts(body: FactsUpdate, user: VerifiedUser, session: SessionDe
 @router.get("/preferences")
 async def read_preferences(user: VerifiedUser, session: SessionDep) -> PreferencesData:
     prefs = await session.get(Preferences, user.id)
-    return PreferencesData.model_validate(prefs.data if prefs else {})
+    data = PreferencesData.model_validate(prefs.data if prefs else {})
+    if data.experience_years is None:
+        # Never set: show what the resume says, so there's nothing to fill in.
+        profile = await session.get(Profile, user.id)
+        if profile and profile.facts:
+            data.experience_years = years_of_experience(ProfileFacts.model_validate(profile.facts))
+    return data
 
 
 @router.put("/preferences")

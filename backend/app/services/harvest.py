@@ -23,6 +23,7 @@ from app.sources.normalize import (
     detect_workplace,
     infer_job_type,
     level_of,
+    min_years_of,
     normalize_company,
     normalize_role,
     normalize_url,
@@ -75,6 +76,7 @@ def job_fields(source: Source, raw: RawJob) -> dict[str, Any]:
         "workplace": workplace,
         "job_type": job_type,
         "level": level_of(raw.role, raw.description, job_type),
+        "min_years": min_years_of(raw.role, raw.description, job_type),
         "stipend_text": _cut(raw.stipend_text, 200),
         "stipend_min": stipend_min,
         "stipend_max": stipend_max,
@@ -331,17 +333,19 @@ async def backfill_derived(session: AsyncSession, batch: int = BACKFILL_BATCH) -
         if not jobs:
             return changed
         for job in jobs:
-            before = (job.job_type, job.level, job.stipend_min, job.stipend_max)
+            before = (job.job_type, job.level, job.min_years, job.stipend_min, job.stipend_max)
             if job.job_type != "internship" and INTERN_TITLE.search(job.role):
                 job.job_type = "internship"
             job.level = level_of(job.role, job.description, job.job_type)
+            job.min_years = min_years_of(job.role, job.description, job.job_type)
             if re.search(r"lakh", f"{job.stipend_text} {job.description[:20_000]}", re.I):
                 lo, hi = parse_stipend(job.stipend_text) if job.stipend_text else (None, None)
                 if lo is None:
                     lo, hi = stipend_from_text(job.description)
                 if lo is not None:
                     job.stipend_min, job.stipend_max = lo, hi
-            changed += before != (job.job_type, job.level, job.stipend_min, job.stipend_max)
+            after_fix = (job.job_type, job.level, job.min_years, job.stipend_min, job.stipend_max)
+            changed += before != after_fix
         after = jobs[-1].id
         await session.commit()
         session.expunge_all()

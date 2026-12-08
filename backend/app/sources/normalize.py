@@ -292,10 +292,16 @@ def required_years(text: str) -> int | None:
 
 
 # Titles that settle the level on their own. Strong seniority beats entry words ("Associate
-# Director" is senior); entry words beat the weak ones ("Associate Product Manager" is entry).
+# Director" is a lead role); entry words beat the weak ones ("Associate Product Manager" is entry).
+_LEAD_TITLE = re.compile(
+    r"\b(staff|principal|director|head|vp|vice president|architect|chief|distinguished)\b", re.I
+)
 _SENIOR_TITLE = re.compile(
-    r"\b(senior|sr\.?|staff|principal|director|head|vp|vice president|architect|chief|founding|"
-    r"distinguished|ii|iii|iv|(sde|swe|engineer|developer|scientist|analyst)[\s-]*(2|3|4))\b",
+    r"\b(senior|sr\.?|founding|iii|iv|(sde|swe|engineer|developer|scientist|analyst)[\s-]*(3|4))\b",
+    re.I,
+)
+_MID_TITLE = re.compile(
+    r"\b(mid[\s-]*level|intermediate|ii|(sde|swe|engineer|developer|scientist|analyst)[\s-]*2)\b",
     re.I,
 )
 _ENTRY_TITLE = re.compile(
@@ -304,17 +310,30 @@ _ENTRY_TITLE = re.compile(
     re.I,
 )
 _LEADS = re.compile(r"\b(lead|manager)\b", re.I)
-_MID_TITLE = re.compile(r"\b(mid[\s-]*level|intermediate)\b", re.I)
 # Entry-level even with "manager" in the title: an associate product or program manager.
 _ENTRY_MANAGER = re.compile(r"\b(associate (product|program) manager|apm)\b", re.I)
-SENIOR_TITLE = re.compile(f"{_SENIOR_TITLE.pattern}|{_LEADS.pattern}", re.I)
+SENIOR_TITLE = re.compile(f"{_LEAD_TITLE.pattern}|{_SENIOR_TITLE.pattern}|{_LEADS.pattern}", re.I)
+
+LEVELS = ("intern", "entry", "mid", "senior", "lead")
+# The least experience each level usually means, for listings that don't state years.
+LEVEL_FLOOR_YEARS = {"intern": 0, "entry": 0, "mid": 2, "senior": 5, "lead": 8}
+
+
+def level_from_years(years: int) -> str:
+    if years >= 8:
+        return "lead"
+    if years >= 5:
+        return "senior"
+    return "mid" if years >= 2 else "entry"
 
 
 def level_of(role: str, description: str, job_type: str) -> str:
-    """intern | entry | mid | senior, or "" when the listing doesn't say. Entry means a fresher
-    or new graduate can apply (asks for at most a year)."""
+    """intern | entry (0-1 years) | mid (2-4) | senior (5-7) | lead (8+, or staff, principal,
+    director and the like), or "" when the listing doesn't say."""
     if job_type == "internship":
         return "intern"
+    if _LEAD_TITLE.search(role):
+        return "lead"
     if _SENIOR_TITLE.search(role):
         return "senior"
     if _MID_TITLE.search(role):
@@ -325,8 +344,9 @@ def level_of(role: str, description: str, job_type: str) -> str:
         return "entry"
     # Some titles carry the ask: "Growth Manager (Experience: 6-9 yrs)".
     years = required_years(f"{role}\n{description}")
-    if years is None:
-        return ""
-    if years >= 3:
-        return "senior"
-    return "mid" if years == 2 else "entry"
+    return "" if years is None else level_from_years(years)
+
+
+def min_years_of(role: str, description: str, job_type: str) -> int | None:
+    """Years of experience a listing asks for, from its title and description."""
+    return None if job_type == "internship" else required_years(f"{role}\n{description}")

@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Job
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ExtractionResult
+from app.services.career import EXPERIENCED_FROM, years_of_experience
 from app.services.matching.eligibility import Eligibility, check_eligibility
 from app.services.matching.engine import MAX_JOB_AGE, keyword_reasons
 from app.services.matching.filters import hard_filter
@@ -56,25 +57,32 @@ def preferences_for(
         prefs.locations = [city]
     if graduation_year:
         prefs.graduation_year = graduation_year
-        prefs.job_types = job_types_for(graduation_year)  # type: ignore[assignment]
+        prefs.job_types = job_types_for(  # type: ignore[assignment]
+            graduation_year, experience_years=prefs.experience_years
+        )
     return prefs
 
 
 def profile_tips(extraction: ExtractionResult) -> list[str]:
     """What would make this profile match (and read) better. Only things the student can fix."""
     facts, links = extraction.facts, extraction.contact.links
+    working = (years_of_experience(facts) or 0) >= EXPERIENCED_FROM
     tips: list[str] = []
     if len(facts.skills) < 5:
         tips.append("List your skills in one place (languages, frameworks, tools): matching "
                     "reads them first.")  # fmt: skip
-    if not facts.projects:
+    if working:
+        if not any(_NUMBER.search(" ".join(b.text for b in e.bullets)) for e in facts.experience):
+            tips.append("Put a result with a number in your job bullets (revenue, latency, "
+                        "users, time saved): it's what hiring managers look for.")  # fmt: skip
+    elif not facts.projects:
         tips.append("Add 2–3 projects. For students, projects count as much as experience.")
     elif not any(_NUMBER.search(" ".join(b.text for b in p.bullets)) for p in facts.projects):
         tips.append("Put a number in your project bullets (users, speed-up, accuracy): founders "
                     "notice results, not tasks.")  # fmt: skip
     if not links.github and not links.portfolio:
         tips.append("Add a GitHub or portfolio link so people can see your work.")
-    if not facts.education:
+    if not facts.education and not working:
         tips.append("Add your degree, college and graduation year: many listings filter by batch.")
     return tips
 

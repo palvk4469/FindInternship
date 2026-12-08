@@ -5,7 +5,7 @@ import re
 from app.models import Job
 from app.schemas.preferences import PreferencesData
 from app.services.matching.geo import onsite_ok, remote_ok
-from app.sources.normalize import level_of, normalize_company
+from app.sources.normalize import LEVEL_FLOOR_YEARS, level_of, min_years_of, normalize_company
 
 REASONS = {
     "job_type": "Not a job type you want",
@@ -19,7 +19,7 @@ REASONS = {
     "batch": "For a different graduation year",
     "duration": "Longer than you want",
     "risky": "Looks risky (fees, commission-only or similar)",
-    "experience": "Needs more experience than a student has",
+    "experience": "Asks for more experience than you have",
 }
 
 BLOCKING_FLAGS = {"fee_required", "mlm", "commission_only", "messaging_only", "implausible_pay"}
@@ -47,6 +47,22 @@ def batch_years(text: str) -> set[int]:
 def job_level(job: Job) -> str:
     """The stored level, or worked out now for a listing stored before levels were."""
     return job.level or level_of(job.role, job.description, job.job_type)
+
+
+def years_asked(job: Job) -> int | None:
+    """Years of experience a job asks for: what it says, else what its level usually means.
+    None when it says neither, and for internships."""
+    if job.job_type == "internship":
+        return None
+    if job.min_years is not None:
+        return job.min_years
+    if (said := min_years_of(job.role, job.description, job.job_type)) is not None:
+        return said  # stored before min_years was
+    return LEVEL_FLOOR_YEARS.get(job_level(job))
+
+
+# A job asking for one year more than someone has is still worth a look; two is not.
+STRETCH_YEARS = 1
 
 
 def hard_filter(job: Job, prefs: PreferencesData) -> str | None:
@@ -85,6 +101,7 @@ def hard_filter(job: Job, prefs: PreferencesData) -> str | None:
         and job.duration_months > prefs.max_duration_months
     ):
         return "duration"
-    if job.job_type != "internship" and job_level(job) in ("mid", "senior"):
+    asked = years_asked(job)
+    if asked is not None and asked > (prefs.experience_years or 0) + STRETCH_YEARS:
         return "experience"
     return None

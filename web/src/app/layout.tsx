@@ -22,12 +22,12 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "FindIntern", template: "%s · FindIntern" },
   description:
-    "FindIntern checks job sites for you, shows the internships and fresher jobs that fit, and prepares your resume and cover letter for each one. Free and open source.",
+    "FindIntern checks job sites for you, shows the internships, fresher jobs and experienced roles that fit, and prepares your resume and cover letter for each one. Free and open source.",
   openGraph: {
     siteName: "FindIntern",
     title: "FindIntern — Find internships you can actually get",
     description:
-      "Find internships and fresher jobs that fit and see how much work each is to apply for. Your resume and answers come ready from confirmed facts only. You decide what gets sent.",
+      "Find internships, fresher jobs and roles at your experience level, and see how much work each is to apply for. Your resume and answers come ready from confirmed facts only. You decide what gets sent.",
     type: "website",
   },
   twitter: {

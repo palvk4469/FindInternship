@@ -59,7 +59,7 @@ def check(subject: str, body: str, company: str) -> Quality:
     if not _ASK.search(body):
         score -= 15
         notes.append("End with one small, clear ask, like a 15-minute call or being considered "
-                     "for an internship.")  # fmt: skip
+                     "for the role.")  # fmt: skip
     if _SPAM.search(body) or sum(1 for w in body.split() if len(w) > 3 and w.isupper()) > 2:
         score -= 10
         notes.append("Avoid words and capitals that look like spam.")

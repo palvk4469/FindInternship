@@ -13,7 +13,8 @@ from app.sources.normalize import normalize_role
 
 # Level words say nothing about the *field*; job type is filtered separately.
 _LEVEL_WORDS = {"intern", "interns", "trainee", "fresher", "freshers", "junior", "jr",
-                "associate", "graduate", "entry", "level", "apprentice"}  # fmt: skip
+                "associate", "graduate", "entry", "level", "apprentice", "senior", "sr",
+                "lead", "staff", "principal", "mid", "ii", "iii"}  # fmt: skip
 _ACRONYMS = {
     "sde": "software development engineer",
     "swe": "software engineer",

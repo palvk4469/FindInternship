@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- People with work experience are served too. FindIntern counts years of work from the resume's job dates (overlaps counted once, internships and college roles left out, "5+ years of experience" in the resume used when dates are missing) and shows it on the "Looks right?" check, where it can be changed. With 2 or more years, it looks for full-time roles only, suggests the person's own recent titles as roles, and "Looking for" starts at "Experienced roles".
+- Matching follows experience instead of hiding every experienced role. A job is hidden only when it asks for more than a year beyond the person's experience; one year beyond shows with a note ("Asks for 5 years, and you have 4"), and fitting jobs say so. Jobs meant for freshers are still shown to experienced people, with a note, so career switchers can find them.
+- Jobs record the years they ask for (`jobs.min_years`), and levels are now entry (0-1 years), mid (2-4, or "II"), senior (5-7, or senior, lead, manager) and lead (8+, or staff, principal, director). "Experienced roles" is a new "Looking for" choice and search word ("experienced", "lateral"), with pay steps up to 50 LPA.
+- Profile fields for current CTC, expected CTC (in LPA) and notice period, used to answer those questions on application forms, along with total years of experience. People between jobs get "Immediately" for notice period, and "(student)" is only given as a current company for students.
 - FindIntern can be installed to a phone's home screen. It has a web app manifest and app icons, and opens full screen like an app.
 - The dashboard lists the student's five best matches at the top.
 - A one-tap card on the dashboard and matches page sends the 3 best new matches to Telegram every morning.
@@ -27,6 +31,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `SOLO_HARVEST_EVERY_HOURS`: while the offload worker is offline, the main server runs the hourly job boards at most this often, so a small server stays quick.
 
 ### Changed
+- Match scoring, cover letters, outreach and referral emails, form answers and interview prep speak to the person's stage: a student, a new graduate or an experienced professional. Experienced people get prep questions about their current role and why they're moving, and stories from their jobs before their projects. The home page keeps its student focus and adds one line for people already working.
 - The home page says plainly that FindIntern is free (no premium plan, no card, no cap on applications), with a short band on what that means: free features, nothing sent without the student's say-so, and no applying where a site forbids it.
 - Onboarding is two steps: upload a resume, then one "Looks right?" check of roles, job types, batch and cities. Matching starts as soon as the resume is read, and the matches page shows progress until the first results arrive.
 - Checking your details, connecting email and adding an AI key are no longer onboarding steps. They're asked for where they're needed (the first application) and stay on the dashboard checklist.

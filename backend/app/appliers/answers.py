@@ -21,6 +21,7 @@ from rapidfuzz import fuzz
 from app.models import Job, Profile
 from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ProfileFacts
+from app.services import career
 from app.services.llm import LLMError, LLMProvider
 from app.services.resume.guard import guard_cover_letter
 from app.sources import SOURCES
@@ -116,18 +117,45 @@ def _expected_pay(monthly: int | None, job_type: str) -> str:
     return f"₹{monthly * 12 / 100_000:.1f} LPA (₹{monthly:,} per month)"
 
 
+def _lpa(yearly: int | None) -> str:
+    return f"₹{yearly / 100_000:.1f} LPA" if yearly else ""
+
+
+def _expected(ctx: AnswerContext) -> str:
+    p = ctx.profile
+    if p.expected_ctc and ctx.job.job_type != "internship":
+        return _lpa(p.expected_ctc)
+    return _expected_pay(p.expected_stipend, ctx.job.job_type)
+
+
+def _years(ctx: AnswerContext) -> str:
+    years = career.experience(ctx.prefs, ctx.facts)
+    return str(years)
+
+
+def _notice(ctx: AnswerContext) -> str:
+    p = ctx.profile
+    if p.notice_period_days is not None:
+        return "Immediately" if p.notice_period_days == 0 else f"{p.notice_period_days} days"
+    if p.availability:
+        return p.availability
+    working = career.experience(ctx.prefs, ctx.facts) >= career.EXPERIENCED_FROM
+    # Between jobs: free to join now. Students' dates depend on college, so they answer.
+    return "Immediately" if working and career.current_job(ctx.facts) is None else ""
+
+
 def _first_last(full: str) -> tuple[str, str]:
     parts = full.split()
     return (parts[0], " ".join(parts[1:])) if parts else ("", "")
 
 
-def _current_org(facts: ProfileFacts) -> str:
-    for e in facts.experience:
-        if e.end.strip().lower() in ("", "present", "current", "now", "ongoing"):
-            return e.company
-    if facts.education:
+def _current_org(ctx: AnswerContext) -> str:
+    facts = ctx.facts
+    if job := career.current_job(facts):
+        return job.company
+    if facts.education and career.stage(ctx.prefs, facts) == "student":
         return f"{facts.education[0].institution} (student)"
-    return ""
+    return ""  # between jobs: theirs to answer
 
 
 def _grad_year(ctx: AnswerContext) -> str:
@@ -164,7 +192,7 @@ def _profile_value(f: FormField, ctx: AnswerContext) -> str | None:
         ),
         (
             r"current (company|employer|organi[sz]ation)|^org(anization)?$|^company$",
-            lambda: _current_org(facts),
+            lambda: _current_org(ctx),
         ),
     ]
     questions: list[tuple[str, Any]] = [
@@ -176,9 +204,14 @@ def _profile_value(f: FormField, ctx: AnswerContext) -> str | None:
         (r"\b(c?gpa|grade|percentage|cpi)\b", lambda: edu.grade if edu else ""),
         (r"cover letter", lambda: ctx.cover_letter),
         (r"(expected|desired).*(salary|stipend|ctc|compensation)|(salary|stipend|ctc).*expect",
-         lambda: _expected_pay(p.expected_stipend, ctx.job.job_type)),
-        (r"notice period|earliest.*(start|join)|when can you (start|join)|availab|start date",
-         lambda: p.availability),
+         lambda: _expected(ctx)),
+        (r"(current|present|last drawn).*(salary|ctc|compensation)|(salary|ctc).*(current|present)",
+         lambda: _lpa(p.current_ctc)),
+        (r"(years|yrs).{0,20}(experience|exp\b)|(total|relevant|work) experience|how much "
+         r"experience", lambda: _years(ctx)),
+        (r"notice period", lambda: _notice(ctx)),
+        (r"earliest.*(start|join)|when can you (start|join)|availab|start date",
+         lambda: p.availability or _notice(ctx)),
         (r"work authori[sz]ation|authori[sz]ed to work|eligible to work|right to work",
          lambda: p.work_authorization),
     ]  # fmt: skip
@@ -306,9 +339,9 @@ class _Answers(BaseModel):
     answers: list[_Answer]
 
 
-AI_PROMPT = """You help a student fill in a job application form. Answer each question using ONLY
-the student's facts. If the facts don't let you answer truthfully, set `confident` to false and
-leave `answer` empty; the student will answer it. Never guess personal circumstances
+AI_PROMPT = """You help a job seeker fill in a job application form. Answer each question using
+ONLY their facts. If the facts don't let you answer truthfully, set `confident` to false and
+leave `answer` empty; they will answer it. Never guess personal circumstances
 (availability, location, visa, salary, referrals, consent).
 
 - For questions with `options`, `answer` must be exactly one of the options (for checkbox
