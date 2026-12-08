@@ -20,7 +20,7 @@ Anyone can drop a resume or LinkedIn PDF at `/try` to see which open internships
 
 **Two ways to use it**, with the same code: run your own copy with Docker (below), or host one for other people ([free on Azure for Students](docs/deploy-azure.md)).
 
-> **Status: v0.1, feature-complete for self-hosting.** Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+> **Status: v2.0, feature-complete for self-hosting.** Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Principles
 
