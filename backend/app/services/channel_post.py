@@ -31,10 +31,20 @@ async def pick(session: AsyncSession, size: int = POST_SIZE) -> list[Job]:
             continue
         companies.add(job.company_norm)
         picked.append(job)
-    # Known stipends first, highest first; the rest keep their newest-first order.
-    picked.sort(key=lambda j: (j.stipend_max is None and j.stipend_min is None,
-                               -(j.stipend_max or j.stipend_min or 0)))  # fmt: skip
+    # Known stipends first, by the pay that's guaranteed (the bottom of a range: "₹2,500 -
+    # 55,000" is a ₹2,500 internship); the rest keep their newest-first order.
+    picked.sort(key=lambda j: (j.stipend_min is None, -(j.stipend_min or 0)))
     return picked[:size]
+
+
+def _place(job: Job) -> str:
+    """Remote, or the first two places of a long list: "Pune, Mumbai +10 more"."""
+    if job.workplace == "remote":
+        return "Remote"
+    places = [p.strip() for p in (job.location or "").split(",") if p.strip()]
+    if len(places) <= 2:
+        return ", ".join(places) or "India"
+    return f"{', '.join(places[:2])} +{len(places) - 2} more"
 
 
 def render(jobs: list[Job], site: str, now: datetime | None = None) -> str:
@@ -42,8 +52,7 @@ def render(jobs: list[Job], site: str, now: datetime | None = None) -> str:
     today = (now or datetime.now(UTC)).strftime("%-d %b")
     out = [f"*Fresh paid internships · {today}*", ""]
     for n, job in enumerate(jobs, 1):
-        where = "Remote" if job.workplace == "remote" else (job.location or "India")
-        details = " · ".join(p for p in (where, pay_text(job)) if p)
+        details = " · ".join(p for p in (_place(job), pay_text(job)) if p)
         out += [f"{n}. *{job.role}* · {job.company}", f"   {details}", f"   {job.url}", ""]
     out.append(
         f"Want the ones that fit *your* resume, with the cover letter written for you? "
