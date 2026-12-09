@@ -55,6 +55,28 @@ async def test_main_worker_hands_heavy_jobs_to_an_online_offload_worker(
     assert ran == ["lever", "ashby"]
 
 
+async def test_offload_only_keeps_heavy_jobs_off_the_main_server(
+    monkeypatch: MonkeyPatch,
+) -> None:
+    ran: list[str] = []
+
+    @worker.offloadable
+    async def harvest_due(ctx: dict[str, Any]) -> str:
+        ran.append("harvest")
+        return "ran"
+
+    monkeypatch.setattr(get_settings(), "offload_only", True)
+    redis = FakeRedis()
+    ctx = {"redis": redis}
+    assert await harvest_due(ctx) == "waiting for the offload worker"  # offline: it waits
+    assert ran == [] and redis.queued == []
+    await redis.set(OFFLOAD_HEARTBEAT_KEY, "now")
+    assert await harvest_due(ctx) == "offloaded"  # back: handed over as usual
+    monkeypatch.setattr(get_settings(), "worker_role", "offload")
+    assert await harvest_due(ctx) == "ran"  # the offload worker itself still runs it
+    assert ran == ["harvest"]
+
+
 async def test_offload_worker_sends_matching_back_to_the_main_queue(
     monkeypatch: MonkeyPatch,
 ) -> None:

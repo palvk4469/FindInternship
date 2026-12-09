@@ -241,10 +241,13 @@ When it goes quiet for 90 seconds, the main worker runs them itself again.
    `docker compose -f offload-worker.compose.yml up -d`.
 4. System (admin) shows the offload worker as online.
 
-While the second machine is offline, the main server harvests by itself. A Greenhouse sweep then
-takes 15-20 minutes and pushes the web and API services into swap. Set
-`SOLO_HARVEST_EVERY_HOURS=6` in `.env` to run the hourly job boards at most every 6 hours during
-those gaps; nothing changes while the offload worker is online.
+While the second machine is offline, the main server harvests by itself. On a 1 GB server a
+Greenhouse sweep then takes over 30 minutes and pushes the web and API services into swap, so
+pages hang. Set `OFFLOAD_ONLY=true` in `.env` to keep the main server for the site alone:
+harvests, board mining, hiring signals, mail sync and coding profiles then wait until the
+offload worker is back, and the site keeps the jobs it already has (jobs a harvest hasn't seen
+for 21 days close). If you would rather keep harvesting during short gaps, leave it off and set
+`SOLO_HARVEST_EVERY_HOURS=6` instead, to run the hourly job boards at most every 6 hours.
 
 Redis has no password, so anyone on the tailnet can reach it: keep the tailnet to your own
 machines, or restrict ports 15432 and 16379 to the worker machine in the tailnet's access rules.
