@@ -96,6 +96,11 @@ def offloadable(
                 _queue_name=OFFLOAD_QUEUE,
             )
             return "offloaded"
+        if get_settings().worker_role == "main" and get_settings().offload_only:
+            # The site comes first: this waits for the offload worker (the next scheduled run
+            # after it is back), rather than slowing the main server down.
+            log.info("%s waits for the offload worker, which is offline", fn.__name__)
+            return "waiting for the offload worker"
         return await fn(ctx, *args)
 
     return run
