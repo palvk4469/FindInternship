@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Fixed
+- A harvest cut off by the job timeout no longer runs again straight away. A source too big for the main server alone (with the offload worker down) was re-run every hour, timing out each time while the server swapped and pages hung. A cut-off run is now retried once, then the source waits its usual interval.
+- Signed-in pages no longer sit on "Loading…" forever when the server is briefly unreachable. They say so, try again by themselves, and offer a "Try again" button.
 - When a worker restart (a deploy) interrupts reading an application form or writing an email, FindIntern tries again on its own, up to twice, before asking the student. Before, the student had to come back and press "Try reading it again".
 - "Member of Technical Staff", the plain engineer title at some companies, is no longer read as a staff-level (lead) role, so it shows for people with fewer years.
 

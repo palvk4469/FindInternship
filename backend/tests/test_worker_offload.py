@@ -146,6 +146,30 @@ async def test_sweep_clears_a_run_its_worker_left_behind() -> None:
         assert state is not None and state.last_run_at == state.last_success_at  # due again
 
 
+async def test_a_run_cut_off_twice_waits_its_interval() -> None:
+    """A source too big for the job timeout used to run again every hour, timing out each time
+    while the small main server swapped and pages hung."""
+    from datetime import UTC, datetime, timedelta
+
+    from app.db import SessionLocal
+    from app.models import HarvestRun, SourceState
+
+    now = datetime.now(UTC)
+    async with SessionLocal() as s:
+        s.add(SourceState(name="greenhouse", last_run_at=now - timedelta(minutes=40),
+                          last_success_at=now - timedelta(hours=7)))  # fmt: skip
+        s.add(HarvestRun(source="greenhouse", status="failed", error=worker.INTERRUPTED,
+                         started_at=now - timedelta(hours=2)))  # fmt: skip
+        s.add(HarvestRun(source="greenhouse", status="running",
+                         started_at=now - timedelta(minutes=40)))  # fmt: skip
+        await s.commit()
+
+    assert (await worker.sweep_jobs({}))["interrupted"] == 1
+    async with SessionLocal() as s:
+        state = await s.get(SourceState, "greenhouse")
+        assert state is not None and state.last_run_at > now - timedelta(hours=1)  # not due
+
+
 async def test_heartbeat_survives_a_failed_write() -> None:
     """One Redis timeout used to end the heartbeat for good, so the main server ran every heavy
     job itself until the offload worker restarted."""
