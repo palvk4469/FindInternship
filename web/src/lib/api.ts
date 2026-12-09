@@ -15,6 +15,8 @@ type Options = {
   form?: FormData;
   /** A list sends the parameter once per value: ?workplace=remote&workplace=hybrid. */
   query?: Record<string, string | string[]>;
+  /** Give up after this long, so a stuck request can be retried instead of waiting forever. */
+  timeoutMs?: number;
 };
 
 function messageFrom(detail: unknown): string {
@@ -44,6 +46,7 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
       headers: opts.json !== undefined ? { "Content-Type": "application/json" } : undefined,
       body: opts.form ?? (opts.json !== undefined ? JSON.stringify(opts.json) : undefined),
       credentials: "same-origin",
+      signal: opts.timeoutMs ? AbortSignal.timeout(opts.timeoutMs) : undefined,
     });
   } catch {
     throw new ApiError(0, "Can't reach the server. Check that FindIntern is running.");

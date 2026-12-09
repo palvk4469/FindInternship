@@ -127,28 +127,46 @@ async def _beat(redis: ArqRedis, every: float = OFFLOAD_BEAT_SECONDS) -> None:
         await asyncio.sleep(every)
 
 
+INTERRUPTED = "Interrupted by worker restart"
+
+
 async def cleanup_interrupted_harvests(stale_after: timedelta = timedelta(minutes=30)) -> int:
-    """Mark orphaned 'running' harvest_runs (from worker restarts during deploys) as failed."""
+    """Mark orphaned 'running' harvest_runs (from worker restarts during deploys) as failed.
+
+    Their source is made due again, once: if its run before was cut off too, the source most
+    likely outgrows the job timeout (a big source on the small main server, with the offload
+    worker down). Running it again at once would time out again every hour and starve the site,
+    so it waits its usual interval instead."""
     now = datetime.now(UTC)
     async with SessionLocal() as session:
-        sources = list(
-            await session.scalars(
+        cut = (
+            await session.execute(
                 update(HarvestRun)
                 .where(HarvestRun.status == "running", HarvestRun.started_at < now - stale_after)
-                .values(status="failed", finished_at=now, error="Interrupted by worker restart")
-                .returning(HarvestRun.source)
+                .values(status="failed", finished_at=now, error=INTERRUPTED)
+                .returning(HarvestRun.source, HarvestRun.started_at)
             )
-        )
-        if sources:
+        ).all()
+        retry = set()
+        for source, started in cut:
+            before = await session.scalar(
+                select(HarvestRun.error)
+                .where(HarvestRun.source == source, HarvestRun.started_at < started)
+                .order_by(HarvestRun.started_at.desc())
+                .limit(1)
+            )
+            if before != INTERRUPTED:
+                retry.add(source)
+        if retry:
             # The run set last_run_at when it started, so the source would wait a whole interval.
             # Make it due again by going back to its last successful run.
             await session.execute(
                 update(SourceState)
-                .where(SourceState.name.in_(set(sources)))
+                .where(SourceState.name.in_(retry))
                 .values(last_run_at=SourceState.last_success_at)
             )
         await session.commit()
-        return len(sources)
+        return len(cut)
 
 
 async def main_startup(ctx: dict[str, Any]) -> None:
