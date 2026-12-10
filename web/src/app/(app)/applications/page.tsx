@@ -89,7 +89,7 @@ export default function ApplicationsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <GlassTabs
             aria-label="Applications view mode"
             value={view ?? "kanban"}

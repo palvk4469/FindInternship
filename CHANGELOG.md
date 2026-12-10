@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `OFFLOAD_ONLY`: keeps the main server for the site alone. Harvests, board mining, hiring signals, mail sync and coding profiles run only on the offload worker, and wait for it while it is offline instead of slowing the site down.
 
 ### Fixed
+- Pages no longer slide sideways on phones. The top bar was a few pixels wider than a 360 px screen, the width of most Android phones; it now fits down to 320 px. The profile and applications button rows wrap, and the page clips any stray overflow.
 - A harvest cut off by the job timeout no longer runs again straight away. A source too big for the main server alone (with the offload worker down) was re-run every hour, timing out each time while the server swapped and pages hung. A cut-off run is now retried once, then the source waits its usual interval.
 - Signed-in pages no longer sit on "Loading…" forever when the server is briefly unreachable. They say so, try again by themselves, and offer a "Try again" button.
 - When a worker restart (a deploy) interrupts reading an application form or writing an email, FindIntern tries again on its own, up to twice, before asking the student. Before, the student had to come back and press "Try reading it again".

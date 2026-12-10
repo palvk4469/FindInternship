@@ -46,7 +46,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 px-3 pt-3">
-      <nav aria-label="Main" className="glass mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 rounded-full border pr-2 pl-5">
+      <nav aria-label="Main" className="glass mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 rounded-full border pr-1.5 pl-4 sm:gap-4 sm:pr-2 sm:pl-5">
         <div className="flex items-center gap-6">
           <SiteLogo />
           <div className="hidden items-center gap-0.5 md:flex">
@@ -67,8 +67,11 @@ export function SiteHeader() {
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          <ThemeToggle />
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          {/* On the smallest phones the theme switch moves into the menu, so the bar fits. */}
+          <span className="hidden min-[360px]:contents">
+            <ThemeToggle />
+          </span>
           <a
             href={REPO_URL}
             target="_blank"
@@ -128,6 +131,10 @@ export function SiteHeader() {
             >
               Log in
             </Link>
+            <div className="mt-1 flex items-center justify-between px-4 py-1 text-[15px] font-medium text-label min-[360px]:hidden">
+              <span>Theme</span>
+              <ThemeToggle />
+            </div>
           </div>
         </div>
       )}
