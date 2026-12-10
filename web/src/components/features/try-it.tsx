@@ -155,8 +155,8 @@ export function TryIt() {
           onValueChange={setMode}
           size="md"
           options={[
-            { value: "pdf", label: "Resume / LinkedIn PDF" },
-            { value: "text", label: "Paste profile text" },
+            { value: "pdf", label: "Upload PDF" },
+            { value: "text", label: "Paste text" },
           ]}
         />
         <div className="flex flex-wrap items-center gap-3">

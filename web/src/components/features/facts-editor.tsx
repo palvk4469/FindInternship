@@ -84,7 +84,7 @@ function Section<T>({
 }) {
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-separator bg-fill p-4">
-      <div className="flex items-center justify-between border-b border-separator pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-separator pb-3">
         <div className="flex items-center gap-2">
           <div className="text-zinc-500 dark:text-zinc-400">{icon}</div>
           <h3 className="font-semibold text-sm text-zinc-900 dark:text-white">{title}</h3>

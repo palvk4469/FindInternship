@@ -288,6 +288,13 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Never let the page slide sideways on a phone. `clip`, unlike `hidden`, makes no scroll
+   container, so sticky headers keep working. */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
