@@ -119,6 +119,39 @@ export const JOB_SORT_OPTIONS = [
   { value: "deadline", label: "Closing soon" },
 ] as const;
 
+/** The sort choices: "Best match" (title has the words first) only makes sense while searching. */
+export function jobSortOptions(searching: boolean) {
+  return searching ? [{ value: "relevance", label: "Best match" }, ...JOB_SORT_OPTIONS] : JOB_SORT_OPTIONS;
+}
+
+/** What the Sort select shows: "relevance" with nothing typed is just the newest first. */
+export function shownSort(sort: string, q: string): string {
+  return sort === "relevance" && !q.trim() ? "newest" : sort;
+}
+
+// Keys the backend knows (services/places.py), each matching a city's other names too.
+export const CITY_OPTIONS = [
+  { value: "", label: "Any city" },
+  { value: "bengaluru", label: "Bengaluru" },
+  { value: "delhi-ncr", label: "Delhi NCR" },
+  { value: "mumbai", label: "Mumbai" },
+  { value: "pune", label: "Pune" },
+  { value: "hyderabad", label: "Hyderabad" },
+  { value: "chennai", label: "Chennai" },
+  { value: "kolkata", label: "Kolkata" },
+  { value: "ahmedabad", label: "Ahmedabad" },
+  { value: "kochi", label: "Kochi" },
+] as const;
+
+// Jobs that don't say how much experience they want are always kept.
+export const MAX_YEARS_OPTIONS = [
+  { value: "", label: "Any experience" },
+  { value: "1", label: "Asks 0–1 yr" },
+  { value: "2", label: "Asks up to 2 yrs" },
+  { value: "5", label: "Asks up to 5 yrs" },
+  { value: "8", label: "Asks up to 8 yrs" },
+] as const;
+
 export const JOB_STATUS_OPTIONS = [
   { value: "open", label: "Open only" },
   { value: "closed", label: "Closed" },

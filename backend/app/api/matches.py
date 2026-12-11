@@ -44,10 +44,11 @@ from app.services.llm import for_user, get_llm, llm_available, shared_ai_status
 from app.services.matching.effort import effort_rank_sql
 from app.services.matching.filters import REASONS
 from app.services.matching.visibility import visible_clause
+from app.services.places import escape_like, place_clause
 from app.services.resume.ats import check_pdf
 from app.services.resume.render import RenderError, render_pdf
 from app.services.resume.tailor import facts_hash, tailor
-from app.services.search import JobKind, kind_clause
+from app.services.search import JobKind, asks_at_most, kind_clause, mentions, read_query
 from app.storage import resolve, save_bytes
 from app.workers.queue import enqueue
 
@@ -103,10 +104,6 @@ async def refresh(user: VerifiedUser) -> Message:
     return Message(message="Finding matches… this takes a minute.")
 
 
-def _escape_like(text: str) -> str:
-    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
 @router.get("")
 async def list_matches(
     user: VerifiedUser,
@@ -118,6 +115,7 @@ async def list_matches(
     workplace: Annotated[list[Literal["remote", "hybrid", "onsite"]] | None, Query()] = None,
     source: Annotated[list[str] | None, Query(max_length=20)] = None,
     location: Annotated[str | None, Query(max_length=100)] = None,
+    max_years: Annotated[int | None, Query(ge=0, le=50)] = None,
     min_stipend: Annotated[int | None, Query(ge=0, le=10_000_000)] = None,
     max_age_days: Annotated[int | None, Query(ge=1, le=3650)] = None,
     sort: Literal["best", "newest", "oldest", "stipend", "deadline", "effort"] = "best",
@@ -139,23 +137,22 @@ async def list_matches(
         stmt = stmt.where(
             Match.score >= min_score if min_score is not None else visible_clause(threshold)
         )
-    if q and q.strip():
-        like = f"%{_escape_like(q.strip())}%"
-        stmt = stmt.where(
-            or_(
-                Job.role.ilike(like, escape="\\"),
-                Job.company.ilike(like, escape="\\"),
-                cast(Job.skills, String).ilike(like, escape="\\"),
-            )
-        )
-    if (kind := kind_clause(job_type)) is not None:
+    asked = read_query(q or "", job_type)
+    for term in asked.terms:
+        in_skills = cast(Job.skills, String).ilike(f"%{escape_like(term)}%", escape="\\")
+        stmt = stmt.where(or_(mentions(term), in_skills))
+    if asked.workplace:
+        stmt = stmt.where(Job.workplace == asked.workplace)
+    if (kind := kind_clause(asked.kind)) is not None:
         stmt = stmt.where(kind)
     if workplace:
         stmt = stmt.where(Job.workplace.in_(workplace))
     if source:
         stmt = stmt.where(Job.source.in_(source))
     if location and location.strip():
-        stmt = stmt.where(Job.location.ilike(f"%{_escape_like(location.strip())}%", escape="\\"))
+        stmt = stmt.where(place_clause(location))
+    if max_years is not None:
+        stmt = stmt.where(asks_at_most(max_years))
     if min_stipend:
         # Only listings that state a stipend can be shown to meet a minimum.
         stmt = stmt.where(Job.stipend_max >= min_stipend)

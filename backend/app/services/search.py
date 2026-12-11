@@ -10,10 +10,11 @@ import re
 from dataclasses import dataclass, field
 from typing import Literal
 
-from sqlalchemy import ColumnElement, and_, func, literal_column, or_, select
+from sqlalchemy import ColumnElement, and_, case, func, literal_column, or_, select
 from sqlalchemy.orm import InstrumentedAttribute, aliased
 
 from app.models import Job
+from app.services.places import escape_like, place_clause
 
 JobKind = Literal[
     "", "early", "internship", "fresher", "experienced", "full_time", "part_time", "contract"
@@ -30,6 +31,9 @@ MAX_TERMS = 6
 # same as the index's, or Postgres can't use it.
 SEARCH_DOC_CHARS = 10_000
 _WORD = re.compile(r"[a-z0-9]{2,}")
+# Skill names made of symbols, spelled as words in the document and in searches, so the index
+# can find them. The space in front splits "asp.net" and "vc++" into words of their own.
+SPELLED = (("c++", " cplusplus"), ("c#", " csharp"), (".net", " dotnet"))
 # Skills usually written at the end of another word, which a word-start search would miss.
 _ALSO = {
     "sql": ("mysql", "postgresql", "nosql", "mssql", "plsql", "tsql"),
@@ -48,12 +52,19 @@ def description_document(
     # parts (Postgres would read each as one path or file name).
     # Constants are written into the SQL, not sent as parameters: a prepared statement's
     # generic plan wouldn't know them and couldn't use the index.
-    text = func.translate(
-        func.left(col, literal_column(str(SEARCH_DOC_CHARS))),
-        literal_column("'/.'"),
-        literal_column("'  '"),
-    )
+    text: ColumnElement[str] = func.lower(func.left(col, literal_column(str(SEARCH_DOC_CHARS))))
+    for symbol, word in SPELLED:
+        text = func.replace(text, literal_column(f"'{symbol}'"), literal_column(f"'{word}'"))
+    text = func.translate(text, literal_column("'/.'"), literal_column("'  '"))
     return func.to_tsvector(_simple(), text)
+
+
+def spell_out(term: str) -> str:
+    """A search term written the way the document is (`description_document`)."""
+    term = term.lower()
+    for symbol, word in SPELLED:
+        term = term.replace(symbol, word)
+    return term
 
 
 def _word_query(word: str) -> str:
@@ -65,9 +76,13 @@ def mentions(term: str) -> ColumnElement[bool]:
     """A job whose title, company, place or description mentions the term. Short columns are
     matched anywhere in the text; descriptions by words starting with the term's words
     ("develop" finds "developer"), through the index."""
-    like = f"%{term}%"
-    found = [Job.role.ilike(like), Job.company.ilike(like), Job.location.ilike(like)]
-    if words := _WORD.findall(term.lower()):
+    like = f"%{escape_like(term)}%"
+    found = [
+        Job.role.ilike(like, escape="\\"),
+        Job.company.ilike(like, escape="\\"),
+        place_clause(term),
+    ]
+    if words := _WORD.findall(spell_out(term)):
         other = aliased(Job)
         query = func.to_tsquery(_simple(), " & ".join(f"({_word_query(w)})" for w in words))
         found.append(
@@ -76,8 +91,9 @@ def mentions(term: str) -> ColumnElement[bool]:
             )
         )
     else:
-        # "C++", "C#": nothing the index can look up, so read the descriptions (slow, but rare).
-        found.append(Job.description.ilike(like))
+        # A lone letter ("R"): nothing the index can look up, so read the descriptions (slow,
+        # but rare).
+        found.append(Job.description.ilike(like, escape="\\"))
     return or_(*found)
 
 
@@ -121,6 +137,20 @@ def read_query(q: str, kind: str = "", workplace: str = "") -> Query:
         text = _REMOTE_WORDS.sub(" ", text)
         workplace = "remote"
     return Query([t.lower() for t in text.split()[:MAX_TERMS]], kind, workplace)
+
+
+def asks_at_most(max_years: int) -> ColumnElement[bool]:
+    """Jobs asking for at most this many years of experience, or not saying."""
+    return or_(Job.min_years.is_(None), Job.min_years <= max_years)
+
+
+def title_rank(terms: list[str]) -> ColumnElement[int]:
+    """0 when the title has every search word, 1 when it has some, else 2: "React Developer"
+    comes before a job that mentions React once."""
+    if not terms:
+        return literal_column("0")
+    hits = [Job.role.ilike(f"%{escape_like(t)}%", escape="\\") for t in terms]
+    return case((and_(*hits), 0), (or_(*hits), 1), else_=2)
 
 
 def kind_clause(kind: str) -> ColumnElement[bool] | None:

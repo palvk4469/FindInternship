@@ -18,7 +18,7 @@ import {
 } from "@/components/features/job-list";
 import { Alert, Button, EmptyState } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
-import { JOB_SORT_OPTIONS, LOOKING_FOR, readSearch } from "@/lib/format";
+import { CITY_OPTIONS, jobSortOptions, LOOKING_FOR, MAX_YEARS_OPTIONS, readSearch, shownSort } from "@/lib/format";
 import type { Job } from "@/lib/types";
 
 type Page = { items: Job[]; total: number; page: number; page_size: number };
@@ -36,7 +36,9 @@ type Filters = {
   job_type: string;
   workplace: string;
   max_age_days: string;
-  sort: "newest" | "oldest" | "stipend" | "deadline" | "effort";
+  location: string;
+  max_years: string;
+  sort: "relevance" | "newest" | "oldest" | "stipend" | "deadline" | "effort";
   paid_only: boolean;
 };
 
@@ -47,7 +49,9 @@ const DEFAULT_FILTERS: Filters = {
   job_type: "internship",
   workplace: "",
   max_age_days: "30",
-  sort: "newest",
+  location: "",
+  max_years: "",
+  sort: "relevance",
   paid_only: true,
 };
 
@@ -83,7 +87,7 @@ export function PublicJobs() {
       for (const [k, v] of Object.entries(filters)) {
         if (v === true) params[k] = "true";
         else if (typeof v === "string" && v !== "") {
-          if (k === "sort" && v === "newest") continue;
+          if (k === "sort" && v === "relevance") continue;
           params[k] = v;
         }
       }
@@ -167,11 +171,27 @@ export function PublicJobs() {
           <div className="absolute right-1.5"><Button type="submit" size="sm">Search</Button></div>
         </div>
         <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
-          <ToolbarSelect label="Looking for" value={filters.job_type} onChange={(e) => set({ job_type: e.target.value })}>
+          <ToolbarSelect
+            label="Looking for"
+            value={filters.job_type}
+            onChange={(e) => set({ job_type: e.target.value, ...(e.target.value === "internship" ? { max_years: "" } : {}) })}
+          >
             {LOOKING_FOR.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </ToolbarSelect>
+          <ToolbarSelect label="City" value={filters.location} onChange={(e) => set({ location: e.target.value })}>
+            {CITY_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </ToolbarSelect>
+          {filters.job_type !== "internship" && (
+            <ToolbarSelect label="Experience asked" value={filters.max_years} onChange={(e) => set({ max_years: e.target.value })}>
+              {MAX_YEARS_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </ToolbarSelect>
+          )}
           <ToolbarSelect label="Where" value={filters.workplace} onChange={(e) => set({ workplace: e.target.value })}>
             <option value="">Anywhere</option>
             <option value="remote">Remote</option>
@@ -193,8 +213,8 @@ export function PublicJobs() {
               </>
             )}
           </span>
-          <ToolbarSelect label="Sort by" value={filters.sort} onChange={(e) => set({ sort: e.target.value as Filters["sort"] })}>
-            {JOB_SORT_OPTIONS.map((o) => (
+          <ToolbarSelect label="Sort by" value={shownSort(filters.sort, filters.q)} onChange={(e) => set({ sort: e.target.value as Filters["sort"] })}>
+            {jobSortOptions(Boolean(filters.q.trim())).map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </ToolbarSelect>

@@ -7,6 +7,7 @@ jobs that the same search would list.
 from typing import Any
 
 from app.models import Job, Watch
+from app.services.places import CITY_NAMES, in_place
 from app.services.search import kind_matches, read_query
 
 
@@ -22,6 +23,11 @@ def passes_filters(job: Job, filters: dict[str, Any], query: str = "") -> bool:
         return False
     if filters.get("paid_only") and job.stipend_min is not None and job.stipend_min <= 0:
         return False
+    if (place := filters.get("location")) and not in_place(job.location or "", str(place)):
+        return False
+    max_years = filters.get("max_years")
+    if max_years is not None and job.min_years is not None and job.min_years > max_years:
+        return False
     min_stipend = filters.get("min_stipend")
     return not (min_stipend and (job.stipend_max is None or job.stipend_max < min_stipend))
 
@@ -35,7 +41,7 @@ def matches_watch(watch: Watch, job: Job) -> bool:
     if not terms:
         return True
     text = " ".join((job.role, job.company, job.location, job.description)).lower()
-    return all(term in text for term in terms)
+    return all(term in text or in_place(job.location or "", term) for term in terms)
 
 
 def describe(watch: Watch) -> str:
@@ -58,6 +64,10 @@ def describe(watch: Watch) -> str:
         )  # fmt: skip
     if filters.get("min_stipend"):
         extra.append(f"₹{int(filters['min_stipend']):,}+/month")
+    if place := filters.get("location"):
+        extra.append(f"in {CITY_NAMES.get(str(place), str(place))}")
+    if filters.get("max_years") is not None:
+        extra.append(f"asking ≤ {int(filters['max_years'])} yrs")
     if extra:
         parts.append(" ".join(extra))
     return ", ".join(parts) or "All new jobs"

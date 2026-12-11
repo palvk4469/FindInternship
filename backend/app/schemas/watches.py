@@ -15,6 +15,8 @@ class WatchFilters(BaseModel):
     workplace: Literal["", "remote", "hybrid", "onsite"] = ""
     paid_only: bool = False
     min_stipend: int | None = Field(default=None, ge=0, le=10_000_000)
+    location: str = Field(default="", max_length=100)
+    max_years: int | None = Field(default=None, ge=0, le=50)
 
 
 class WatchIn(BaseModel):

@@ -17,6 +17,14 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin, UUIDPk
 
+# Word search over descriptions; services/search.py builds the same expression, with C++, C# and
+# .NET spelled as words so the index can find them.
+DESCRIPTION_SEARCH = (
+    "to_tsvector('simple'::regconfig, translate(replace(replace(replace("
+    "lower(left(description, 10000)), 'c++', ' cplusplus'), 'c#', ' csharp'), "
+    "'.net', ' dotnet'), '/.', '  '))"
+)
+
 
 class Job(UUIDPk, TimestampMixin, Base):
     """A listing from one source. The same opening on several sites is linked by `duplicate_of`
@@ -29,9 +37,7 @@ class Job(UUIDPk, TimestampMixin, Base):
         # Word search over descriptions (services/search.py keeps the same expression).
         Index(
             "ix_jobs_description_search",
-            text(
-                "to_tsvector('simple'::regconfig, translate(left(description, 10000), '/.', '  '))"
-            ),
+            text(DESCRIPTION_SEARCH),
             postgresql_using="gin",
         ),
     )

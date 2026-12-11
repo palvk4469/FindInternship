@@ -157,6 +157,7 @@ async def test_search_reads_descriptions_through_the_index(user_client: AsyncCli
         "2": ("Data Intern", "You will write PostgreSQL and MySQL queries every day."),
         "3": ("Systems Intern", "Performance work in modern C++ and Rust."),
         "4": ("Design Intern", "Wireframes in Figma for our developer tools."),
+        "5": ("Backend Intern", "Services in C# on ASP.NET Core."),
     }
     async with SessionLocal() as s:
         s.add_all(make_job(external_id=k, url=f"https://example.com/j/{k}", role=role,
@@ -170,7 +171,39 @@ async def test_search_reads_descriptions_through_the_index(user_client: AsyncCli
     assert await roles("react") == {"Frontend Intern"}  # inside "TypeScript/Node/React"
     assert await roles("node") == {"Frontend Intern"}
     assert await roles("sql") == {"Data Intern"}  # "PostgreSQL", "MySQL"
-    assert await roles("c++") == {"Systems Intern"}  # nothing to index: read as before
+    assert await roles("c++") == {"Systems Intern"}  # spelled "cplusplus" in the index
+    assert await roles("c#") == {"Backend Intern"}
+    assert await roles(".net") == {"Backend Intern"}  # inside "ASP.NET"
+    assert await roles("asp.net") == {"Backend Intern"}
     assert await roles("develop") == {"Design Intern"}  # word starts: "developer"
     assert await roles("figma react") == set()  # every word must match
     assert await roles("data") == {"Data Intern"}  # titles still match anywhere
+
+
+async def test_city_experience_and_best_match(user_client: AsyncClient) -> None:
+    """The City filter knows a city's other names; "Experience asked" keeps jobs that don't say;
+    searching puts jobs with the words in the title first."""
+    async with SessionLocal() as s:
+        s.add_all([
+            make_job(external_id="a", url="https://example.com/j/a", canonical_key="a",
+                     role="Software Engineer", location="Bangalore, India", min_years=1,
+                     description="We use React every day."),
+            make_job(external_id="b", url="https://example.com/j/b", canonical_key="b",
+                     role="React Developer", location="Gurugram, Haryana", min_years=4,
+                     description="Frontend work."),
+            make_job(external_id="c", url="https://example.com/j/c", canonical_key="c",
+                     role="Data Analyst", location="Pune", description="SQL and dashboards."),
+        ])  # fmt: skip
+        await s.commit()
+
+    async def roles(**params: object) -> list[str]:
+        page = (await user_client.get("/api/jobs", params=params)).json()
+        return [j["role"] for j in page["items"]]
+
+    assert await roles(location="bengaluru") == ["Software Engineer"]
+    assert await roles(location="delhi-ncr") == ["React Developer"]
+    assert await roles(q="react bangalore") == ["Software Engineer"]  # a city typed in search
+    assert set(await roles(max_years=2)) == {"Software Engineer", "Data Analyst"}  # unstated kept
+    assert (await roles(q="react"))[0] == "React Developer"  # title hit first
+    public = (await user_client.get("/api/public/jobs", params={"location": "pune"})).json()
+    assert [j["role"] for j in public["items"]] == ["Data Analyst"]

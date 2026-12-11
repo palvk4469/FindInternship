@@ -11,21 +11,25 @@ from app.models import Job
 from app.schemas.jobs import AlsoOn, JobDetail, JobOut, JobPage, SignalBrief
 from app.services.companies import guide_for
 from app.services.matching.effort import effort_rank_sql
-from app.services.search import JobKind, kind_clause, mentions, read_query
+from app.services.places import place_clause
+from app.services.search import JobKind, asks_at_most, kind_clause, mentions, read_query, title_rank
 from app.services.signals import latest_by_company
 from app.sources.normalize import normalize_company
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
-JobSort = Literal["newest", "oldest", "stipend", "deadline", "effort"]
+# "relevance" puts jobs whose title has the search words first; with no search it is "newest".
+JobSort = Literal["relevance", "newest", "oldest", "stipend", "deadline", "effort"]
 
 
 def listing_timestamp() -> ColumnElement[datetime]:
     return func.coalesce(Job.posted_at, Job.first_seen)
 
 
-def job_order_by(sort: JobSort = "newest") -> tuple[ColumnElement[Any], ...]:
+def job_order_by(sort: JobSort = "newest", q: str = "") -> tuple[ColumnElement[Any], ...]:
     ts = listing_timestamp()
+    if sort == "relevance" and (terms := read_query(q).terms):
+        return (title_rank(terms), ts.desc(), Job.first_seen.desc())
     if sort == "oldest":
         return (ts.asc(), Job.first_seen.asc())
     if sort == "stipend":
@@ -41,7 +45,7 @@ def filtered_jobs(
     q: str = "", source: str = "", job_type: str = "", workplace: str = "",
     paid_only: bool = False, min_stipend: int | None = None, status: str = "open",
     include_duplicates: bool = False, company_norm: str = "",
-    max_age_days: int | None = None,
+    max_age_days: int | None = None, location: str = "", max_years: int | None = None,
 ) -> Select[Job]:  # fmt: skip
     """The Jobs page filters. Saved searches (`services/watches.py`) follow the same rules."""
     query = read_query(q, job_type, workplace)
@@ -58,6 +62,10 @@ def filtered_jobs(
         stmt = stmt.where(kind)
     if query.workplace:
         stmt = stmt.where(Job.workplace == query.workplace)
+    if location.strip():
+        stmt = stmt.where(place_clause(location))
+    if max_years is not None:
+        stmt = stmt.where(asks_at_most(max_years))
     if paid_only:
         stmt = stmt.where(or_(Job.stipend_min.is_(None), Job.stipend_min > 0))
     if min_stipend:
@@ -113,14 +121,17 @@ async def list_jobs(
     status: Literal["open", "closed", "expired", "all"] = "open",
     include_duplicates: bool = False,
     max_age_days: Annotated[int | None, Query(ge=1, le=3650)] = None,
-    sort: JobSort = "newest",
+    location: Annotated[str, Query(max_length=100)] = "",
+    max_years: Annotated[int | None, Query(ge=0, le=50)] = None,
+    sort: JobSort = "relevance",
     since: datetime | None = None,  # only jobs first seen after this ("new since last visit")
     page: Annotated[int, Query(ge=1, le=500)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> JobPage:
     company_norm = normalize_company(company) if company else ""
     stmt = filtered_jobs(q, source, job_type, workplace, paid_only, min_stipend, status,
-                         include_duplicates, company_norm, max_age_days)  # fmt: skip
+                         include_duplicates, company_norm, max_age_days, location,
+                         max_years)  # fmt: skip
     if since:
         stmt = stmt.where(Job.first_seen > since)
     seen_at = (await get_user_settings(session, user.id)).jobs_seen_at
@@ -134,7 +145,7 @@ async def list_jobs(
         ) or 0  # fmt: skip
     rows = list(
         await session.scalars(
-            stmt.order_by(*job_order_by(sort)).offset((page - 1) * page_size).limit(page_size)
+            stmt.order_by(*job_order_by(sort, q)).offset((page - 1) * page_size).limit(page_size)
         )
     )
     items = await job_outs(session, rows)

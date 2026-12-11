@@ -27,7 +27,8 @@ async def watch_out(session: SessionDep, watch: Watch, now: datetime) -> WatchOu
     stmt = filtered_jobs(
         watch.query, job_type=f.get("job_type", ""), workplace=f.get("workplace", ""),
         paid_only=bool(f.get("paid_only")), min_stipend=f.get("min_stipend"),
-        company_norm=watch.company_norm,
+        company_norm=watch.company_norm, location=f.get("location", ""),
+        max_years=f.get("max_years"),
     ).subquery()  # fmt: skip
     open_jobs, new_jobs = (
         await session.execute(

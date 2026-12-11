@@ -5,11 +5,15 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- City and "Experience asked" filters on Jobs, the public directory, Matches and saved searches. A city finds its other names ("Bangalore" finds Bengaluru, "Delhi NCR" finds Gurugram and Noida), typed in the search box too. "Experience asked" keeps jobs that don't say.
+- "Best match" order while searching: jobs with the words in their title come first.
 - A small, dismissible "Finding FindIntern useful?" card on the dashboard asks for a GitHub star. It appears only once a student has matches, waits a month after "Not now", and never returns after they star.
 - "Did you apply?" on the dashboard: applications a student finishes on another site (Internshala, company sites) each get one-tap "Yes, I applied" and "Not for me" buttons, on any device. The pop-up only knew the last site opened in that browser. The daily email carries the same one-tap links.
 - `OFFLOAD_ONLY`: keeps the main server for the site alone. Harvests, board mining, hiring signals, mail sync and coding profiles run only on the offload worker, and wait for it while it is offline instead of slowing the site down.
 
 ### Fixed
+- "C++", "C#" and ".NET" searches use the description index (about 20 s before, now as fast as any other word).
+- Searching Matches reads descriptions like Jobs does, and "remote" or "fresher" typed there work as filters.
 - A job board provider that can't be reached no longer holds a harvest until the job timeout. Each unanswered board is retried for minutes, so after two in a row the run stops, keeps what it read, and the source waits before trying again. Before, Greenhouse being unreachable from the offload server cost 30 minutes every hour.
 - A new student who leaves right after uploading a resume still gets matches. The first resume read now fills an empty profile and preferences on the server and starts matching. Before, that waited for the page to ask, and students who left early had no skills, no preferences and no matches.
 - Volunteering, open-source contributions, co-authored papers and similar unpaid roles no longer count as years of work or get suggested as roles to look for.
