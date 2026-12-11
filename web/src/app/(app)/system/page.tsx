@@ -44,6 +44,7 @@ type System = {
   open_jobs: number;
   applications: Record<string, number>;
   email_failures_24h: number;
+  ai_usage?: Record<"today" | "yesterday", Record<string, Record<string, number>>>;
   recent_harvests: { source: string; status: string; found: number; new: number; at: string; error: string }[];
 };
 
@@ -191,6 +192,7 @@ export default function SystemPage() {
           Zero-overhead in-process metrics. Point an external uptime ping at <code>/api/health/ready</code> or scrape internal <code>:8000/metrics</code> via SSH tunnel / Grafana Cloud without running heavy containers on this VM.
         </p>
       </Card>
+      {data.ai_usage && <AiUsageCard usage={data.ai_usage} />}
       <FeedbackCard />
       <Card title="Recent job checks">
         <ul className="divide-y divide-separator text-sm">
@@ -250,6 +252,51 @@ function FeedbackCard() {
           </ul>
         </>
       )}
+    </Card>
+  );
+}
+
+/** Calls on the server's shared AI keys: which free quota runs out, and how often every provider
+ * failed at once (the only time a student is left without an answer). */
+function AiUsageCard({ usage }: { usage: NonNullable<System["ai_usage"]> }) {
+  const days = ["today", "yesterday"] as const;
+  const providers = [...new Set(days.flatMap((d) => Object.keys(usage[d])))].filter((p) => p !== "all").sort();
+  return (
+    <Card title="Shared AI keys">
+      {providers.length === 0 ? (
+        <p className="text-sm text-zinc-500">No shared AI calls counted yet.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm tabular-nums">
+            <thead className="text-left text-xs text-zinc-500">
+              <tr>
+                <th className="py-1 pr-3 font-medium">Provider</th>
+                {days.map((d) => (
+                  <th key={d} className="py-1 pr-3 font-medium capitalize">{d}: ok · quota · busy · error</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-separator">
+              {providers.map((p) => (
+                <tr key={p}>
+                  <td className="py-1.5 pr-3 font-medium">{p}</td>
+                  {days.map((d) => {
+                    const c = usage[d][p] ?? {};
+                    return (
+                      <td key={d} className="py-1.5 pr-3">
+                        {c.ok ?? 0} · <span className={c.quota ? "text-amber-600 dark:text-amber-400" : ""}>{c.quota ?? 0}</span> · {c.busy ?? 0} · {c.error ?? 0}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="mt-3 text-xs text-zinc-500">
+        Every provider failed {usage.today.all?.failed ?? 0} time(s) today and {usage.yesterday.all?.failed ?? 0} yesterday. Only those reach a student; the rest were answered by the next provider.
+      </p>
     </Card>
   );
 }
