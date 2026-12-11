@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { DidYouApply } from "@/components/features/did-you-apply";
+import { StarNudge } from "@/components/features/star-nudge";
 import { TelegramNudge } from "@/components/features/telegram-nudge";
 import { Badge, Button, Card } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -156,6 +157,8 @@ export default function DashboardPage() {
           <TelegramNudge />
         </section>
       )}
+
+      <StarNudge enabled={(matchCount ?? 0) > 0} />
 
       {fresh && (fresh.newCount > 0 || fresh.following === 0) && (
         <Link

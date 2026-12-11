@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- A small, dismissible "Finding FindIntern useful?" card on the dashboard asks for a GitHub star. It appears only once a student has matches, waits a month after "Not now", and never returns after they star.
 - "Did you apply?" on the dashboard: applications a student finishes on another site (Internshala, company sites) each get one-tap "Yes, I applied" and "Not for me" buttons, on any device. The pop-up only knew the last site opened in that browser. The daily email carries the same one-tap links.
 - `OFFLOAD_ONLY`: keeps the main server for the site alone. Harvests, board mining, hiring signals, mail sync and coding profiles run only on the offload worker, and wait for it while it is offline instead of slowing the site down.
 
