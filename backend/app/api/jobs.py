@@ -11,7 +11,7 @@ from app.models import Job
 from app.schemas.jobs import AlsoOn, JobDetail, JobOut, JobPage, SignalBrief
 from app.services.companies import guide_for
 from app.services.matching.effort import effort_rank_sql
-from app.services.search import JobKind, kind_clause, read_query
+from app.services.search import JobKind, kind_clause, mentions, read_query
 from app.services.signals import latest_by_company
 from app.sources.normalize import normalize_company
 
@@ -66,11 +66,7 @@ def filtered_jobs(
         cutoff = datetime.now(UTC) - timedelta(days=max_age_days)
         stmt = stmt.where(listing_timestamp() >= cutoff)
     for term in query.terms:
-        like = f"%{term}%"
-        stmt = stmt.where(
-            or_(Job.role.ilike(like), Job.company.ilike(like), Job.location.ilike(like),
-                Job.description.ilike(like))
-        )  # fmt: skip
+        stmt = stmt.where(mentions(term))
     return stmt
 
 

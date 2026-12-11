@@ -10,7 +10,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Literal
 
-from sqlalchemy import ColumnElement, and_, or_
+from sqlalchemy import ColumnElement, and_, func, literal_column, or_, select
+from sqlalchemy.orm import InstrumentedAttribute, aliased
 
 from app.models import Job
 
@@ -24,6 +25,61 @@ FRESHER_LEVELS = ("entry",)
 # Full-time roles that aren't for freshers, including those that don't say (mostly experienced).
 NOT_EXPERIENCED_LEVELS = ("intern", "entry")
 MAX_TERMS = 6
+# Descriptions are searched through a word index (`ix_jobs_description_search`), not by reading
+# every one: on a small server that read took 6-8 s a search. The expression here must stay the
+# same as the index's, or Postgres can't use it.
+SEARCH_DOC_CHARS = 10_000
+_WORD = re.compile(r"[a-z0-9]{2,}")
+# Skills usually written at the end of another word, which a word-start search would miss.
+_ALSO = {
+    "sql": ("mysql", "postgresql", "nosql", "mssql", "plsql", "tsql"),
+    "js": ("nodejs", "reactjs", "nextjs", "vuejs", "expressjs", "angularjs"),
+}
+
+
+def _simple() -> ColumnElement[str]:
+    return literal_column("'simple'::regconfig")
+
+
+def description_document(
+    col: ColumnElement[str] | InstrumentedAttribute[str],
+) -> ColumnElement[object]:
+    # Slashes and dots split words, so "TypeScript/Node/React" and "Node.js" are found by their
+    # parts (Postgres would read each as one path or file name).
+    # Constants are written into the SQL, not sent as parameters: a prepared statement's
+    # generic plan wouldn't know them and couldn't use the index.
+    text = func.translate(
+        func.left(col, literal_column(str(SEARCH_DOC_CHARS))),
+        literal_column("'/.'"),
+        literal_column("'  '"),
+    )
+    return func.to_tsvector(_simple(), text)
+
+
+def _word_query(word: str) -> str:
+    forms = (word, *_ALSO.get(word, ()))
+    return " | ".join(f"{f}:*" for f in forms)
+
+
+def mentions(term: str) -> ColumnElement[bool]:
+    """A job whose title, company, place or description mentions the term. Short columns are
+    matched anywhere in the text; descriptions by words starting with the term's words
+    ("develop" finds "developer"), through the index."""
+    like = f"%{term}%"
+    found = [Job.role.ilike(like), Job.company.ilike(like), Job.location.ilike(like)]
+    if words := _WORD.findall(term.lower()):
+        other = aliased(Job)
+        query = func.to_tsquery(_simple(), " & ".join(f"({_word_query(w)})" for w in words))
+        found.append(
+            Job.id.in_(
+                select(other.id).where(description_document(other.description).op("@@")(query))
+            )
+        )
+    else:
+        # "C++", "C#": nothing the index can look up, so read the descriptions (slow, but rare).
+        found.append(Job.description.ilike(like))
+    return or_(*found)
+
 
 # Phrases first, so "full time" isn't read as two search words.
 _KIND_WORDS: list[tuple[re.Pattern[str], str]] = [
