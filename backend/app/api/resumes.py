@@ -188,7 +188,17 @@ async def extract_resume(
     resume.extracted = {"method": used, **result.model_dump()}
     resume.status = "extracted"
     resume.error = ""
+    # A phone may close (or the student look away) before it asks to add this to the profile,
+    # which left new students with no skills, no preferences and no matches. An empty profile
+    # takes the read at once; adding it again later changes nothing.
+    profile = await get_profile(session, user.id)
+    facts = ProfileFacts.model_validate(profile.facts or {})
+    first = not (facts.skills or facts.experience or facts.education)
+    if first:
+        await apply_extraction(session, user.id, result)
     await session.commit()
+    if first:
+        await enqueue("match_user", str(user.id))
     return result
 
 

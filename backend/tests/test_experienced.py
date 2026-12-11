@@ -202,3 +202,19 @@ def test_emails_and_prep_speak_to_their_level() -> None:
     student = template(facts(grad="2027"), "Stripe", None, None)
     assert "I'm a B.Tech CSE student at NIT Test." in student.body
     assert student.subject.startswith("Internship at Stripe")
+
+
+def test_unpaid_roles_are_not_jobs() -> None:
+    """Volunteering and open source count for a resume, not as years of work or as a role to
+    look for (seen in production: "UI/UX Design Volunteer" made a student "experienced")."""
+    volunteer = facts(job("UI/UX Design Volunteer", "Design Club", "Jan 2023", "Present"),
+                      job("Open Source Contributor", "GitHub", "2022", "Present"),
+                      grad="2027")  # fmt: skip
+    assert career.years_of_experience(volunteer, TODAY) == 0
+    assert career.stage(PreferencesData(), volunteer, TODAY) == "student"
+    extraction = ExtractionResult.model_validate(
+        {"contact": {}, "facts": volunteer.model_dump(),
+         "suggested_roles": ["Equal-Contribution Co-Author", "UI/UX Designer Intern"]}
+    )  # fmt: skip
+    roles = fill_preferences({}, extraction)["roles"]
+    assert roles == ["UI/UX Designer"]  # graduating in 2027: fresher jobs too, so no "Intern"

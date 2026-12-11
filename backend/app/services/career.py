@@ -28,6 +28,10 @@ _NUMERIC = re.compile(
 _YEAR = re.compile(r"\b((?:19|20)\d\d)\b")
 # Positions held in college clubs and societies rather than jobs.
 _NOT_A_JOB = re.compile(r"\b(president|secretary|coordinator|captain|volunteer|member)\b", re.I)
+# Unpaid roles, wherever they were: open source, papers, volunteering, campus programs.
+NOT_EMPLOYMENT = re.compile(
+    r"\b(volunteer(ing)?|contributor|co-?author|ambassador|participant|mentee|attendee)\b", re.I
+)
 
 
 def parse_month(text: str, today: date | None = None) -> tuple[int, int] | None:
@@ -50,10 +54,12 @@ def parse_month(text: str, today: date | None = None) -> tuple[int, int] | None:
     return None
 
 
-def _counts(e: Experience) -> bool:
-    """A job, not an internship or a club role."""
-    return not INTERN_TITLE.search(e.title) and not (
-        _NOT_A_JOB.search(e.title) and not e.company.strip()
+def is_job(e: Experience) -> bool:
+    """Paid work: not an internship, a club role or unpaid work (volunteering, open source)."""
+    return (
+        not INTERN_TITLE.search(e.title)
+        and not NOT_EMPLOYMENT.search(e.title)
+        and not (_NOT_A_JOB.search(e.title) and not e.company.strip())
     )
 
 
@@ -62,7 +68,7 @@ def years_of_experience(facts: ProfileFacts, today: date | None = None) -> int |
     back to what the resume says ("5+ years of experience"). None when it can't tell; 0 when
     the resume has no jobs at all."""
     today = today or datetime.now(UTC).date()
-    jobs = [e for e in facts.experience if _counts(e)]
+    jobs = [e for e in facts.experience if is_job(e)]
     spans: list[tuple[int, int]] = []
     for e in jobs:
         start = parse_month(e.start, today)
@@ -112,7 +118,7 @@ def stage(prefs: PreferencesData, facts: ProfileFacts, today: date | None = None
 def current_job(facts: ProfileFacts) -> Experience | None:
     """The job they hold now: one with no end date, or one ending "Present"."""
     for e in facts.experience:
-        if _counts(e) and (not e.end.strip() or _NOW.search(e.end)):
+        if is_job(e) and (not e.end.strip() or _NOW.search(e.end)):
             return e
     return None
 
@@ -137,7 +143,7 @@ def introduce(facts: ProfileFacts) -> str:
     """One line on who they are, for an email: their job now, or their degree."""
     years = years_of_experience(facts) or 0
     if years >= EXPERIENCED_FROM:
-        job = current_job(facts) or next((e for e in facts.experience if _counts(e)), None)
+        job = current_job(facts) or next((e for e in facts.experience if is_job(e)), None)
         if job and job.title:
             where = f" at {job.company}" if job.company else ""
             if job is current_job(facts):

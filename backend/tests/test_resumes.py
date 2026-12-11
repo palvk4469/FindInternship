@@ -71,14 +71,19 @@ async def test_basic_extraction_and_merge(
     assert {"Python", "React", "Node.js", "Docker", "FastAPI", "PostgreSQL"} <= set(skills)
     assert "C" not in skills and "R" not in skills  # no false matches on single letters
 
-    profile = (await user_client.post(f"/api/resumes/{resume['id']}/merge")).json()
-    assert profile["full_name"] == "Asha Verma"
-    assert "Python" in profile["facts"]["skills"]
+    # The first read fills an empty profile by itself: a student who leaves right after the
+    # upload still gets preferences and matches. Matching starts at once.
+    profile = (await user_client.get("/api/profile")).json()
+    assert profile["full_name"] == "Asha Verma" and "Python" in profile["facts"]["skills"]
     assert profile["facts_confirmed_at"] is None
-    # Matching starts at once, so a new student sees matches without waiting for the hourly run.
     assert [name for name, _ in enqueued] == ["match_user"]
     prefs = (await user_client.get("/api/preferences")).json()
     assert prefs["roles"] and prefs["job_types"]
+
+    # Adding it again, as the page does next, changes nothing.
+    merged = (await user_client.post(f"/api/resumes/{resume['id']}/merge")).json()
+    assert merged["facts"]["skills"] == profile["facts"]["skills"]
+    assert len(merged["facts"]["experience"]) == len(profile["facts"]["experience"])
 
 
 async def test_resumes_are_private(client: AsyncClient, outbox: MemoryTransport) -> None:
@@ -89,3 +94,17 @@ async def test_resumes_are_private(client: AsyncClient, outbox: MemoryTransport)
     assert (await client.get(f"/api/resumes/{resume['id']}/file")).status_code == 404
     assert (await client.delete(f"/api/resumes/{resume['id']}")).status_code == 404
     assert (await client.get("/api/resumes")).json() == []
+
+
+async def test_a_later_resume_waits_for_the_student(
+    user_client: AsyncClient, enqueued: list[tuple[str, tuple[object, ...]]]
+) -> None:
+    """Only an empty profile takes a read by itself; later resumes are added when asked."""
+    first = (await upload(user_client, make_pdf(RESUME_LINES))).json()
+    await user_client.post(f"/api/resumes/{first['id']}/extract")
+    before = (await user_client.get("/api/profile")).json()["facts"]["skills"]
+    enqueued.clear()
+    second = (await upload(user_client, make_pdf([*RESUME_LINES, "Skills: Kotlin, Swift"]))).json()
+    await user_client.post(f"/api/resumes/{second['id']}/extract")
+    assert (await user_client.get("/api/profile")).json()["facts"]["skills"] == before
+    assert enqueued == []
