@@ -2,7 +2,17 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin, UUIDPk
@@ -16,6 +26,14 @@ class Job(UUIDPk, TimestampMixin, Base):
     __table_args__ = (
         UniqueConstraint("source", "external_id", name="uq_jobs_source_external_id"),
         Index("ix_jobs_status_posted", "status", "posted_at"),
+        # Word search over descriptions (services/search.py keeps the same expression).
+        Index(
+            "ix_jobs_description_search",
+            text(
+                "to_tsvector('simple'::regconfig, translate(left(description, 10000), '/.', '  '))"
+            ),
+            postgresql_using="gin",
+        ),
     )
 
     source: Mapped[str] = mapped_column(String(40), index=True)

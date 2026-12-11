@@ -147,3 +147,30 @@ async def test_sources_and_admin_rules(
     assert (await client.delete(f"/api/boards/{board_id}")).status_code == 403
     assert (await client.patch("/api/sources/lever", json={"enabled": False})).status_code == 403
     assert len((await client.get("/api/boards")).json()) == 1  # but can see them
+
+
+async def test_search_reads_descriptions_through_the_index(user_client: AsyncClient) -> None:
+    """Descriptions are searched by word (via `ix_jobs_description_search`), with the cases a
+    plain word search would miss still found."""
+    jobs = {
+        "1": ("Frontend Intern", "Our stack is TypeScript/Node/React, deployed on AWS."),
+        "2": ("Data Intern", "You will write PostgreSQL and MySQL queries every day."),
+        "3": ("Systems Intern", "Performance work in modern C++ and Rust."),
+        "4": ("Design Intern", "Wireframes in Figma for our developer tools."),
+    }
+    async with SessionLocal() as s:
+        s.add_all(make_job(external_id=k, url=f"https://example.com/j/{k}", role=role,
+                           description=text, canonical_key=k) for k, (role, text) in jobs.items())  # fmt: skip
+        await s.commit()
+
+    async def roles(q: str) -> set[str]:
+        page = (await user_client.get("/api/jobs", params={"q": q})).json()
+        return {j["role"] for j in page["items"]}
+
+    assert await roles("react") == {"Frontend Intern"}  # inside "TypeScript/Node/React"
+    assert await roles("node") == {"Frontend Intern"}
+    assert await roles("sql") == {"Data Intern"}  # "PostgreSQL", "MySQL"
+    assert await roles("c++") == {"Systems Intern"}  # nothing to index: read as before
+    assert await roles("develop") == {"Design Intern"}  # word starts: "developer"
+    assert await roles("figma react") == set()  # every word must match
+    assert await roles("data") == {"Data Intern"}  # titles still match anywhere
