@@ -176,7 +176,9 @@ def build_message(config: SMTPConfig, email: OutgoingEmail) -> EmailMessage:
 # Sent through the student's own mailbox, so they don't use the server's daily allowance.
 PERSONAL_KINDS = frozenset({"application", "outreach", "outreach_followup", "smtp_test"})
 # Can wait, and also show in the app: paused first when the allowance runs low.
-ROUTINE_KINDS = frozenset({"alert", "digest", "funding", "hiring", "program_reminder"})
+ROUTINE_KINDS = frozenset(
+    {"alert", "digest", "funding", "hiring", "program_reminder", "setup_reminder"}
+)
 CODES_SHARE = 0.2  # of the daily allowance kept for sign-up codes, resets and opt-outs
 
 

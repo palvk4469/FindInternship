@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 - City and "Experience asked" filters on Jobs, the public directory, Matches and saved searches. A city finds its other names ("Bangalore" finds Bengaluru, "Delhi NCR" finds Gurugram and Noida), typed in the search box too. "Experience asked" keeps jobs that don't say.
 - "Best match" order while searching: jobs with the words in their title come first.
+- Scanned resumes are read: Gemini copies the text from the pages (with the student's own Gemini key, or the server's within the daily allowance), then the resume is read like any other and fills an empty profile. Before, a scan stopped at "Needs attention".
+- One email, a day after sign-up, to students who haven't uploaded a resume, with a link straight to the upload. It's sent once, and not to students who turned off FindIntern's emails.
+- `python -m app.cli fill-empty-profiles [--dry-run]` fills profiles left empty by the bug fixed below, from resumes already read.
 - A small, dismissible "Finding FindIntern useful?" card on the dashboard asks for a GitHub star. It appears only once a student has matches, waits a month after "Not now", and never returns after they star.
 - "Did you apply?" on the dashboard: applications a student finishes on another site (Internshala, company sites) each get one-tap "Yes, I applied" and "Not for me" buttons, on any device. The pop-up only knew the last site opened in that browser. The daily email carries the same one-tap links.
 - `OFFLOAD_ONLY`: keeps the main server for the site alone. Harvests, board mining, hiring signals, mail sync and coding profiles run only on the offload worker, and wait for it while it is offline instead of slowing the site down.

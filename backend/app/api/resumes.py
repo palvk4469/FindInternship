@@ -3,6 +3,7 @@ import hashlib
 import re
 import uuid
 from contextlib import suppress
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
@@ -14,7 +15,7 @@ from app.models import Preferences, Profile, Resume, UserSettings
 from app.ratelimit import limit
 from app.schemas.profile import ExtractionResult, ProfileFacts, ProfileOut
 from app.schemas.resume import ResumeOut, ResumeUpdate
-from app.services.llm import LLMError, LLMQuotaError, for_user, get_llm
+from app.services.llm import LLMError, LLMQuotaError, can_read_scans, for_user, get_llm
 from app.services.resume.autofill import fill_preferences, same_facts, with_scheme
 from app.services.resume.extract import extract_facts
 from app.services.resume.merge import merge_facts
@@ -23,6 +24,13 @@ from app.storage import resolve, save_bytes
 from app.workers.queue import enqueue
 
 from .profile import get_profile, profile_out
+
+SCANNED_MESSAGE = (
+    "We couldn't read text from this PDF. It may be a scanned image. "
+    "Upload a text-based PDF, or fill in your profile by hand."
+)
+# A scan the worker hasn't finished by then is queued again (the worker may have restarted).
+READING_STALE = timedelta(minutes=10)
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
 
@@ -70,9 +78,17 @@ async def _get_owned(session: SessionDep, user_id: uuid.UUID, resume_id: uuid.UU
 
 @router.get("")
 async def list_resumes(user: VerifiedUser, session: SessionDep) -> list[ResumeOut]:
-    rows = await session.scalars(
-        select(Resume).where(Resume.user_id == user.id).order_by(Resume.created_at)
+    rows = list(
+        await session.scalars(
+            select(Resume).where(Resume.user_id == user.id).order_by(Resume.created_at)
+        )
     )
+    now = datetime.now(UTC)
+    for r in rows:
+        if r.status == "reading" and r.updated_at < now - READING_STALE:
+            r.updated_at = now
+            await enqueue("read_scanned_resume", str(r.id), retry=int(now.timestamp()) // 60)
+    await session.commit()
     return [resume_out(r) for r in rows]
 
 
@@ -99,6 +115,9 @@ async def upload_resume(
     if duplicate:
         raise HTTPException(409, f"You already uploaded this file as “{duplicate.label}”.")
 
+    # A scan has no text, but Gemini can read its pages: the worker does that, then reads the
+    # resume like any other (see `read_scanned_resume`).
+    reading = pdf.scanned and can_read_scans(await session.get(UserSettings, user.id))
     filename = re.sub(r'[\\/\x00-\x1f"]', "_", file.filename or "resume.pdf")[-255:]
     resume_id = uuid.uuid4()
     resume = Resume(
@@ -111,16 +130,13 @@ async def upload_resume(
         sha256=digest,
         page_count=pdf.page_count,
         text=pdf.text,
-        status="needs_review" if pdf.scanned else "uploaded",
-        error=(
-            "We couldn't read text from this PDF. It may be a scanned image. "
-            "Upload a text-based PDF, or fill in your profile by hand."
-            if pdf.scanned
-            else ""
-        ),
+        status="reading" if reading else "needs_review" if pdf.scanned else "uploaded",
+        error=SCANNED_MESSAGE if pdf.scanned and not reading else "",
     )
     session.add(resume)
     await session.commit()
+    if reading:
+        await enqueue("read_scanned_resume", str(resume.id))
     return resume_out(resume)
 
 
@@ -169,7 +185,9 @@ async def extract_resume(
     path = resolve(user.id, resume.storage_path)
     if path.exists():
         with suppress(InvalidPDF):
-            resume.text = (await asyncio.to_thread(read_pdf, path.read_bytes())).text
+            pdf = await asyncio.to_thread(read_pdf, path.read_bytes())
+            if not pdf.scanned:  # a scan keeps the text Gemini read from it
+                resume.text = pdf.text
     if len(resume.text) < 50:
         raise HTTPException(422, "There's no readable text in this resume to extract.")
     llm = (
@@ -183,23 +201,30 @@ async def extract_resume(
         raise HTTPException(503, str(exc)) from None
     except LLMError as exc:
         raise HTTPException(502, f"{exc} You can retry, or use basic extraction instead.") from None
+    await save_extraction(session, user.id, resume, result, used)
+    return result
+
+
+async def save_extraction(
+    session: SessionDep, user_id: uuid.UUID, resume: Resume, result: ExtractionResult, used: str
+) -> None:
+    """Keep a resume's read, and fill an empty profile from it. Commits."""
     if (resume.extracted or {}).get("method") == "heuristic":
-        await _forget_basic_read(session, user.id, resume)
+        await _forget_basic_read(session, user_id, resume)
     resume.extracted = {"method": used, **result.model_dump()}
     resume.status = "extracted"
     resume.error = ""
     # A phone may close (or the student look away) before it asks to add this to the profile,
     # which left new students with no skills, no preferences and no matches. An empty profile
     # takes the read at once; adding it again later changes nothing.
-    profile = await get_profile(session, user.id)
+    profile = await get_profile(session, user_id)
     facts = ProfileFacts.model_validate(profile.facts or {})
     first = not (facts.skills or facts.experience or facts.education)
     if first:
-        await apply_extraction(session, user.id, result)
+        await apply_extraction(session, user_id, result)
     await session.commit()
     if first:
-        await enqueue("match_user", str(user.id))
-    return result
+        await enqueue("match_user", str(user_id))
 
 
 @router.post("/{resume_id}/merge")

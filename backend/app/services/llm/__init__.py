@@ -218,6 +218,39 @@ def get_matching_llm(
     return llm
 
 
+def _own_gemini(user_settings: UserSettings | None) -> bool:
+    return bool(
+        user_settings
+        and user_settings.llm_provider == "gemini"
+        and decrypt_secret(user_settings.llm_api_key_enc)
+    )
+
+
+def can_read_scans(user_settings: UserSettings | None) -> bool:
+    """Whether a scanned resume can be read: Gemini reads PDF pages, with the student's own key
+    or the server's."""
+    return _own_gemini(user_settings) or bool(get_settings().gemini_api_key)
+
+
+async def read_scanned_pdf(
+    user_settings: UserSettings | None, user_id: uuid.UUID, data: bytes
+) -> str:
+    """The text of a scanned resume. The server's key counts against the student's shared
+    allowance for today, like any other AI call."""
+    own = _own_gemini(user_settings)
+    provider = _build_provider(user_settings if own else None, provider_name="gemini")
+    transcribe = getattr(provider, "transcribe_pdf", None)
+    if transcribe is None:
+        raise LLMError("No AI that can read scanned PDFs is set up.")
+    if not own:
+        await ensure_shared_quota(user_id)
+    text: str = await transcribe(data)
+    if not own:
+        with contextlib.suppress(LLMQuotaError):
+            await consume_shared_quota(user_id)
+    return text
+
+
 def for_user(llm: LLMProvider | None, user_id: uuid.UUID) -> LLMProvider | None:
     """Attach the caller's user id to a shared key wrapper without altering `get_llm(settings)`."""
     if isinstance(llm, _SharedKey) and llm._user_id is None:
