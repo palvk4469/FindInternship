@@ -14,8 +14,10 @@ from app.schemas.preferences import PreferencesData
 from app.schemas.profile import ExtractionResult, ProfileFacts
 from app.services.career import (
     EXPERIENCED_FROM,
+    NOT_EMPLOYMENT,
     current_job,
     graduation_year,
+    is_job,
     years_of_experience,
 )
 
@@ -49,7 +51,11 @@ def suggest_roles(facts: ProfileFacts) -> list[str]:
     have = {s.lower() for s in facts.skills}
     for project in facts.projects:
         have |= {t.lower() for t in project.tech}
-    roles = [e.title for e in facts.experience if e.title and not _NOT_A_JOB.search(e.title)]
+    roles = [
+        e.title
+        for e in facts.experience
+        if e.title and not _NOT_A_JOB.search(e.title) and not NOT_EMPLOYMENT.search(e.title)
+    ]
     hinted = [role for role, skills in _ROLE_HINTS if have & skills]
     if {"Frontend Developer Intern", "Backend Developer Intern"} <= set(hinted):
         hinted.insert(0, "Full Stack Developer Intern")
@@ -101,10 +107,12 @@ def fill_preferences(current: dict[str, Any], extraction: ExtractionResult) -> d
         if (prefs.experience_years or 0) >= EXPERIENCED_FROM:
             # Their own recent titles first: what they do now is what they look for next.
             jobs = [current_job(facts), *facts.experience]
-            recent = list(dict.fromkeys(e.title for e in jobs if e and e.title))
+            recent = list(dict.fromkeys(e.title for e in jobs if e and e.title and is_job(e)))
             roles = [*recent[:2], *roles]
         if "full_time" in prefs.job_types:
             roles = list({plain_role(r).lower(): plain_role(r) for r in roles}.values())
+        # "Open Source Contributor" or "UI/UX Design Volunteer" isn't a job anyone hires for.
+        roles = [r for r in roles if not NOT_EMPLOYMENT.search(r)]
         prefs.roles = roles[:MAX_ROLES]
     if not prefs.keywords:
         prefs.keywords = facts.skills[:MAX_KEYWORDS]
