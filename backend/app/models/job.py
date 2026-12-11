@@ -17,7 +17,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin, UUIDPk
 
-
 # Word search over descriptions; services/search.py builds the same expression, with C++, C# and
 # .NET spelled as words so the index can find them.
 DESCRIPTION_SEARCH = (
