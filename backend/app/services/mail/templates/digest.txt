@@ -3,7 +3,9 @@ Hi {{ name }}, here's your FindIntern update.
 
 Waiting for you ({{ actions|length }}):
 {% for a in actions %}  - {{ a.role }} at {{ a.company }} – {{ a.reason }}
-{% endfor %}{% endif %}{% if matches %}
+{% if a.applied_link %}    I applied: {{ a.applied_link }}
+    Skip it: {{ a.skip_link }}
+{% endif %}{% endfor %}{% endif %}{% if matches %}
 
 New matches:
 {% for m in matches %}  - {{ m.score }} · {{ m.role }} at {{ m.company }}{% if m.pay %} · {{ m.pay }}{% endif %}

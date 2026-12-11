@@ -15,12 +15,13 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { DidYouApply } from "@/components/features/did-you-apply";
 import { TelegramNudge } from "@/components/features/telegram-nudge";
 import { Badge, Button, Card } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Outreach } from "@/lib/outreach";
-import type { ApplicationPage, JobPage, Match, MatchPage, Onboarding, Watch } from "@/lib/types";
+import type { Application, ApplicationPage, JobPage, Match, MatchPage, Onboarding, Watch } from "@/lib/types";
 
 const CHECKLIST: { key: keyof Onboarding; title: string; body: string; href: string; optional?: boolean }[] = [
   { key: "resumes", title: "Upload your resume", body: "FindIntern fills in your details and preferences from it.", href: "/resumes" },
@@ -36,6 +37,7 @@ export default function DashboardPage() {
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [topMatches, setTopMatches] = useState<Match[]>([]);
   const [appCounts, setAppCounts] = useState<{ needs_action: number; sent: number } | null>(null);
+  const [handoffs, setHandoffs] = useState<Application[]>([]);
   const [fresh, setFresh] = useState<{ newCount: number; seen: boolean; following: number } | null>(null);
   const [outreachStats, setOutreachStats] = useState<{ drafts: number; followups: number; replied: Outreach[] } | null>(null);
 
@@ -68,6 +70,7 @@ export default function DashboardPage() {
       api<ApplicationPage>("/applications", { query: { group: "sent" } }),
     ])
       .then(([needs, sent]) => {
+        setHandoffs(needs.items.filter((a) => a.channel === "handoff"));
         setAppCounts({
           needs_action: needs.counts.needs_action ?? needs.total,
           sent: sent.counts.sent ?? sent.total,
@@ -113,6 +116,14 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      <DidYouApply
+        items={handoffs}
+        onDone={(id) => {
+          setHandoffs((list) => list.filter((a) => a.id !== id));
+          setAppCounts((c) => (c ? { ...c, needs_action: Math.max(0, c.needs_action - 1) } : c));
+        }}
+      />
 
       {topMatches.length > 0 && (
         <section aria-labelledby="best-matches" className="flex flex-col gap-3">
