@@ -3,7 +3,7 @@
 <p>Hi {{ name }}, here's your FindIntern update.</p>
 {% if actions %}
 <h3 style="margin:20px 0 8px;">Waiting for you ({{ actions|length }})</h3>
-<ul>{% for a in actions %}<li>{{ a.role }} at {{ a.company }} – {{ a.reason }}</li>{% endfor %}</ul>
+<ul>{% for a in actions %}<li>{{ a.role }} at {{ a.company }} – {{ a.reason }}{% if a.applied_link %}<br><a href="{{ a.applied_link }}" style="color:#16a34a;">✓ I applied</a> &nbsp;·&nbsp; <a href="{{ a.skip_link }}" style="color:#71717a;">Skip this job</a>{% endif %}</li>{% endfor %}</ul>
 {% endif %}
 {% if matches %}
 <h3 style="margin:20px 0 8px;">New matches</h3>

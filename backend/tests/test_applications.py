@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 
@@ -380,10 +381,14 @@ async def test_daily_digest(user_client: AsyncClient, outbox: MemoryTransport) -
         assert settings is not None and not is_due(settings, datetime.now(UTC))
     digest = outbox.outbox[-1]
     assert digest["Subject"].startswith("FindIntern: 1 waiting for you")
-    assert (
-        "Backend Developer Intern at Acme Labs"
-        in digest.get_body(preferencelist=("plain",)).get_content()
-    )  # type: ignore[union-attr]
+    body = digest.get_body(preferencelist=("plain",)).get_content()  # type: ignore[union-attr]
+    assert "Backend Developer Intern at Acme Labs" in body
+    # They applied on the company's site: one tap in the email records it.
+    token = re.search(r"I applied: \S+/action\?token=(\S+)", body).group(1)  # type: ignore[union-attr]
+    r = await user_client.post("/api/actions/confirm", json={"token": token})
+    assert r.status_code == 200, r.text
+    apps = (await user_client.get("/api/applications")).json()["items"]
+    assert [a["status"] for a in apps] == ["submitted"]
 
 
 async def test_digest_can_be_turned_off(user_client: AsyncClient) -> None:

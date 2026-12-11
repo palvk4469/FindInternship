@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Application, Job, Match, Preferences, Profile, User, UserSettings
 from app.schemas.preferences import PreferencesData
+from app.services.applying.notify import action_link
 from app.services.mail import OutgoingEmail, render, send_email
 from app.services.matching.visibility import visible_clause
 from app.services.programs import opening_soon as opening_programs
@@ -57,8 +58,14 @@ async def build_and_send(session: AsyncSession, user: User, now: datetime) -> bo
             .where(Application.user_id == user.id)
         )
     ).all()  # fmt: skip
-    actions = [{"role": j.role, "company": j.company, "reason": a.action_reason}
-               for a, j in apps if a.status == "needs_action"]  # fmt: skip
+    # Ones the student finishes on another site get one-tap links: a lazy "I applied" tap is
+    # the only way FindIntern learns about them.
+    actions = [
+        {"role": j.role, "company": j.company, "reason": a.action_reason,
+         "applied_link": action_link(a, "applied") if a.channel == "handoff" else "",
+         "skip_link": action_link(a, "skip") if a.channel == "handoff" else ""}
+        for a, j in apps if a.status == "needs_action"
+    ]  # fmt: skip
     sent = [{"role": j.role, "company": j.company} for a, j in apps
             if a.status == "submitted" and a.submitted_at and a.submitted_at > since]  # fmt: skip
     failed = [{"role": j.role, "company": j.company, "error": a.error} for a, j in apps
