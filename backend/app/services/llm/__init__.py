@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from app.config import get_settings, llm_fallbacks
 from app.models import UserSettings
 from app.security import decrypt_secret
+from app.services.llm import usage
 from app.services.llm.base import (
     LLMBusyError,
     LLMError,
@@ -88,12 +89,14 @@ class _SharedKey:
                 result = await provider.generate_json(system=system, prompt=prompt, schema=schema)
             except LLMError as exc:
                 last = exc
+                await usage.record(provider.name, _outcome(exc))
                 if isinstance(exc, LLMQuotaError | LLMBusyError):
                     _cool(provider.name)
                 if i + 1 < len(ready):
                     log.warning("shared %s failed (%s), trying %s",
                                 provider.name, exc, ready[i + 1].name)  # fmt: skip
             else:
+                await usage.record(provider.name, "ok")
                 if self.metered and self._user_id is not None:
                     # Count only answers. A request that raced past the limit still keeps its
                     # answer: the check before the call is what stops the next one.
@@ -101,9 +104,16 @@ class _SharedKey:
                         await consume_shared_quota(self._user_id)
                 return result
         assert last is not None
+        await usage.record("all", "failed")
         if isinstance(last, LLMQuotaError):
             raise LLMQuotaError(SHARED_QUOTA_MESSAGE) from last
         raise last
+
+
+def _outcome(exc: LLMError) -> str:
+    if isinstance(exc, LLMQuotaError):
+        return "quota"
+    return "busy" if isinstance(exc, LLMBusyError) else "error"
 
 
 def _server_key(provider: str) -> str:

@@ -15,6 +15,7 @@ from app.services.llm import (
     get_matching_llm,
     shared_ai_status,
     strict_json_schema,
+    usage,
 )
 from app.services.llm.base import parse_json_output
 from app.services.llm.quota import reset_for_tests
@@ -207,10 +208,19 @@ async def test_shared_key_tries_every_server_provider_and_rests_spent_ones(
                                     _Named("openrouter"))  # fmt: skip
         monkeypatch.setattr(shared, "_inner", groq)
         monkeypatch.setattr(shared, "_fallbacks", [gemini, openrouter])
+        usage.reset_for_tests()
         for _ in range(2):
             await shared.generate_json(system="s", prompt="p", schema=ExtractionResult)
         # The spent providers were tried once, then skipped while they rest.
         assert (groq.calls, gemini.calls, openrouter.calls) == (1, 1, 2)
+        # The admin page counts each provider's outcomes, and calls where all failed.
+        today = (await usage.summary())["today"]
+        assert today == {"groq": {"quota": 1}, "gemini": {"quota": 1}, "openrouter": {"ok": 2}}
+        monkeypatch.setattr(shared, "_fallbacks", [_Named("gemini", quota=True)])
+        monkeypatch.setattr(llm_module, "_cooling", {})
+        with pytest.raises(LLMQuotaError):
+            await shared.generate_json(system="s", prompt="p", schema=ExtractionResult)
+        assert (await usage.summary())["today"]["all"] == {"failed": 1}
     finally:
         get_settings.cache_clear()
 

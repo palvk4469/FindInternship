@@ -15,6 +15,7 @@ from app.metrics import metrics
 from app.models import Application, EmailLog, HarvestRun, Job, Match, User
 from app.services import insights as insights_service
 from app.services.channel_post import channel_post
+from app.services.llm import usage as ai_usage
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 HEARTBEAT_KEY = "findintern:worker:heartbeat"
@@ -132,6 +133,7 @@ async def system(user: AdminUser, session: SessionDep) -> dict[str, Any]:
         "open_jobs": await session.scalar(select(func.count()).where(Job.status == "open")),
         "applications": by_status,
         "email_failures_24h": email_failures,
+        "ai_usage": await ai_usage.summary(),
         "recent_harvests": [
             {
                 "source": r.source,
