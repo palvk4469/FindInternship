@@ -21,7 +21,10 @@ import { HiringGuideView } from "@/components/features/hiring-guide";
 import { Alert, Button, EmptyState, Modal } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import {
-  JOB_SORT_OPTIONS,
+  CITY_OPTIONS,
+  jobSortOptions,
+  MAX_YEARS_OPTIONS,
+  shownSort,
   JOB_STATUS_OPTIONS,
   LOOKING_FOR,
   SOURCE_NAMES,
@@ -38,8 +41,10 @@ type Filters = {
   source: string;
   min_stipend: string;
   max_age_days: string;
+  location: string;
+  max_years: string;
   status: "open" | "closed" | "expired" | "all";
-  sort: "newest" | "oldest" | "stipend" | "deadline" | "effort";
+  sort: "relevance" | "newest" | "oldest" | "stipend" | "deadline" | "effort";
   paid_only: boolean;
   company: string;
   since: string;
@@ -52,8 +57,10 @@ const NO_FILTERS: Filters = {
   source: "",
   min_stipend: "",
   max_age_days: "",
+  location: "",
+  max_years: "",
   status: "open",
-  sort: "newest",
+  sort: "relevance",
   paid_only: false,
   company: "",
   since: "",
@@ -146,7 +153,7 @@ export default function JobsPage() {
         if (v === true) params[k] = "true";
         else if (typeof v === "string" && v !== "") {
           if (k === "status" && v === "open") continue;
-          if (k === "sort" && v === "newest") continue;
+          if (k === "sort" && v === "relevance") continue;
           params[k] = v;
         }
       }
@@ -196,6 +203,8 @@ export default function JobsPage() {
             workplace: filters.workplace,
             paid_only: filters.paid_only,
             min_stipend: filters.min_stipend ? Number(filters.min_stipend) : null,
+            location: filters.location,
+            max_years: filters.max_years ? Number(filters.max_years) : null,
           },
         },
       });
@@ -211,7 +220,7 @@ export default function JobsPage() {
     setPage(1);
   };
   const isNew = (job: Job) => !!lastVisit?.seenAt && job.first_seen > lastVisit.seenAt;
-  const canSave = !!(filters.q || filters.company || filters.job_type || filters.workplace);
+  const canSave = !!(filters.q || filters.company || filters.job_type || filters.workplace || filters.location || filters.max_years);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
 
   const goTo = (p: number) => {
@@ -288,12 +297,24 @@ export default function JobsPage() {
           <ToolbarSelect
             label="Looking for"
             value={filters.job_type}
-            onChange={(e) => set({ job_type: e.target.value, min_stipend: "" })}
+            onChange={(e) => set({ job_type: e.target.value, min_stipend: "", ...(e.target.value === "internship" ? { max_years: "" } : {}) })}
           >
             {LOOKING_FOR.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </ToolbarSelect>
+          <ToolbarSelect label="City" value={filters.location} onChange={(e) => set({ location: e.target.value })}>
+            {CITY_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </ToolbarSelect>
+          {filters.job_type !== "internship" && (
+            <ToolbarSelect label="Experience asked" value={filters.max_years} onChange={(e) => set({ max_years: e.target.value })}>
+              {MAX_YEARS_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </ToolbarSelect>
+          )}
           <ToolbarSelect label="Where" value={filters.workplace} onChange={(e) => set({ workplace: e.target.value })}>
             <option value="">Anywhere</option>
             <option value="remote">Remote</option>
@@ -350,8 +371,8 @@ export default function JobsPage() {
               )
             ) : null}
           </span>
-          <ToolbarSelect label="Sort by" value={filters.sort} onChange={(e) => set({ sort: e.target.value as Filters["sort"] })}>
-            {JOB_SORT_OPTIONS.map((o) => (
+          <ToolbarSelect label="Sort by" value={shownSort(filters.sort, filters.q)} onChange={(e) => set({ sort: e.target.value as Filters["sort"] })}>
+            {jobSortOptions(Boolean(filters.q.trim())).map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </ToolbarSelect>

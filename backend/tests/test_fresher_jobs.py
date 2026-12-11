@@ -193,3 +193,35 @@ async def test_matches_filter_by_kind(user_client: AsyncClient) -> None:
     await match_ids(user)
     page = (await user_client.get("/api/matches", params={"job_type": "fresher"})).json()
     assert [m["job"]["role"] for m in page["items"]] == ["Backend Developer"]
+
+
+async def test_matches_search_reads_like_the_jobs_search(user_client: AsyncClient) -> None:
+    """Search words reach descriptions, and "remote" or "fresher" in the box work as filters."""
+    from tests.test_applications import add_jobs, match_ids, setup
+
+    user = await setup(user_client)
+    await add_jobs(
+        make_job(external_id="r1", url="https://example.com/r1", canonical_key="r1",
+                 role="Backend Developer Intern", workplace="remote",
+                 description="Python APIs, plus a little React on the admin site."),
+        make_job(external_id="r2", url="https://example.com/r2", canonical_key="r2",
+                 role="Backend Developer Intern", workplace="onsite",
+                 description="Python APIs and React dashboards."),
+    )  # fmt: skip
+    await match_ids(user)
+
+    async def roles(q: str) -> list[str]:
+        page = (await user_client.get("/api/matches", params={"q": q})).json()
+        return [m["job"]["workplace"] for m in page["items"]]
+
+    assert sorted(await roles("react")) == ["onsite", "remote"]  # found in the description
+    assert await roles("react remote") == ["remote"]
+
+
+def test_saved_search_city_and_experience() -> None:
+    job = make_job(location="Gurugram, Haryana", job_type="full_time", min_years=3)
+    assert passes_filters(job, {"location": "delhi-ncr"})
+    assert not passes_filters(job, {"location": "bengaluru"})
+    assert not passes_filters(job, {"max_years": 2})
+    assert passes_filters(job, {"max_years": 3})
+    assert passes_filters(make_job(min_years=None), {"max_years": 0})  # doesn't say: kept

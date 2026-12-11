@@ -68,11 +68,14 @@ async def public_jobs(
     workplace: Literal["", "remote", "hybrid", "onsite"] = "",
     paid_only: bool = False,
     max_age_days: Annotated[int | None, Query(ge=1, le=365)] = None,
-    sort: JobSort = "newest",
+    location: Annotated[str, Query(max_length=100)] = "",
+    max_years: Annotated[int | None, Query(ge=0, le=50)] = None,
+    sort: JobSort = "relevance",
     page: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 1,
 ) -> PublicJobPage:
     response.headers["Cache-Control"] = CACHE
-    key = (q.strip().lower(), job_type, workplace, paid_only, max_age_days, sort, page)
+    key = (q.strip().lower(), job_type, workplace, paid_only, max_age_days,
+           location.strip().lower(), max_years, sort, page)  # fmt: skip
     if _cached() and (hit := _pages.get(key)) is not None:
         return hit
     stmt = filtered_jobs(
@@ -81,11 +84,13 @@ async def public_jobs(
         workplace=workplace,
         paid_only=paid_only,
         max_age_days=max_age_days,
+        location=location,
+        max_years=max_years,
     )
     total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     rows = list(
         await session.scalars(
-            stmt.order_by(*job_order_by(sort)).offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE)
+            stmt.order_by(*job_order_by(sort, q)).offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE)
         )
     )
     items = await job_outs(session, rows)

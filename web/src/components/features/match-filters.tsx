@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 
 import { Select } from "@/components/ui";
-import { POSTED_WITHIN_OPTIONS, SOURCE_NAMES, payOptions } from "@/lib/format";
+import { MAX_YEARS_OPTIONS, POSTED_WITHIN_OPTIONS, SOURCE_NAMES, payOptions } from "@/lib/format";
 
 export type MatchFilters = {
   q: string;
@@ -15,6 +15,7 @@ export type MatchFilters = {
   workplace: string[];
   source: string;
   location: string;
+  maxYears: string;
   maxAgeDays: string;
   sort: "best" | "newest" | "oldest" | "stipend" | "effort" | "deadline";
 };
@@ -27,6 +28,7 @@ export const NO_FILTERS: MatchFilters = {
   workplace: [],
   source: "",
   location: "",
+  maxYears: "",
   maxAgeDays: "",
   sort: "best",
 };
@@ -47,6 +49,7 @@ export function activeCount(f: MatchFilters): number {
     f.workplace.length ? "x" : "",
     f.source,
     f.location.trim(),
+    f.maxYears,
     f.maxAgeDays,
   ].filter(Boolean).length;
 }
@@ -61,6 +64,7 @@ export function filterQuery(f: MatchFilters): Record<string, string | string[]> 
   if (f.workplace.length) q.workplace = f.workplace;
   if (f.source) q.source = f.source;
   if (f.location.trim()) q.location = f.location.trim();
+  if (f.maxYears) q.max_years = f.maxYears;
   if (f.maxAgeDays) q.max_age_days = f.maxAgeDays;
   if (f.sort !== "best") q.sort = f.sort;
   return q;
@@ -99,6 +103,8 @@ export function MatchFilterBar({
   const [location, setLocation] = useState(value.location);
   const set = (patch: Partial<MatchFilters>) => onChange({ ...value, ...patch });
   const count = activeCount(value);
+  // Only full-time jobs say how much experience they want.
+  const showYears = kinds !== "" && value.kind !== "internship";
 
   function toggleWorkplace(w: string) {
     set({ workplace: value.workplace.includes(w) ? value.workplace.filter((x) => x !== w) : [...value.workplace, w] });
@@ -120,7 +126,7 @@ export function MatchFilterBar({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onBlur={() => q !== value.q && set({ q })}
-            placeholder="Search role, company or skill"
+            placeholder="Search role, skill, company or city"
             className="field h-10 w-full rounded-full border pr-4 pl-10 text-sm outline-none"
           />
         </form>
@@ -174,14 +180,29 @@ export function MatchFilterBar({
           )}
         </div>
 
-        <div className={`grid grid-cols-2 gap-3 ${kinds ? "lg:grid-cols-7" : "lg:grid-cols-6"}`}>
+        <div className={`grid grid-cols-2 gap-3 ${showYears ? "lg:grid-cols-8" : kinds ? "lg:grid-cols-7" : "lg:grid-cols-6"}`}>
           {kinds && (
             <Select
               label="Looking for"
               value={value.kind}
-              onChange={(e) => set({ kind: e.target.value as MatchFilters["kind"], minStipend: "" })}
+              onChange={(e) =>
+                set({
+                  kind: e.target.value as MatchFilters["kind"],
+                  minStipend: "",
+                  ...(e.target.value === "internship" ? { maxYears: "" } : {}),
+                })
+              }
             >
               {KIND_OPTIONS[kinds].map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </Select>
+          )}
+          {showYears && (
+            <Select label="Experience asked" value={value.maxYears} onChange={(e) => set({ maxYears: e.target.value })}>
+              {MAX_YEARS_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
                 </option>
