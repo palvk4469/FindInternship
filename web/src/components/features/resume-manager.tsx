@@ -18,6 +18,7 @@ import type { Resume } from "@/lib/types";
 
 const STATUS: Record<Resume["status"], { label: string; tone: "neutral" | "success" | "warning" | "error" }> = {
   uploaded: { label: "Uploaded", tone: "neutral" },
+  reading: { label: "Reading scan…", tone: "neutral" },
   extracted: { label: "Processed", tone: "success" },
   needs_review: { label: "Needs attention", tone: "warning" },
   failed: { label: "Failed", tone: "error" },
@@ -40,6 +41,30 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void reload().catch((err) => setMessage({ tone: "error", text: errorMessage(err) }));
   }, [reload]);
+
+  // A scanned resume is read on the server (about a minute). Check back until it's done, then
+  // show the details it filled in.
+  const reading = resumes?.filter((r) => r.status === "reading").map((r) => r.id).join(",") ?? "";
+  useEffect(() => {
+    if (!reading) return;
+    const ids = reading.split(",");
+    const timer = window.setInterval(async () => {
+      const next = await api<Resume[]>("/resumes").catch(() => null);
+      if (!next) return;
+      setResumes(next);
+      const done = next.filter((r) => ids.includes(r.id) && r.status !== "reading");
+      if (!done.length) return;
+      const read = done.find((r) => r.status === "extracted");
+      setMessage(
+        read
+          ? { tone: "success", text: `Read your scanned resume “${read.label}” and filled in what it could. Check the details in the next steps.` }
+          : { tone: "warning", text: done[0].error || "We couldn't read that scan. Upload a text-based PDF if you have one." },
+      );
+      await refresh();
+      onChange?.();
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [reading, refresh, onChange]);
 
   async function process(resume: Resume, { automatic = false } = {}) {
     tried.current.add(resume.id);
@@ -105,6 +130,11 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
         await reload();
         if (resume.status === "needs_review") {
           setMessage({ tone: "warning", text: resume.error });
+        } else if (resume.status === "reading") {
+          setMessage({
+            tone: "success",
+            text: `“${resume.label}” looks like a scan, so FindIntern is reading the pages. This takes about a minute; you can leave this page and it will carry on.`,
+          });
         } else {
           await process(resume);
         }
@@ -246,7 +276,7 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
                     <span>Rename</span>
                   </button>
 
-                  {r.status !== "needs_review" && (
+                  {r.status !== "needs_review" && r.status !== "reading" && (
                     <Button
                       size="sm"
                       variant="secondary"

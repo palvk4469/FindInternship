@@ -1,5 +1,6 @@
-"""Developer commands: `harvest <source>|all`, `discover-boards <file> [--save]` and
-`backfill-jobs` (recompute derived job fields, such as the level, for stored jobs)."""
+"""Developer commands: `harvest <source>|all`, `discover-boards <file> [--save]`,
+`backfill-jobs` (recompute derived job fields, such as the level, for stored jobs) and
+`fill-empty-profiles [--dry-run]` (fill empty profiles from resumes already read)."""
 
 import asyncio
 import sys
@@ -60,8 +61,24 @@ async def _backfill() -> None:
         print(f"Updated {await backfill_derived(session)} open jobs.")
 
 
+async def _fill_profiles(dry_run: bool) -> None:
+    from app.services.resume.backfill import fill_empty_profiles
+    from app.workers.queue import enqueue
+
+    async with SessionLocal() as session:
+        filled = await fill_empty_profiles(session, dry_run=dry_run)
+    for user_id in filled:
+        print(f"{'would fill' if dry_run else 'filled'}: {user_id}")
+        if not dry_run:
+            await enqueue("match_user", str(user_id))
+    print(f"{len(filled)} profiles{' (dry run, nothing changed)' if dry_run else ''}.")
+
+
 def main() -> None:
     args = sys.argv[1:]
+    if args and args[0] == "fill-empty-profiles" and args[1:] in ([], ["--dry-run"]):
+        asyncio.run(_fill_profiles(dry_run=args[1:] == ["--dry-run"]))
+        return
     if args == ["backfill-jobs"]:
         asyncio.run(_backfill())
         return

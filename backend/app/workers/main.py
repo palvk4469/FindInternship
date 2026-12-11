@@ -387,6 +387,15 @@ async def prepare_application(ctx: dict[str, Any], application_id: str) -> str:
     return f"{application_id}: {status}"
 
 
+async def read_scanned_resume(ctx: dict[str, Any], resume_id: str) -> str:
+    """Read a scanned resume's pages with Gemini, then read the resume. On the main worker:
+    the uploaded file is on this machine."""
+    from app.services.resume.scanned import read_scanned
+
+    async with SessionLocal() as session:
+        return f"{resume_id}: {await read_scanned(session, uuid.UUID(resume_id))}"
+
+
 @heavy
 async def analyze_application(ctx: dict[str, Any], application_id: str) -> str:
     """Read an application form and prepare the answers."""
@@ -398,9 +407,13 @@ async def analyze_application(ctx: dict[str, Any], application_id: str) -> str:
 
 
 async def digests(ctx: dict[str, Any]) -> int:
-    """Hourly: daily digests for students whose local time has passed 8 am."""
+    """Hourly: daily digests for students whose local time has passed 8 am, and the one
+    reminder for those who never uploaded a resume."""
+    from app.services.setup_reminder import send_setup_reminders
+
     async with SessionLocal() as session:
-        return await send_due_digests(session)
+        sent = await send_due_digests(session)
+        return sent + await send_setup_reminders(session)
 
 
 @heavy
@@ -430,7 +443,7 @@ class WorkerSettings:
         analyze_application, prepare_application, predraft_letters, cleanup, telegram_poll,
         program_reminders,
         signals_due, outreach_followups, mail_sync, daily_picks, check_suggestion, mine_boards,
-        sync_coding_profile, coding_due, sweep_jobs,
+        sync_coding_profile, coding_due, sweep_jobs, read_scanned_resume,
     ]  # fmt: skip
     cron_jobs = [
         cron(harvest_due, minute=7, run_at_startup=True),

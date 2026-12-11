@@ -24,6 +24,6 @@ class Resume(UUIDPk, TimestampMixin, Base):
     tags: Mapped[list[Any]] = mapped_column(default=list)
     # Facts extracted from this resume, before the student merges them into their profile.
     extracted: Mapped[dict[str, Any]] = mapped_column(default=dict)
-    # uploaded | extracted | needs_review | failed
+    # uploaded | reading (a scan, being read by the worker) | extracted | needs_review | failed
     status: Mapped[str] = mapped_column(String(20), default="uploaded")
     error: Mapped[str] = mapped_column(String(500), default="")

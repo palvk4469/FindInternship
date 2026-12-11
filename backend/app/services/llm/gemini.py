@@ -20,6 +20,13 @@ BUSY_CODES = {500, 502, 503, 504}
 # lite model (or fail, so the next shared provider can answer) instead of keeping a student waiting.
 REQUEST_TIMEOUT = 45.0
 QUOTA_MESSAGE = "Your Gemini key's quota is used up for now. Try again later or use another key."
+# A scanned resume has no text to read, but Gemini can read the pages themselves.
+TRANSCRIBE_PROMPT = (
+    "This PDF is a scanned resume. Copy all of its text exactly as written, in reading order, "
+    "keeping each line on its own line. Don't add, correct, summarise or translate anything. "
+    "Reply with the plain text only."
+)
+TRANSCRIBE_TIMEOUT = 90.0
 
 
 class GeminiProvider:
@@ -71,3 +78,26 @@ class GeminiProvider:
         if not response.text:
             raise LLMError("Gemini returned an empty response (it may have been blocked).")
         return parse_json_output(response.text, schema)
+
+    async def transcribe_pdf(self, data: bytes) -> str:
+        """The text of a PDF made of images (a scanned resume), copied as written."""
+        await release_idle_connection()
+        contents = types.Content(
+            role="user",
+            parts=[
+                types.Part.from_bytes(data=data, mime_type="application/pdf"),
+                types.Part.from_text(text=TRANSCRIBE_PROMPT),
+            ],
+        )
+        try:
+            response = await asyncio.wait_for(
+                self._client.aio.models.generate_content(model=self.model, contents=contents),
+                TRANSCRIBE_TIMEOUT,
+            )
+        except TimeoutError as exc:
+            raise LLMError("Gemini didn't finish reading the scan in time.") from exc
+        except errors.APIError as exc:
+            if exc.code == 429:
+                raise LLMQuotaError(QUOTA_MESSAGE) from exc
+            raise LLMError(f"Gemini couldn't read the scan ({exc.code}): {exc.message}") from exc
+        return (response.text or "").strip()

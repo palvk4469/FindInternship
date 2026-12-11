@@ -1,0 +1,9 @@
+Hi {{ name }},
+
+You signed up for FindIntern but haven't uploaded a resume yet. That's the one thing it needs: it reads your resume, fills in your profile, and starts finding internships and jobs that fit you, every hour.
+
+It takes a minute, on your phone too: {{ link }}
+
+A scanned PDF works as well.
+
+This is the only reminder we'll send.

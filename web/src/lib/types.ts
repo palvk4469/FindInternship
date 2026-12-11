@@ -85,7 +85,7 @@ export type Resume = {
   size_bytes: number;
   page_count: number;
   tags: string[];
-  status: "uploaded" | "extracted" | "needs_review" | "failed";
+  status: "uploaded" | "reading" | "extracted" | "needs_review" | "failed";
   error: string;
   created_at: string;
   has_extraction: boolean;
