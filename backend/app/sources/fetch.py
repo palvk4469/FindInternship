@@ -32,6 +32,10 @@ class SourceError(Exception):
     """A source failed in a way worth retrying later."""
 
 
+class UnreachableError(SourceError):
+    """The host didn't answer at all, even after retries (down, or not reachable from here)."""
+
+
 class BlockedError(SourceError):
     """The site refused us (403, bot challenge, robots.txt). Don't retry soon."""
 
@@ -112,7 +116,7 @@ class HttpFetcher:
             except (httpx.TransportError, TimeoutError) as exc:
                 if attempt == self.max_retries:
                     reason = str(exc) or f"no answer in {self.deadline:g}s"
-                    raise SourceError(f"Network error for {host}: {reason}") from exc
+                    raise UnreachableError(f"Network error for {host}: {reason}") from exc
                 await asyncio.sleep(2**attempt)
                 continue
             if resp.status_code in (429, 500, 502, 503, 504) and attempt < self.max_retries:
