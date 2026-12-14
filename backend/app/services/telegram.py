@@ -141,6 +141,8 @@ async def poll_updates(session: AsyncSession, offset: int) -> int:
             await _unlink(session, chat_id)
         elif text.startswith("/"):
             await copilot.command(session, chat_id, text, now)
+        elif text:
+            await copilot.answer(session, chat_id, text[:300])
     await session.commit()
     return offset
 

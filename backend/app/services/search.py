@@ -7,7 +7,6 @@ words, so "remote fresher react" means remote fresher jobs mentioning React.
 """
 
 import re
-from dataclasses import dataclass, field
 from typing import Literal
 
 from sqlalchemy import ColumnElement, and_, case, func, literal_column, or_, select
@@ -15,6 +14,7 @@ from sqlalchemy.orm import InstrumentedAttribute, aliased
 
 from app.models import Job
 from app.services.places import escape_like, place_clause
+from app.services.understand import Query, understand
 
 JobKind = Literal[
     "", "early", "internship", "fresher", "experienced", "full_time", "part_time", "contract"
@@ -25,7 +25,6 @@ JobKind = Literal[
 FRESHER_LEVELS = ("entry",)
 # Full-time roles that aren't for freshers, including those that don't say (mostly experienced).
 NOT_EXPERIENCED_LEVELS = ("intern", "entry")
-MAX_TERMS = 6
 # Descriptions are searched through a word index (`ix_jobs_description_search`), not by reading
 # every one: on a small server that read took 6-8 s a search. The expression here must stay the
 # same as the index's, or Postgres can't use it.
@@ -97,46 +96,10 @@ def mentions(term: str) -> ColumnElement[bool]:
     return or_(*found)
 
 
-# Phrases first, so "full time" isn't read as two search words.
-_KIND_WORDS: list[tuple[re.Pattern[str], str]] = [
-    (
-        re.compile(
-            r"\b(new[\s-]?grads?|entry[\s-]?level|full[\s-]?time|freshers?|fresher jobs?)\b", re.I
-        ),
-        "fresher",
-    ),  # fmt: skip
-    (re.compile(r"\b(internships?|interns?)\b", re.I), "internship"),
-    (re.compile(r"\b(experienced|lateral)\b", re.I), "experienced"),
-]
-_REMOTE_WORDS = re.compile(r"\b(remote|wfh|work[\s-]from[\s-]home)\b", re.I)
-
-
-@dataclass
-class Query:
-    terms: list[str] = field(default_factory=list)
-    kind: str = ""
-    workplace: str = ""
-
-
 def read_query(q: str, kind: str = "", workplace: str = "") -> Query:
-    """Split the search box into text terms and the filters its words name. A word the student
-    typed beats the filter left at its default."""
-    text = q
-    named = set()
-    for pattern, word_kind in _KIND_WORDS:
-        if pattern.search(text):
-            text = pattern.sub(" ", text)
-            named.add(word_kind)
-    if len(named) == 1:
-        kind = named.pop()
-    elif named == {"internship", "fresher"}:
-        kind = "early"  # "intern or fresher" asks for both
-    elif named:
-        kind = "" if "internship" in named else "full_time"
-    if _REMOTE_WORDS.search(text):
-        text = _REMOTE_WORDS.sub(" ", text)
-        workplace = "remote"
-    return Query([t.lower() for t in text.split()[:MAX_TERMS]], kind, workplace)
+    """Split the search box into text terms and the filters its words name (see
+    `services/understand.py`). A word the student typed beats the filter left at its default."""
+    return understand(q, kind, workplace)
 
 
 def asks_at_most(max_years: int) -> ColumnElement[bool]:

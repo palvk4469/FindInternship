@@ -9,6 +9,7 @@ Commands: /picks (today's picks now), /status, /pause, /resume, /help.
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,6 +30,7 @@ PREVIEW = 700  # characters of a draft shown in the chat
 
 HELP = (
     "FindIntern on Telegram:\n"
+    "Just type what you want, like “react internships in Pune above 15k”, and get jobs back.\n"
     "/picks: today's best new matches, with buttons\n"
     "/status: what's sent, waiting and replied\n"
     "/pause: stop all sending (and picks) until /resume\n"
@@ -207,6 +209,41 @@ async def command(session: AsyncSession, chat_id: str, text: str, now: datetime)
                                              "Running again.")  # fmt: skip
     else:
         await telegram.send_message(chat_id, HELP)
+
+
+ANSWER_JOBS = 5
+
+
+async def answer(session: AsyncSession, chat_id: str, text: str) -> None:
+    """A plain message is a question: "react internships near me above 15k". Reply with the
+    best few open jobs for it, read the same way as the web's search box."""
+    from app.api.jobs import filtered_jobs, job_order_by
+    from app.services.ask import ask
+
+    user = await _owner(session, chat_id)
+    if user is None:
+        await telegram.send_message(chat_id, "This chat isn't connected. Connect it from "
+                                             "FindIntern → Settings → Notifications.")  # fmt: skip
+        return
+    u = await ask(session, text, user_id=user.id, allow_ai=True)
+    jobs = list(
+        await session.scalars(
+            filtered_jobs(u.q, job_type=u.job_type, workplace=u.workplace, paid_only=u.paid_only,
+                          min_stipend=u.min_stipend, max_age_days=u.max_age_days,
+                          location=u.location, max_years=u.max_years)
+            .order_by(*job_order_by("relevance", u.q)).limit(ANSWER_JOBS)
+        )
+    )  # fmt: skip
+    lines = [u.summary]
+    if u.note:
+        lines.append(u.note)
+    for i, job in enumerate(jobs, 1):
+        where = " · ".join(x for x in (job.location or job.city, job.stipend_text) if x)
+        lines.append(f"\n{i}. {job.role} at {job.company}" + (f"\n{where}" if where else ""))
+        lines.append(job.apply_url or job.url)
+    if u.total > len(jobs):
+        lines.append(f"\nSee all {u.total}: {_app_link('/jobs?q=' + quote(text))}")
+    await telegram.send_message(chat_id, "\n".join(lines)[:4000])
 
 
 async def _draft_message(chat_id: str, o: Outreach) -> None:

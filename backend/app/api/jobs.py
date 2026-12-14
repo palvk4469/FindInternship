@@ -2,13 +2,15 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import ColumnElement, Select, func, or_, select
 
 from app.api.settings import get_user_settings
 from app.deps import SessionDep, VerifiedUser
 from app.models import Job
-from app.schemas.jobs import AlsoOn, JobDetail, JobOut, JobPage, SignalBrief
+from app.ratelimit import limit
+from app.schemas.jobs import AlsoOn, JobDetail, JobOut, JobPage, SignalBrief, Understood
+from app.services.ask import Base, ask, examples
 from app.services.companies import guide_for
 from app.services.matching.effort import effort_rank_sql
 from app.services.places import place_clause
@@ -49,6 +51,12 @@ def filtered_jobs(
 ) -> Select[Job]:  # fmt: skip
     """The Jobs page filters. Saved searches (`services/watches.py`) follow the same rules."""
     query = read_query(q, job_type, workplace)
+    # Filters named in the sentence ("above 20k in pune"), unless the matching filter is set.
+    location = location or query.location
+    min_stipend = min_stipend or query.min_pay
+    max_years = query.max_years if max_years is None else max_years
+    max_age_days = max_age_days or query.max_age_days
+    paid_only = paid_only or query.paid_only
     stmt = select(Job)
     if company_norm:
         stmt = stmt.where(Job.company_norm == company_norm)
@@ -152,6 +160,36 @@ async def list_jobs(
     await session.commit()
     return JobPage(items=items, total=total, page=page, page_size=page_size, seen_at=seen_at,
                    new_count=new_count)  # fmt: skip
+
+
+AskText = Annotated[str, Query(min_length=1, max_length=300)]
+
+
+def ask_base(
+    job_type: JobKind = "",
+    workplace: Literal["", "remote", "hybrid", "onsite"] = "",
+    location: Annotated[str, Query(max_length=100)] = "",
+    min_stipend: Annotated[int | None, Query(ge=0, le=10_000_000)] = None,
+    max_years: Annotated[int | None, Query(ge=0, le=50)] = None,
+    max_age_days: Annotated[int | None, Query(ge=1, le=3650)] = None,
+    paid_only: bool = False,
+) -> Base:
+    """The filters already on the page, which the question's words change."""
+    return Base(job_type, workplace, location, min_stipend, max_years, max_age_days, paid_only)
+
+
+@router.get("/ask", dependencies=[Depends(limit("ask", per_user=(120, 3600)))])
+async def ask_jobs(
+    text: AskText, user: VerifiedUser, session: SessionDep, base: Annotated[Base, Depends(ask_base)]
+) -> Understood:
+    """Read a plain-words question as filters. The page then lists `/jobs` with them."""
+    return await ask(session, text, base, user.id, allow_ai=True)
+
+
+@router.get("/ask/examples")
+async def ask_examples(user: VerifiedUser, session: SessionDep) -> list[str]:
+    """Questions to tap, built from the student's own profile."""
+    return await examples(session, user.id)
 
 
 @router.post("/seen", status_code=204)

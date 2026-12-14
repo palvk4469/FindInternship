@@ -17,6 +17,7 @@ import {
   ToolbarToggle,
   useLayout,
 } from "@/components/features/job-list";
+import { AskBox, ShowingLine } from "@/components/features/ask-box";
 import { HiringGuideView } from "@/components/features/hiring-guide";
 import { Alert, Button, EmptyState, Modal } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
@@ -30,8 +31,8 @@ import {
   SOURCE_NAMES,
   lookingForFrom,
   payOptions,
-  readSearch,
 } from "@/lib/format";
+import { askParams, cityLabel, filtersFrom, rupees, type Understood, withCurrent } from "@/lib/ask";
 import type { Job, JobDetail, JobPage, Preferences, Watch } from "@/lib/types";
 
 type Filters = {
@@ -119,6 +120,10 @@ export default function JobsPage() {
   const [layout, setLayout] = useLayout("findintern:jobs-layout");
   const [showing, setShowing] = useState<Job | null>(null);
   const wantNew = useRef(false);
+  const pendingAsk = useRef("");
+  const [asking, setAsking] = useState(false);
+  const [asked, setAsked] = useState<{ note: string; fixed: string[] } | null>(null);
+  const [examples, setExamples] = useState<string[]>([]);
   const firstLoad = useRef(true);
 
   useEffect(() => {
@@ -128,6 +133,7 @@ export default function JobsPage() {
     const company = params.get("company") ?? "";
     const q = params.get("q") ?? "";
     const type = params.get("type") ?? "";
+    pendingAsk.current = params.get("ask") ?? "";
     // Reading the URL is only possible after mounting, so this has to be an effect.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setQuery(q);
@@ -141,6 +147,7 @@ export default function JobsPage() {
         .then((job_type) => setFilters({ ...NO_FILTERS, job_type, paid_only: true, max_age_days: "30" }));
     }
     void api<Watch[]>("/watches").then(setWatches).catch(() => undefined);
+    void api<string[]>("/jobs/ask/examples").then(setExamples).catch(() => undefined);
   }, []);
 
   const load = useCallback(async () => {
@@ -176,6 +183,37 @@ export default function JobsPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
+
+  // A question from the dashboard (/jobs?ask=…) is asked once the page's own filters are set.
+  useEffect(() => {
+    if (!filters || !pendingAsk.current) return;
+    const text = pendingAsk.current;
+    pendingAsk.current = "";
+    setQuery(text);
+    void askNow(text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters]);
+
+  async function askNow(text: string) {
+    if (!filters) return;
+    if (!text) {
+      set({ q: "" });
+      setAsked(null);
+      return;
+    }
+    setAsking(true);
+    try {
+      const u = await api<Understood>("/jobs/ask", { query: askParams(text, filters) });
+      setFilters({ ...filters, ...filtersFrom(u), since: "" });
+      setPage(1);
+      setAsked({ note: u.note, fixed: u.fixed });
+    } catch {
+      set({ q: text }); // still search the words if the question couldn't be read
+      setAsked(null);
+    } finally {
+      setAsking(false);
+    }
+  }
 
   if (!filters) return null;
 
@@ -266,33 +304,9 @@ export default function JobsPage() {
         </Alert>
       )}
 
-      <form
-        className="glass flex flex-col gap-3 rounded-2xl border p-3 sm:p-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          // "remote fresher react": the words that name a filter set it, the rest is searched.
-          const read = readSearch(query);
-          setQuery(read.q);
-          set({
-            q: read.q,
-            ...(read.kind ? { job_type: read.kind } : {}),
-            ...(read.remote ? { workplace: "remote" } : {}),
-          });
-        }}
-      >
-        <div className="relative flex items-center">
-          <Search className="absolute left-3.5 size-4 text-label-3" />
-          <input
-            aria-label="Search jobs"
-            className="field h-11 w-full rounded-full border pr-24 pl-10 text-sm outline-none"
-            placeholder="Try: react fresher remote, or data intern Bengaluru"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <div className="absolute right-1.5">
-            <Button type="submit" size="sm">Search</Button>
-          </div>
-        </div>
+      <div className="glass flex flex-col gap-3 rounded-2xl border p-3 sm:p-4">
+        <AskBox value={query} onChange={setQuery} onAsk={askNow} examples={examples} busy={asking} />
+        <ShowingLine filters={filters} onChange={(patch) => { set(patch); setAsked(null); }} note={asked?.note} fixed={asked?.fixed} />
         <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
           <ToolbarSelect
             label="Looking for"
@@ -304,13 +318,13 @@ export default function JobsPage() {
             ))}
           </ToolbarSelect>
           <ToolbarSelect label="City" value={filters.location} onChange={(e) => set({ location: e.target.value })}>
-            {CITY_OPTIONS.map((o) => (
+            {withCurrent(CITY_OPTIONS, filters.location, cityLabel).map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </ToolbarSelect>
           {filters.job_type !== "internship" && (
             <ToolbarSelect label="Experience asked" value={filters.max_years} onChange={(e) => set({ max_years: e.target.value })}>
-              {MAX_YEARS_OPTIONS.map((o) => (
+              {withCurrent(MAX_YEARS_OPTIONS, filters.max_years, (v) => `Asks up to ${v} yrs`).map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </ToolbarSelect>
@@ -328,7 +342,7 @@ export default function JobsPage() {
             ))}
           </ToolbarSelect>
           <ToolbarSelect label="Minimum pay" value={filters.min_stipend} onChange={(e) => set({ min_stipend: e.target.value })}>
-            {payOptions(filters.job_type).map((o) => (
+            {withCurrent(payOptions(filters.job_type), filters.min_stipend, (v) => `${rupees(Number(v))}+ / mo`).map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </ToolbarSelect>
@@ -348,7 +362,7 @@ export default function JobsPage() {
             </Button>
           )}
         </div>
-      </form>
+      </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">

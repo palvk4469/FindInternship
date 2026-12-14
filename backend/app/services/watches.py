@@ -21,14 +21,17 @@ def passes_filters(job: Job, filters: dict[str, Any], query: str = "") -> bool:
         return False
     if asked.workplace and job.workplace != asked.workplace:
         return False
-    if filters.get("paid_only") and job.stipend_min is not None and job.stipend_min <= 0:
+    paid_only = filters.get("paid_only") or asked.paid_only
+    if paid_only and job.stipend_min is not None and job.stipend_min <= 0:
         return False
-    if (place := filters.get("location")) and not in_place(job.location or "", str(place)):
+    place = filters.get("location") or asked.location
+    if place and not in_place(job.location or "", str(place)):
         return False
     max_years = filters.get("max_years")
+    max_years = asked.max_years if max_years is None else max_years
     if max_years is not None and job.min_years is not None and job.min_years > max_years:
         return False
-    min_stipend = filters.get("min_stipend")
+    min_stipend = filters.get("min_stipend") or asked.min_pay
     return not (min_stipend and (job.stipend_max is None or job.stipend_max < min_stipend))
 
 

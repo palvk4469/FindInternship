@@ -124,3 +124,23 @@ class BoardIn(BaseModel):
 
 class BoardUpdate(BaseModel):
     enabled: bool
+
+
+class Understood(BaseModel):
+    """What a plain-words question was read as (`services/ask.py`): the filters to apply, the
+    words left to search for, and a plain sentence saying so."""
+
+    q: str = ""  # the words still searched for
+    job_type: str = ""
+    workplace: str = ""
+    location: str = ""
+    min_stipend: int | None = None  # ₹ a month
+    max_years: int | None = None
+    max_age_days: int | None = None
+    paid_only: bool = False
+    summary: str = ""  # "Showing “react” internships in Pune paying ₹20,000+ a month."
+    fixed: list[str] = []  # spelling read differently: "banglore → Bangalore"
+    relaxed: list[str] = []  # filters dropped so the page isn't empty
+    note: str = ""  # why, in a sentence, or that "near me" had no city to use
+    total: int = 0
+    used_ai: bool = False

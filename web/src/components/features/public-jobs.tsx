@@ -18,7 +18,9 @@ import {
 } from "@/components/features/job-list";
 import { Alert, Button, EmptyState } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
-import { CITY_OPTIONS, jobSortOptions, LOOKING_FOR, MAX_YEARS_OPTIONS, readSearch, shownSort } from "@/lib/format";
+import { CITY_OPTIONS, jobSortOptions, LOOKING_FOR, MAX_YEARS_OPTIONS, shownSort } from "@/lib/format";
+import { askParams, cityLabel, filtersFrom, PUBLIC_EXAMPLES, type Understood, withCurrent } from "@/lib/ask";
+import { AskBox, ShowingLine } from "@/components/features/ask-box";
 import type { Job } from "@/lib/types";
 
 type Page = { items: Job[]; total: number; page: number; page_size: number };
@@ -36,6 +38,7 @@ type Filters = {
   job_type: string;
   workplace: string;
   max_age_days: string;
+  min_stipend: string;
   location: string;
   max_years: string;
   sort: "relevance" | "newest" | "oldest" | "stipend" | "deadline" | "effort";
@@ -49,6 +52,7 @@ const DEFAULT_FILTERS: Filters = {
   job_type: "internship",
   workplace: "",
   max_age_days: "30",
+  min_stipend: "",
   location: "",
   max_years: "",
   sort: "relevance",
@@ -78,6 +82,28 @@ export function PublicJobs() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [layout, setLayout] = useLayout("findintern:internships-layout");
+  const [asking, setAsking] = useState(false);
+  const [asked, setAsked] = useState<{ note: string; fixed: string[] } | null>(null);
+
+  async function askNow(text: string) {
+    if (!text) {
+      set({ q: "" });
+      setAsked(null);
+      return;
+    }
+    setAsking(true);
+    try {
+      const u = await api<Understood>("/public/ask", { query: askParams(text, filters) });
+      setFilters({ ...filters, ...filtersFrom(u) });
+      setPage(1);
+      setAsked({ note: u.note, fixed: u.fixed });
+    } catch {
+      set({ q: text });
+      setAsked(null);
+    } finally {
+      setAsking(false);
+    }
+  }
 
   const load = useCallback(async () => {
     setError(null);
@@ -144,32 +170,9 @@ export function PublicJobs() {
         </dl>
       )}
 
-      <form
-        className="glass flex flex-col gap-3 rounded-2xl border p-3 sm:p-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          // "remote fresher react" sets the filters and searches for "react".
-          const read = readSearch(query);
-          setQuery(read.q);
-          set({
-            q: read.q,
-            ...(read.kind ? { job_type: read.kind } : {}),
-            ...(read.remote ? { workplace: "remote" } : {}),
-          });
-        }}
-      >
-        <div className="relative flex items-center">
-          <Search className="absolute left-3.5 size-4 text-label-3" />
-          <input
-            aria-label="Search internships and jobs"
-            className="field h-11 w-full rounded-full border pr-24 pl-10 text-sm outline-none"
-            placeholder="Try: react fresher remote, or data intern Bengaluru"
-            maxLength={100}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <div className="absolute right-1.5"><Button type="submit" size="sm">Search</Button></div>
-        </div>
+      <div className="glass flex flex-col gap-3 rounded-2xl border p-3 sm:p-4">
+        <AskBox value={query} onChange={setQuery} onAsk={askNow} examples={PUBLIC_EXAMPLES} busy={asking} />
+        <ShowingLine filters={filters} onChange={(patch) => { set(patch); setAsked(null); }} note={asked?.note} fixed={asked?.fixed} />
         <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
           <ToolbarSelect
             label="Looking for"
@@ -181,13 +184,13 @@ export function PublicJobs() {
             ))}
           </ToolbarSelect>
           <ToolbarSelect label="City" value={filters.location} onChange={(e) => set({ location: e.target.value })}>
-            {CITY_OPTIONS.map((o) => (
+            {withCurrent(CITY_OPTIONS, filters.location, cityLabel).map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </ToolbarSelect>
           {filters.job_type !== "internship" && (
             <ToolbarSelect label="Experience asked" value={filters.max_years} onChange={(e) => set({ max_years: e.target.value })}>
-              {MAX_YEARS_OPTIONS.map((o) => (
+              {withCurrent(MAX_YEARS_OPTIONS, filters.max_years, (v) => `Asks up to ${v} yrs`).map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </ToolbarSelect>
@@ -200,7 +203,7 @@ export function PublicJobs() {
           </ToolbarSelect>
           <ToolbarToggle label="Paid only" checked={filters.paid_only} onChange={(paid_only) => set({ paid_only })} />
         </div>
-      </form>
+      </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Segmented label="Posted within" options={POSTED_PILLS} value={posted} onChange={(max_age_days) => set({ max_age_days })} />

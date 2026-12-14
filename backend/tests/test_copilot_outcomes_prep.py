@@ -349,3 +349,25 @@ async def test_prep_pack_and_cross_user_isolation(
     assert (await client.get("/api/prep", params={"outreach": o_id})).status_code == 404
     assert (await client.get("/api/prep", params={"application": a_id})).status_code == 404
     assert (await client.get(f"/api/matches/{m_id}")).status_code == 404
+
+
+async def test_telegram_plain_question_gets_jobs(
+    client: AsyncClient, outbox: MemoryTransport, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = _fake_tg(monkeypatch)
+    await signup_verified(client, outbox, "asha@example.com")
+    user = await setup(client)
+    async with SessionLocal() as s:
+        await s.execute(
+            update(UserSettings).where(UserSettings.user_id == user.id)
+            .values(telegram_chat_id="999")
+        )  # fmt: skip
+        s.add(make_job(role="React Developer Intern", location="Pune", stipend_max=15000,
+                       posted_at=datetime.now(UTC)))  # fmt: skip
+        await s.commit()
+        await copilot.answer(s, "999", "react internships in pune")
+        await copilot.answer(s, "stranger", "react internships")
+    (chat, text, _), (other, refused, _) = fake.sent
+    assert chat == "999" and text.startswith("Showing “react” internships in Pune")
+    assert "1. React Developer Intern at Acme Labs" in text
+    assert other == "stranger" and "isn't connected" in refused
