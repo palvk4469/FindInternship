@@ -91,7 +91,7 @@ def test_search_words_become_filters() -> None:
     q = read_query("remote fresher react")
     assert (q.terms, q.kind, q.workplace) == (["react"], "fresher", "remote")
     q = read_query("data intern Bengaluru", kind="early")
-    assert (q.terms, q.kind) == (["data", "bengaluru"], "internship")
+    assert (q.terms, q.kind, q.location) == (["data"], "internship", "bengaluru")
     assert read_query("full-time backend").kind == "fresher"
     assert read_query("internal tools").terms == ["internal", "tools"]  # not "intern"
     assert read_query("intern or fresher").kind == "early"

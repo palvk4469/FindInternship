@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Ask for jobs in plain words, on the dashboard, Jobs, the public directory, Matches and Telegram: "react internships near me above 15k this week" becomes the filters, shown as a "Showing:" line with ✕ on each part. Hindi-English ("mujhe pune me 20k wali internship chahiye"), rupee shorthand (20k, 5 lpa, hazar) and small spelling slips work. Ready questions built from the student's own profile can be tapped instead of typed. "Near me" uses the profile's city. When nothing fits, the strictest filter (pay, then how new, then experience, then city) is left out and the page says so. The rules are free and instant; AI reads only long questions they can't place, for signed-in students, within the daily allowance, and is cached for a day. It only sets filters: every job shown comes from the database.
 - City and "Experience asked" filters on Jobs, the public directory, Matches and saved searches. A city finds its other names ("Bangalore" finds Bengaluru, "Delhi NCR" finds Gurugram and Noida), typed in the search box too. "Experience asked" keeps jobs that don't say.
 - "Best match" order while searching: jobs with the words in their title come first.
 - Scanned resumes are read: Gemini copies the text from the pages (with the student's own Gemini key, or the server's within the daily allowance), then the resume is read like any other and fills an empty profile. Before, a scan stopped at "Needs attention".

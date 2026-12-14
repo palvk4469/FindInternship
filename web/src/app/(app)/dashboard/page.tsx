@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import {
   AlertCircle,
@@ -15,6 +16,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { AskBox } from "@/components/features/ask-box";
 import { DidYouApply } from "@/components/features/did-you-apply";
 import { StarNudge } from "@/components/features/star-nudge";
 import { TelegramNudge } from "@/components/features/telegram-nudge";
@@ -35,6 +37,9 @@ const CHECKLIST: { key: keyof Onboarding; title: string; body: string; href: str
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const router = useRouter();
+  const [question, setQuestion] = useState("");
+  const [examples, setExamples] = useState<string[]>([]);
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [topMatches, setTopMatches] = useState<Match[]>([]);
   const [appCounts, setAppCounts] = useState<{ needs_action: number; sent: number } | null>(null);
@@ -43,6 +48,7 @@ export default function DashboardPage() {
   const [outreachStats, setOutreachStats] = useState<{ drafts: number; followups: number; replied: Outreach[] } | null>(null);
 
   useEffect(() => {
+    api<string[]>("/jobs/ask/examples").then(setExamples).catch(() => undefined);
     Promise.all([api<JobPage>("/jobs", { query: { page_size: "1" } }), api<Watch[]>("/watches")])
       .then(([jobs, watches]) =>
         setFresh({ newCount: jobs.new_count, seen: jobs.seen_at !== null, following: watches.length }),
@@ -117,6 +123,16 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      <section aria-label="Ask for jobs" className="glass rounded-2xl border p-3 sm:p-4">
+        <p className="mb-2 px-1 text-[15px] font-semibold text-label">What are you looking for?</p>
+        <AskBox
+          value={question}
+          onChange={setQuestion}
+          onAsk={(text) => text && router.push(`/jobs?ask=${encodeURIComponent(text)}`)}
+          examples={examples}
+        />
+      </section>
 
       <DidYouApply
         items={handoffs}

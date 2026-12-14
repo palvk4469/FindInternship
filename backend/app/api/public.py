@@ -10,12 +10,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel
 from sqlalchemy import and_, func, or_, select
 
-from app.api.jobs import JobSort, filtered_jobs, job_order_by, job_outs
+from app.api.jobs import AskText, JobSort, ask_base, filtered_jobs, job_order_by, job_outs
 from app.cache import TTLCache
 from app.config import get_settings
 from app.deps import SessionDep
 from app.ratelimit import limit
-from app.schemas.jobs import JobOut
+from app.schemas.jobs import JobOut, Understood
+from app.services.ask import Base, ask
 from app.services.search import FRESHER_LEVELS, NOT_EXPERIENCED_LEVELS, JobKind
 
 router = APIRouter(prefix="/public", tags=["public"])
@@ -67,6 +68,7 @@ async def public_jobs(
     job_type: JobKind = "",
     workplace: Literal["", "remote", "hybrid", "onsite"] = "",
     paid_only: bool = False,
+    min_stipend: Annotated[int | None, Query(ge=0, le=10_000_000)] = None,
     max_age_days: Annotated[int | None, Query(ge=1, le=365)] = None,
     location: Annotated[str, Query(max_length=100)] = "",
     max_years: Annotated[int | None, Query(ge=0, le=50)] = None,
@@ -74,7 +76,7 @@ async def public_jobs(
     page: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 1,
 ) -> PublicJobPage:
     response.headers["Cache-Control"] = CACHE
-    key = (q.strip().lower(), job_type, workplace, paid_only, max_age_days,
+    key = (q.strip().lower(), job_type, workplace, paid_only, min_stipend, max_age_days,
            location.strip().lower(), max_years, sort, page)  # fmt: skip
     if _cached() and (hit := _pages.get(key)) is not None:
         return hit
@@ -83,6 +85,7 @@ async def public_jobs(
         job_type=job_type,
         workplace=workplace,
         paid_only=paid_only,
+        min_stipend=min_stipend,
         max_age_days=max_age_days,
         location=location,
         max_years=max_years,
@@ -98,6 +101,17 @@ async def public_jobs(
     if _cached():
         _pages.set(key, result)
     return result
+
+
+@router.get(
+    "/ask",
+    dependencies=[Depends(public_enabled), Depends(limit("public_ask", per_ip=(300, 3600)))],
+)
+async def public_ask(
+    text: AskText, session: SessionDep, base: Annotated[Base, Depends(ask_base)]
+) -> Understood:
+    """The same as `/jobs/ask`, by the rules only: no AI, and no "near me" without a profile."""
+    return await ask(session, text, base)
 
 
 @router.get(

@@ -189,31 +189,3 @@ export function payOptions(kind: string): { value: string; label: string }[] {
   }
   return [...MIN_STIPEND_OPTIONS, ...SALARY_OPTIONS.slice(1)];
 }
-
-// Words in the search box that name a filter (mirrors backend services/search.py), so the
-// filters change to match what the student typed: "remote fresher react".
-const KIND_WORDS: [RegExp, LookingFor][] = [
-  [/\b(new[\s-]?grads?|entry[\s-]?level|full[\s-]?time|freshers?|fresher jobs?)\b/gi, "fresher"],
-  [/\b(internships?|interns?)\b/gi, "internship"],
-  [/\b(experienced|lateral)\b/gi, "experienced"],
-];
-const REMOTE_WORDS = /\b(remote|wfh|work[\s-]from[\s-]home)\b/gi;
-
-export function readSearch(q: string): { q: string; kind?: LookingFor; remote: boolean } {
-  let text = q;
-  const named = new Set<LookingFor>();
-  for (const [pattern, wordKind] of KIND_WORDS) {
-    if (text.match(pattern)) {
-      text = text.replace(pattern, " ");
-      named.add(wordKind);
-    }
-  }
-  // Mirrors read_query: "intern or fresher" asks for both.
-  let kind: LookingFor | undefined = [...named][0];
-  if (named.size > 1) {
-    kind = named.has("internship") ? (named.size === 2 && named.has("fresher") ? "early" : "") : "full_time";
-  }
-  const remote = !!text.match(REMOTE_WORDS);
-  if (remote) text = text.replace(REMOTE_WORDS, " ");
-  return { q: text.replace(/\s+/g, " ").trim(), kind, remote };
-}

@@ -138,6 +138,10 @@ async def list_matches(
             Match.score >= min_score if min_score is not None else visible_clause(threshold)
         )
     asked = read_query(q or "", job_type)
+    location = location or asked.location or None
+    min_stipend = min_stipend or asked.min_pay
+    max_years = asked.max_years if max_years is None else max_years
+    max_age_days = max_age_days or asked.max_age_days
     for term in asked.terms:
         in_skills = cast(Job.skills, String).ilike(f"%{escape_like(term)}%", escape="\\")
         stmt = stmt.where(or_(mentions(term), in_skills))
