@@ -19,6 +19,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 - A student's first match run is lighter: jobs are first checked on their short fields (kind, place, pay, company), and only those that pass have their description read. The same jobs are kept or left out, for the same reasons.
 - After a restart the server loads the landing page's default list and counts once, so the first visitor doesn't wait 10-18 seconds.
+- Taps answer at once: Shortlist and "Not for me" on Matches turn the card into a one-line "Saved to your shortlist" with Undo, "Did you apply?" answers leave the list (and the pop-up closes) on the tap, and a deleted resume leaves the list straight away. The save runs behind; if it fails, the item comes back with a plain message. An uploaded resume says it is being read while that happens.
 
 ### Fixed
 - "C++", "C#" and ".NET" searches use the description index (about 20 s before, now as fast as any other word).

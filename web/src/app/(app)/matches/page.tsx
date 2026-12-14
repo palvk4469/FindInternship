@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   Bookmark,
@@ -109,14 +109,59 @@ function MatchCard({ match, onChange }: { match: Match; onChange: () => void }) 
     }
   }
 
-  async function decide(decision: Match["decision"]) {
+  // Shortlist and "Not for me" change the card on the tap; the save runs behind it. The list
+  // reloads a few seconds later, which leaves time for Undo. A failed save puts the card back.
+  const [moved, setMoved] = useState<Match["decision"] | null>(null);
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
+  const reload = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function save(decision: Match["decision"]) {
+    if (reload.current) clearTimeout(reload.current);
+    // Undo waits for the first save, so the two can't arrive out of order.
+    const next = saving.current.then(() =>
+      api<Message>(`/matches/${match.id}`, { method: "PATCH", json: { decision } }),
+    );
+    saving.current = next.catch(() => undefined);
+    return next;
+  }
+
+  function decide(decision: Match["decision"]) {
     setApplyError(null);
-    try {
-      await api<Message>(`/matches/${match.id}`, { method: "PATCH", json: { decision } });
-      onChange();
-    } catch (err) {
-      setApplyError(errorMessage(err));
-    }
+    setMoved(decision);
+    save(decision).then(
+      () => {
+        reload.current = setTimeout(onChange, 5_000);
+      },
+      (err) => {
+        setMoved(null);
+        setApplyError(`That didn't save, so nothing changed. ${errorMessage(err)}`);
+      },
+    );
+  }
+
+  function undo() {
+    setMoved(null);
+    save(match.decision).catch((err) => setApplyError(`Undo didn't save. ${errorMessage(err)}`));
+  }
+
+  if (moved) {
+    const text =
+      moved === "shortlisted"
+        ? "Saved to your shortlist."
+        : moved === "dismissed"
+          ? "Hidden. You won't see this one again."
+          : "Back in New.";
+    return (
+      <li className="flex items-center justify-between gap-3 rounded-2xl border glass px-5 py-3 text-sm">
+        <span className="flex min-w-0 flex-col">
+          <span className="font-medium text-zinc-700 dark:text-zinc-200">{text}</span>
+          <span className="truncate text-xs text-zinc-500 dark:text-zinc-400">{job.role} · {job.company}</span>
+        </span>
+        <Button size="sm" variant="ghost" onClick={undo}>
+          Undo
+        </Button>
+      </li>
+    );
   }
 
   return (

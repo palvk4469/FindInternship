@@ -31,7 +31,7 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
   const tried = useRef(new Set<string>());
   const [resumes, setResumes] = useState<Resume[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ tone: "success" | "error" | "warning"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: "info" | "success" | "error" | "warning"; text: string } | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -91,7 +91,7 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
         });
       }
       await api(`/resumes/${resume.id}/merge`, { method: "POST" });
-      setMessage((m) => m ?? {
+      setMessage((m) => (m && m.tone !== "info") ? m : {
         tone: "success",
         text: aiReady
           ? `Read “${resume.label}” with AI and filled in your details, facts and preferences. Check them in the next steps.`
@@ -136,6 +136,7 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
             text: `“${resume.label}” looks like a scan, so FindIntern is reading the pages. This takes about a minute; you can leave this page and it will carry on.`,
           });
         } else {
+          setMessage({ tone: "info", text: `Got “${resume.label}”. Reading it now and filling in your details; this takes a few seconds.` });
           await process(resume);
         }
       } catch (err) {
@@ -159,7 +160,13 @@ export function ResumeManager({ onChange }: { onChange?: () => void }) {
 
   async function remove(resume: Resume) {
     if (!window.confirm(`Delete “${resume.label}”? Facts already added to your profile stay there.`)) return;
-    await api(`/resumes/${resume.id}`, { method: "DELETE" });
+    // Gone from the list on the tap; a failed delete puts it back.
+    setResumes((list) => list?.filter((r) => r.id !== resume.id) ?? list);
+    try {
+      await api(`/resumes/${resume.id}`, { method: "DELETE" });
+    } catch (err) {
+      setMessage({ tone: "error", text: `“${resume.label}” wasn't deleted. ${errorMessage(err)}` });
+    }
     await reload();
     await refresh();
     onChange?.();
