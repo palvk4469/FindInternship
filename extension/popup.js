@@ -22,23 +22,66 @@ async function load() {
   try {
     kit = await send({ type: "kit", url: tab.url });
   } catch (err) {
-    // Internshala's apply form doesn't always name the listing: let the student pick it.
-    if (/^https:\/\/(www\.)?internshala\.com\//.test(tab.url || "") && /No prepared/.test(err.message)) {
-      await offerPicker();
+    if (!/No prepared/.test(err.message)) {
+      $("status").textContent = err.message;
       return;
     }
-    $("status").textContent = err.message;
+    // Internshala's apply form doesn't always name the listing: let the student pick it.
+    if (/^https:\/\/(www\.)?internshala\.com\//.test(tab.url || "") && (await offerPicker())) return;
+    await offerQuick();
     return;
   }
   showKit();
 }
 
-async function offerPicker() {
-  const list = await send({ type: "handoffs" }).catch(() => []);
-  if (!list.length) {
-    $("status").textContent = "No application to finish here. In FindIntern, press Apply on the internship first.";
+// A form FindIntern didn't prepare: fill the student's own details, saved answers and resume.
+async function offerQuick() {
+  $("status").textContent = "Reading this form…";
+  let fields;
+  try {
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["extract_form.js"] });
+    const [{ result }] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => window.__findinternExtract().fields,
+    });
+    fields = result.slice(0, 300).map((f) => ({
+      key: f.key, kind: f.kind, label: (f.label || "").slice(0, 1000), required: !!f.required,
+      options: (f.options || []).slice(0, 200).map((o) => String(o).slice(0, 500)),
+    }));
+  } catch {
+    $("status").textContent = "FindIntern can't read this page. Open the job's application form and try again.";
     return;
   }
+  if (!fields.some((f) => f.kind !== "file")) {
+    $("status").textContent = "No form on this page. Open the job's application form (often an Apply button), then click FindIntern again.";
+    return;
+  }
+  try {
+    kit = { ...(await send({ type: "quick", url: tab.url, fields })), quick: true };
+  } catch (err) {
+    $("status").textContent = err.message;
+    return;
+  }
+  $("status").hidden = true;
+  $("kit").hidden = false;
+  $("role").textContent = kit.role || "This form";
+  $("company").textContent = kit.company;
+  const resume = kit.resume_id ? " and attach your resume" : "";
+  $("summary").textContent = kit.items.length
+    ? `FindIntern can fill ${kit.items.length} answer${kit.items.length === 1 ? "" : "s"} from your profile${resume}.`
+    : `Nothing here matches your profile yet${resume ? ", but FindIntern can attach your resume" : ""}.`;
+  if (kit.open_questions.length) {
+    $("open").hidden = false;
+    for (const q of kit.open_questions) { const li = document.createElement("li"); li.textContent = q; $("openList").append(li); }
+  }
+  $("fill").textContent = "Fill my details";
+  $("done").hidden = true;
+  $("hint").textContent = "Fills only empty boxes, with your own details. FindIntern never presses Submit.";
+}
+
+async function offerPicker() {
+  const list = await send({ type: "handoffs" }).catch(() => []);
+  if (!list.length) return false;
   $("status").hidden = true;
   $("picker").hidden = false;
   for (const a of list) {
@@ -56,6 +99,7 @@ async function offerPicker() {
     });
     $("pickList").append(b);
   }
+  return true;
 }
 
 function showKit() {
@@ -101,6 +145,18 @@ $("save").addEventListener("click", async () => {
 
 $("fill").addEventListener("click", async () => {
   try {
+    if (kit.quick) {
+      const file = kit.resume_id ? (await send({ type: "resumeFile", resumeId: kit.resume_id })).data : "";
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["extract_form.js", "fill.js"] });
+      const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: (k, r) => window.__findinternFill(k, r, true),
+        args: [kit, file],
+      });
+      const left = kit.open_questions.length ? " Answer the orange ones yourself." : "";
+      show(`Filled ${result.filled} field${result.filled === 1 ? "" : "s"}${result.resume ? " and attached your resume" : ""}.${left} Check it, then press Submit on the page.`, "ok");
+      return;
+    }
     const resume = kit.has_resume ? (await send({ type: "resume", applicationId: kit.application_id })).data : "";
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["extract_form.js", "fill.js"] });
     const letter = kit.channel === "handoff";

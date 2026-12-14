@@ -2,9 +2,12 @@
 has open; the student presses Submit). Authenticated with personal access tokens.
 
 On job sites FindIntern can't submit to (Internshala, company career pages), the extension
-fills only the student's own cover letter and saved answers into the form they opened. It reads
-nothing from those pages back to FindIntern. Sites whose terms forbid any such tools get no
-kit at all."""
+fills only the student's own cover letter and saved answers into the form they opened.
+
+On a form FindIntern didn't prepare, "Fill my details" sends the form's questions and choices
+(never what is typed in it) to `quick-plan`, which answers them from the student's profile and
+saved answers by the same rules as a prepared form, without AI. Sites whose terms forbid any
+such tools get nothing at all."""
 
 import re
 import secrets
@@ -18,11 +21,25 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
+from app.appliers.answers import AnswerContext, build_plan
+from app.appliers.form_reader import FormField
 from app.deps import TOKEN_PREFIX, SessionDep, TokenUser, VerifiedUser, hash_token
-from app.models import Application, Job, PersonalToken, SavedAnswer
+from app.models import (
+    Application,
+    Job,
+    PersonalToken,
+    Preferences,
+    Profile,
+    Resume,
+    SavedAnswer,
+    User,
+)
 from app.ratelimit import limit
 from app.schemas.auth import Message
+from app.schemas.preferences import PreferencesData
+from app.schemas.profile import ProfileFacts
 from app.services.applying.state import InvalidTransition, transition
+from app.services.matching.keywords import best_resume, job_terms
 from app.sources.normalize import normalize_url
 from app.storage import resolve
 
@@ -255,6 +272,103 @@ async def submitted(app_id: uuid.UUID, user: TokenUser, session: SessionDep) -> 
         raise HTTPException(409, str(exc)) from None
     await session.commit()
     return Message(message="Marked as applied. Good luck!")
+
+
+# --- any form: the student's own details --------------------------------------------------
+
+MAX_FIELDS = 300
+
+
+class FieldIn(BaseModel):
+    key: str = Field(max_length=300)
+    kind: str = Field(max_length=20)
+    label: str = Field(default="", max_length=1000)
+    required: bool = False
+    options: list[str] = Field(default_factory=list, max_length=200)
+
+
+class QuickPlanIn(BaseModel):
+    url: str = Field(max_length=2000)
+    fields: list[FieldIn] = Field(max_length=MAX_FIELDS)
+
+
+async def _job_for_page(session: SessionDep, url: str) -> Job | None:
+    source, external = _job_ids_in_url(url)
+    if not source:
+        return None
+    return await session.scalar(
+        select(Job).where(Job.source == source, Job.external_id == external).limit(1)
+    )
+
+
+async def _resume_for(session: SessionDep, user_id: uuid.UUID, job: Job | None) -> Resume | None:
+    """The PDF resume that fits the job best, else the newest one."""
+    rows = list(
+        await session.scalars(
+            select(Resume).where(Resume.user_id == user_id, Resume.filename.ilike("%.pdf"))
+            .order_by(Resume.created_at.desc())
+        )
+    )  # fmt: skip
+    if not rows:
+        return None
+    if job is not None and (pick := best_resume(rows, job_terms(job), job.role)):
+        return next(r for r in rows if r.id == pick)
+    return rows[0]
+
+
+@ext.post("/quick-plan")
+async def quick_plan(body: QuickPlanIn, user: TokenUser, session: SessionDep) -> dict[str, Any]:
+    """Answers for a form FindIntern didn't prepare: only what the student's own profile and
+    saved answers say. Questions only the student can answer are listed, not guessed."""
+    if site := _blocked_site(body.url):
+        raise HTTPException(403, f"{site} doesn't allow tools that fill its forms.")
+    profile = await session.get(Profile, user.id)
+    if profile is None or not profile.full_name:
+        raise HTTPException(
+            404, "Your FindIntern profile is empty. Upload your resume in FindIntern first."
+        )
+    prefs_row = await session.get(Preferences, user.id)
+    prefs = PreferencesData.model_validate(prefs_row.data if prefs_row else {})
+    found = await _job_for_page(session, body.url)
+    # Not a listing FindIntern knows: answer as for the kind of job the student looks for.
+    job = found or Job(
+        role="", company="", source="", description="", skills=[],
+        job_type="internship" if prefs.job_types == ["internship"] else "full_time",
+    )  # fmt: skip
+    saved = {
+        s.question_key: s.answer
+        for s in await session.scalars(select(SavedAnswer).where(SavedAnswer.user_id == user.id))
+    }
+    account = await session.get(User, user.id)
+    assert account is not None
+    ctx = AnswerContext(
+        profile=profile, facts=ProfileFacts.model_validate(profile.facts), prefs=prefs, job=job,
+        email=account.email, cover_letter="", saved=saved,
+    )  # fmt: skip
+    fields = [FormField(f.key, f.kind, f.label, f.required, f.options) for f in body.fields]
+    plan = build_plan(fields, ctx)
+    resume = await _resume_for(session, user.id, found)
+    return {
+        "role": found.role if found else "",
+        "company": found.company if found else "",
+        "items": [
+            {"key": i.key, "kind": i.kind, "label": i.label, "value": i.value}
+            for i in plan if i.status == "filled" and i.kind != "file"
+        ],
+        "open_questions": [i.label for i in plan if i.status == "needs_answer" and i.label],
+        "resume_id": str(resume.id) if resume else None,
+    }  # fmt: skip
+
+
+@ext.get("/resumes/{resume_id}")
+async def resume_file(resume_id: uuid.UUID, user: TokenUser, session: SessionDep) -> FileResponse:
+    row = await session.get(Resume, resume_id)
+    if row is None or row.user_id != user.id:
+        raise HTTPException(404, "Resume not found")
+    path = resolve(user.id, row.storage_path)
+    if not path.exists():
+        raise HTTPException(404, "Resume file is missing. Upload it again in FindIntern.")
+    return FileResponse(path, media_type="application/pdf", filename="Resume.pdf")
 
 
 router.include_router(ext)

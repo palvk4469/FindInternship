@@ -8,14 +8,14 @@ import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 export const metadata: Metadata = {
   title: "FindIntern browser extension",
   description:
-    "Free. Fill Greenhouse, Lever and Ashby application forms in one click with your prepared answers and tailored resume, then press Submit yourself.",
+    "Free. Fill any job application form in one click with your details, answers and resume, then press Submit yourself.",
 };
 
 const FEATURES = [
   {
     icon: FileUp,
     title: "One-click form filling",
-    body: "On Greenhouse, Lever and Ashby forms it types the answers FindIntern prepared from your profile and attaches your tailored, ATS-checked resume.",
+    body: "On any application form, even for a job you found yourself, one click fills your name, contact details, links, education and saved answers, and attaches your resume. For jobs you applied to from FindIntern it uses the prepared answers and tailored resume.",
   },
   {
     icon: ShieldCheck,

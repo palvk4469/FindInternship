@@ -43,9 +43,10 @@ window.__findinternExtract = () => {
     const kind = el.tagName === 'SELECT' ? 'select' : el.tagName === 'TEXTAREA' ? 'textarea'
       : el.getAttribute('role') === 'combobox' || el.getAttribute('aria-autocomplete') ? 'combobox'
       : (el.type || 'text');
-    const key = el.getAttribute('data-fi-key') ||
+    // A control read before keeps its key, so reading the page again finds the same fields.
+    const key = el.getAttribute('data-fi-key') || (
       (kind === 'radio' || kind === 'checkbox') && groupName(el) ? `g:${groupName(el)}` :
-      el.name ? `n:${el.name}` : el.id ? `i:${el.id}` : `x:${i}`;
+      el.name ? `n:${el.name}` : el.id ? `i:${el.id}` : `x:${i}`);
     if ((kind === 'radio' || kind === 'checkbox') && groupName(el)) {
       const optionLabel = labelFor(el) || textOf(el.closest('label')) || el.value;
       el.setAttribute('data-fi-key', key); el.setAttribute('data-fi-option', optionLabel);

@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- The browser extension fills any application form in one click, even for jobs not started in FindIntern: **Fill my details** fills empty boxes with the student's profile, links, education and saved answers, attaches their resume, and outlines the questions only they can answer. It never presses Submit. Extension 0.6.0; reinstall it from Settings → Extension.
 - Ask for jobs in plain words, on the dashboard, Jobs, the public directory, Matches and Telegram: "react internships near me above 15k this week" becomes the filters, shown as a "Showing:" line with ✕ on each part. Hindi-English ("mujhe pune me 20k wali internship chahiye"), rupee shorthand (20k, 5 lpa, hazar) and small spelling slips work. Ready questions built from the student's own profile can be tapped instead of typed. "Near me" uses the profile's city. When nothing fits, the strictest filter (pay, then how new, then experience, then city) is left out and the page says so. The rules are free and instant; AI reads only long questions they can't place, for signed-in students, within the daily allowance, and is cached for a day. It only sets filters: every job shown comes from the database.
 - City and "Experience asked" filters on Jobs, the public directory, Matches and saved searches. A city finds its other names ("Bangalore" finds Bengaluru, "Delhi NCR" finds Gurugram and Noida), typed in the search box too. "Experience asked" keeps jobs that don't say.
 - "Best match" order while searching: jobs with the words in their title come first.
@@ -22,6 +23,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Taps answer at once: Shortlist and "Not for me" on Matches turn the card into a one-line "Saved to your shortlist" with Undo, "Did you apply?" answers leave the list (and the pop-up closes) on the tap, and a deleted resume leaves the list straight away. The save runs behind; if it fails, the item comes back with a plain message. An uploaded resume says it is being read while that happens.
 
 ### Fixed
+- The form reader kept a field's key when a page was read a second time. Before, every field was renamed, and the extension fell back to matching fields by their label.
 - "C++", "C#" and ".NET" searches use the description index (about 20 s before, now as fast as any other word).
 - Searching Matches reads descriptions like Jobs does, and "remote" or "fresher" typed there work as filters.
 - A job board provider that can't be reached no longer holds a harvest until the job timeout. Each unanswered board is retried for minutes, so after two in a row the run stops, keeps what it read, and the source waits before trying again. Before, Greenhouse being unreachable from the offload server cost 30 minutes every hour.

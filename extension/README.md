@@ -1,6 +1,6 @@
 # FindIntern Autofill (browser extension)
 
-Fills the answers FindIntern prepared, plus your tailored resume, into the application form you have open on Greenhouse, Lever or Ashby. On Internshala and company career pages it fills your cover letter and the answers you saved. **It never presses Submit**: you review the highlighted fields and submit yourself. That's also why it works on forms with bot protection: a person is doing the submitting.
+Fills the answers FindIntern prepared, plus your tailored resume, into the application form you have open on Greenhouse, Lever or Ashby. On Internshala and company career pages it fills your cover letter and the answers you saved. On any other application form, even one you found yourself, **Fill my details** fills your name, contact details, links, education, saved answers and resume in one click. **It never presses Submit**: you review the highlighted fields and submit yourself. That's also why it works on forms with bot protection: a person is doing the submitting.
 
 ## Install (Chrome, Edge, Brave)
 
@@ -21,6 +21,16 @@ After changing anything in this folder, run `scripts/pack-extension.sh` to rebui
 3. Click the FindIntern icon → **Fill this form**. Filled fields get a green outline; questions only you can answer get an orange one.
 4. Check everything, answer the orange ones, and press the form's **Submit**.
 5. Click **I submitted it** so FindIntern records the application.
+
+## Any other application form
+
+You don't need to press Apply in FindIntern first:
+
+1. Open the job's application form, wherever you found it.
+2. Click the FindIntern icon → **Fill my details**. It fills only empty boxes, from your FindIntern profile and the answers you saved, and attaches your resume (the one that fits the job best when FindIntern knows the listing).
+3. Questions only you can answer ("Why do you want to work here?") get an orange outline. Answer them, check everything, and press the form's **Submit**.
+
+Diversity questions (gender, race and the like) are set to "prefer not to say" when the form offers it.
 
 ## Internshala and other job sites
 
@@ -49,5 +59,6 @@ The extension asks LeetCode for your own solved counts, topics, contest rating a
 - On the FindIntern site only, `connect.js` tells the page the extension is installed and accepts a token from that same page when you press **Connect the extension**. It doesn't read or change anything on the page.
 - The token is stored in the extension's local storage and sent only to your FindIntern address. Revoke it any time in Settings.
 - The extension reads the page only when you click **Fill this form** or **Save my LeetCode stats**, and only on the tab you're on. On LeetCode it reads only your own stats.
-- On Internshala and other job sites it only writes your own letter and answers into the form you opened. It sends nothing from those pages to FindIntern, and it only ever looks at one application, the one you chose.
+- For an application you started in FindIntern, on Internshala and other job sites, it only writes your own letter and answers into the form you opened, and sends nothing from the page to FindIntern.
+- When there's no prepared application, it reads the form's questions and choices (never what you typed) and sends them to your FindIntern server to work out your answers. This happens only when you click the icon on that page. No AI is used for it.
 - `extract_form.js` is the same field reader the FindIntern server uses (the tests keep the two identical).

@@ -128,3 +128,39 @@ async def test_letter_fill_uses_the_box_the_student_clicked() -> None:
             result = await page.evaluate("([k]) => window.__findinternFillLetter(k, '')", [kit])
             assert result["letter"]
             assert (await page.input_value("[name=cover_letter]")).startswith("Dear Acme Labs")
+
+
+async def test_quick_fill_keeps_what_the_student_typed() -> None:
+    """'Fill my details' on a form FindIntern didn't prepare fills only empty boxes."""
+    with mock_board.Server() as board:
+        mock_board.submissions.clear()
+        async with browser() as b:
+            page = await open_form(b, board.url("/acme/simple"))
+            await page.add_script_tag(content=(EXT / "extract_form.js").read_text())
+            fields = await page.evaluate("window.__findinternExtract().fields")
+            profile = Profile(full_name="Asha Verma", phone="+91 98765 43210", location="Pune",
+                              links={}, availability="", work_authorization="",
+                              expected_stipend=None)  # fmt: skip
+            ctx = AnswerContext(
+                profile, FACTS, PreferencesData(), make_job(), "asha@example.com", ""
+            )
+            from app.appliers.form_reader import FormField
+
+            scan = [FormField(f["key"], f["kind"], f["label"], f["required"], f["options"])
+                    for f in fields]  # fmt: skip
+            items = [
+                {"key": i.key, "kind": i.kind, "label": i.label, "value": i.value}
+                for i in build_plan(scan, ctx)
+                if i.status == "filled" and i.kind != "file"
+            ]
+            kit = {"items": items, "open_questions": []}
+            await page.fill('[name="email"]', "my.own@example.com")
+            await page.add_script_tag(content=(EXT / "fill.js").read_text())
+            resume = base64.b64encode(make_pdf(RESUME_LINES)).decode()
+            result = await page.evaluate(
+                "([k, r]) => window.__findinternFill(k, r, true)", [kit, resume]
+            )
+            assert await page.input_value('[name="email"]') == "my.own@example.com"
+            assert await page.input_value('[name="name"]') == "Asha Verma"
+            assert result["resume"] and result["filled"] == len(items) - 1  # all but the email
+        assert mock_board.submissions == []
