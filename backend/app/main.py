@@ -1,8 +1,11 @@
+import asyncio
+import contextlib
 import hmac
 import logging
 import re
 import secrets
 import time
+from collections.abc import AsyncIterator
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -42,6 +45,7 @@ from app.api import (
     watches,
 )
 from app.api import paths as paths_api
+from app.api import public as public_api
 from app.config import get_settings
 from app.deps import SessionDep
 from app.logging_setup import configure, request_id
@@ -65,10 +69,31 @@ def _content_length(request: Request) -> int:
     return int(value) if value.isdigit() else 0
 
 
+async def _warm_up() -> None:
+    try:
+        started = time.monotonic()
+        await public_api.warm()
+        log.info("warm-up done in %.1fs", time.monotonic() - started)
+    except Exception:  # a cold first page is slow, not broken
+        log.warning("warm-up failed", exc_info=True)
+
+
+@contextlib.asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    # Only in production: tests and local runs don't need the extra queries.
+    task = asyncio.create_task(_warm_up()) if get_settings().env == "prod" else None
+    yield
+    if task is not None:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+
+
 def create_app() -> FastAPI:
     config = get_settings()
     configure()
     app = FastAPI(
+        lifespan=lifespan,
         title="FindIntern API",
         version=__version__,
         docs_url=None if config.env == "prod" else "/docs",

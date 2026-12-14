@@ -397,13 +397,13 @@ async def test_hourly_runs_check_only_new_jobs_until_the_daily_full_check(
     assert first["filtered"] == {"remote_region": 1, "batch": 1}
 
     loaded: list[int] = []
-    real_filter = engine.hard_filter
+    real_filter = engine.column_reason
 
-    def counting_filter(job: Job, prefs: object) -> str | None:
+    def counting_filter(job: object, prefs: object) -> str | None:
         loaded.append(1)
         return real_filter(job, prefs)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(engine, "hard_filter", counting_filter)
+    monkeypatch.setattr(engine, "column_reason", counting_filter)
     # No slack window, so the listings seeded before the first run count as checked.
     monkeypatch.setattr(checkpoint, "SLACK", timedelta(0))
     async with SessionLocal() as s:
@@ -412,7 +412,7 @@ async def test_hourly_runs_check_only_new_jobs_until_the_daily_full_check(
         s.add(new)
         await s.commit()
     await match(user)
-    assert len(loaded) == 1  # only the new listing was loaded and filtered
+    assert len(loaded) == 1  # only the new listing was checked
     second = (await user_client.get("/api/matches/status")).json()["last_run"]
     assert second["passed"] == 4 and second["filtered"] == {"remote_region": 1, "batch": 1}
 
