@@ -69,21 +69,28 @@ export function ApplyCheck({ enabled }: { enabled: boolean }) {
       setPending(null);
       return;
     }
+    // The pop-up closes on the tap and the answer saves behind it. If it doesn't save, the
+    // pop-up comes back with the reason, so the answer isn't lost.
+    const asked = pending;
+    close();
     void act
       .run(async () => {
         try {
-          return await api<Application>(`/applications/${pending.id}/mark`, { json: { action } });
+          return await api<Application>(`/applications/${asked.id}/mark`, { json: { action } });
         } catch (err) {
           // Already marked from another tab or the email link: nothing left to ask.
-          const app = await api<Application>(`/applications/${pending.id}`).catch(() => null);
+          const app = await api<Application>(`/applications/${asked.id}`).catch(() => null);
           if (app && app.status !== "needs_action") return app;
           throw err;
         }
       })
       .then((done) => {
-        if (done === undefined) return;
+        if (done === undefined) {
+          localStorage.setItem(KEY, JSON.stringify(asked));
+          setPending(asked);
+          return;
+        }
         window.dispatchEvent(new Event(APPLICATIONS_CHANGED));
-        close();
       });
   };
 

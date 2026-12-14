@@ -13,29 +13,35 @@ import type { Application } from "@/lib/types";
  *  each to say whether they applied. Works on any device, unlike the "Did you apply?" pop-up,
  *  which only knows the last site opened in this browser. */
 export function DidYouApply({ items, onDone }: { items: Application[]; onDone: (id: string) => void }) {
-  const [busy, setBusy] = useState<string | null>(null);
+  // The answer leaves the list on the tap; the save runs behind it and a failure brings it back.
+  const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
 
   const answer = async (app: Application, action: "applied" | "skip") => {
-    setBusy(app.id);
     setError(null);
+    setAnswered((s) => new Set(s).add(app.id));
     try {
       await api<Application>(`/applications/${app.id}/mark`, { json: { action } });
     } catch (err) {
       // Already answered in another tab or from the email: nothing left to ask.
       const now = await api<Application>(`/applications/${app.id}`).catch(() => null);
       if (!now || now.status === "needs_action") {
-        setError(err instanceof Error ? err.message : "Something went wrong.");
-        setBusy(null);
+        setAnswered((s) => {
+          const next = new Set(s);
+          next.delete(app.id);
+          return next;
+        });
+        const why = err instanceof Error ? err.message : "Something went wrong.";
+        setError(`Your answer for ${app.job.role} didn't save. ${why}`);
         return;
       }
     }
-    setBusy(null);
     window.dispatchEvent(new Event(APPLICATIONS_CHANGED));
     onDone(app.id);
   };
 
-  if (items.length === 0) return null;
+  const shown = items.filter((app) => !answered.has(app.id));
+  if (shown.length === 0 && !error) return null;
   return (
     <section aria-labelledby="did-you-apply" className="flex flex-col gap-3">
       <div>
@@ -48,7 +54,7 @@ export function DidYouApply({ items, onDone }: { items: Application[]; onDone: (
       </div>
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       <div className="flex flex-col gap-2">
-        {items.map((app) => (
+        {shown.map((app) => (
           <Card key={app.id} className="flex flex-col gap-3 p-4">
             <div className="min-w-0">
               <p className="font-semibold break-words text-label">{app.job.role}</p>
@@ -57,10 +63,10 @@ export function DidYouApply({ items, onDone }: { items: Application[]; onDone: (
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" loading={busy === app.id} disabled={busy !== null} onClick={() => void answer(app, "applied")}>
+              <Button size="sm" onClick={() => void answer(app, "applied")}>
                 Yes, I applied
               </Button>
-              <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => void answer(app, "skip")}>
+              <Button size="sm" variant="ghost" onClick={() => void answer(app, "skip")}>
                 Not for me
               </Button>
               {(app.job.apply_url || app.job.url) && (
