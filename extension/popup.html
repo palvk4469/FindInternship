@@ -14,6 +14,10 @@
   .error { color: #b91c1c; } .ok { color: #15803d; }
   ul { padding-left: 18px; margin: 6px 0; }
   [hidden] { display: none; }
+  /* No blank strip at the bottom: the last line sits on the popup's own padding. */
+  section > p:last-child { margin-bottom: 0; }
+  #message { margin: 10px 0 0; }
+  #message:empty { display: none; }
 </style>
 </head>
 <body>
