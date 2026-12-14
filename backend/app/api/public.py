@@ -158,3 +158,29 @@ async def public_stats(response: Response, session: SessionDep) -> PublicStats:
     if _cached():
         _stats.set("all", stats)
     return stats
+
+
+async def warm() -> None:
+    """Load the landing page's default list and counts once, right after a start.
+
+    After a deploy Postgres reads those pages from disk, so the first visitor used to wait
+    10-18 seconds. This pays that cost before anyone is waiting. It asks exactly what the
+    landing page asks (internships, paid, last 30 days), so it fills the same cache entry."""
+    from app.db import SessionLocal
+
+    async with SessionLocal() as session:
+        await public_stats(Response(), session)
+        await public_jobs(
+            Response(),
+            session,
+            q="",
+            job_type="internship",
+            workplace="",
+            paid_only=True,
+            min_stipend=None,
+            max_age_days=30,
+            location="",
+            max_years=None,
+            sort="relevance",
+            page=1,
+        )

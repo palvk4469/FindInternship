@@ -1,6 +1,7 @@
 """Hard filters: a job either passes or gets one reason code explaining why it was left out."""
 
 import re
+from typing import Any, Protocol
 
 from app.models import Job
 from app.schemas.preferences import PreferencesData
@@ -65,8 +66,31 @@ def years_asked(job: Job) -> int | None:
 STRETCH_YEARS = 1
 
 
+class JobColumns(Protocol):
+    """The short columns `column_reason` reads: a Job, or a row of just these."""
+
+    job_type: str
+    flags: list[Any]
+    workplace: str
+    location: str
+    stipend_min: int | None
+    stipend_max: int | None
+    company: str
+
+
+# Loaded on their own first, so most jobs are ruled out without reading their description.
+COLUMNS = (Job.id, Job.job_type, Job.flags, Job.workplace, Job.location, Job.stipend_min,
+           Job.stipend_max, Job.company)  # fmt: skip
+
+
 def hard_filter(job: Job, prefs: PreferencesData) -> str | None:
     """Return a REASONS key if the job should be left out, else None."""
+    return column_reason(job, prefs) or text_reason(job, prefs)
+
+
+def column_reason(job: JobColumns, prefs: PreferencesData) -> str | None:
+    """The checks that come first and need only short columns. Together with `text_reason`,
+    in this order, it is `hard_filter`, so the reason given is the same either way."""
     if job.job_type not in prefs.job_types:
         return "job_type"
     if any(flag in BLOCKING_FLAGS for flag in job.flags):
@@ -88,6 +112,11 @@ def hard_filter(job: Job, prefs: PreferencesData) -> str | None:
     company = normalize_company(job.company)
     if any(normalize_company(c) == company for c in prefs.excluded_companies):
         return "excluded_company"
+    return None
+
+
+def text_reason(job: Job, prefs: PreferencesData) -> str | None:
+    """The rest of `hard_filter`, which reads the description."""
     text = f"{job.role}\n{job.description}".lower()
     if any(re.search(rf"\b{re.escape(k.lower())}\b", text) for k in prefs.excluded_keywords):
         return "excluded_keyword"

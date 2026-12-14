@@ -21,7 +21,7 @@ from app.services.llm import LLMError, LLMProvider, LLMQuotaError, is_shared
 from app.services.matching import checkpoint
 from app.services.matching.assess import assess
 from app.services.matching.eligibility import check_eligibility
-from app.services.matching.filters import BLOCKING_FLAGS, hard_filter
+from app.services.matching.filters import BLOCKING_FLAGS, COLUMNS, column_reason, text_reason
 from app.services.matching.keywords import KeywordResult, keyword_score
 
 log = logging.getLogger(__name__)
@@ -132,11 +132,22 @@ async def run_matching(
     chunk_size = 500
     for i in range(0, len(unscored_ids), chunk_size):
         chunk = unscored_ids[i : i + chunk_size]
+        # Short columns first: most jobs fail a check that needs no description (job type,
+        # place, pay), and a first run reads thousands of jobs on a small server.
+        keep = []
+        for row in await session.execute(select(*COLUMNS).where(Job.id.in_(chunk))):
+            if reason := column_reason(row, prefs):
+                if mark is None or first_seen[row.id] >= mark.checked_at:
+                    newly_filtered[reason] += 1
+            else:
+                keep.append(row.id)
+        if not keep:
+            continue
         jobs = list(
-            await session.scalars(select(Job).options(defer(Job.raw)).where(Job.id.in_(chunk)))
+            await session.scalars(select(Job).options(defer(Job.raw)).where(Job.id.in_(keep)))
         )
         for job in jobs:
-            reason = hard_filter(job, prefs)
+            reason = text_reason(job, prefs)
             if reason:
                 # Jobs in the SLACK window were counted at the last check already.
                 if mark is None or first_seen[job.id] >= mark.checked_at:

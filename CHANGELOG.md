@@ -16,6 +16,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - "Did you apply?" on the dashboard: applications a student finishes on another site (Internshala, company sites) each get one-tap "Yes, I applied" and "Not for me" buttons, on any device. The pop-up only knew the last site opened in that browser. The daily email carries the same one-tap links.
 - `OFFLOAD_ONLY`: keeps the main server for the site alone. Harvests, board mining, hiring signals, mail sync and coding profiles run only on the offload worker, and wait for it while it is offline instead of slowing the site down.
 
+### Changed
+- A student's first match run is lighter: jobs are first checked on their short fields (kind, place, pay, company), and only those that pass have their description read. The same jobs are kept or left out, for the same reasons.
+- After a restart the server loads the landing page's default list and counts once, so the first visitor doesn't wait 10-18 seconds.
+
 ### Fixed
 - "C++", "C#" and ".NET" searches use the description index (about 20 s before, now as fast as any other word).
 - Searching Matches reads descriptions like Jobs does, and "remote" or "fresher" typed there work as filters.
