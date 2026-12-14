@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "FindIntern Autofill",
-  "version": "0.5.0",
-  "description": "Fills your FindIntern answers, resume and cover letter into application forms, Internshala included. You press Submit.",
+  "version": "0.6.0",
+  "description": "Fills your details, answers, resume and cover letter into job application forms in one click. You press Submit.",
   "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": [
     "https://jobs.lever.co/*",

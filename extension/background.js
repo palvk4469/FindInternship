@@ -19,8 +19,8 @@ async function call(path, options = {}) {
   return res;
 }
 
-async function resumeBase64(appId) {
-  const res = await call(`/applications/${appId}/resume`);
+async function resumeBase64(path) {
+  const res = await call(path);
   const bytes = new Uint8Array(await res.arrayBuffer());
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -35,7 +35,16 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       return (await call(`/kit?url=${encodeURIComponent(msg.url)}${pick}`)).json();
     }
     if (msg.type === "handoffs") return (await call("/handoffs")).json();
-    if (msg.type === "resume") return { data: await resumeBase64(msg.applicationId) };
+    if (msg.type === "resume") return { data: await resumeBase64(`/applications/${msg.applicationId}/resume`) };
+    if (msg.type === "resumeFile") return { data: await resumeBase64(`/resumes/${msg.resumeId}`) };
+    if (msg.type === "quick") {
+      const res = await call("/quick-plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: msg.url, fields: msg.fields }),
+      });
+      return res.json();
+    }
     if (msg.type === "leetcode") {
       const res = await call("/coding/leetcode", {
         method: "POST",

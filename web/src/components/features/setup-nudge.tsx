@@ -152,7 +152,7 @@ export function SetupNudge({
             icon={Puzzle}
             tile="bg-emerald-500/15 text-emerald-600"
             title="Add the browser extension"
-            why="On company application forms it types your prepared answers and attaches your tailored resume in one click. It also saves your LeetCode stats."
+            why="On any job application form it fills your details and answers and attaches your resume in one click. It also saves your LeetCode stats."
             steps={[
               { text: <>In <strong>Settings → Extension</strong>, press <strong>Download the extension</strong> and unzip it.</> },
               { text: <>Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, click <strong>Load unpacked</strong> and pick the folder.</> },

@@ -75,14 +75,24 @@
     return true;
   }
 
-  window.__findinternFill = async (kit, resumeBase64) => {
+  // keep: leave anything the student already typed (forms FindIntern didn't prepare).
+  window.__findinternFill = async (kit, resumeBase64, keep = false) => {
     const scan = window.__findinternExtract();
     const result = { filled: 0, missing: [], resume: false };
     for (const item of kit.items) {
+      if (keep) {
+        const el = document.querySelector(`[data-fi-key="${CSS.escape(item.key)}"]`);
+        const field = scan.fields.find((f) => f.key === item.key);
+        if (el && !isEmpty(el, field)) continue;
+      }
       if (await fillOne(item, scan.fields)) result.filled += 1;
       else result.missing.push(item.label);
     }
-    result.resume = attachResume(scan.fields, resumeBase64);
+    const hasFile = scan.fields.some((f) => {
+      const input = f.kind === "file" && document.querySelector(`[data-fi-key="${CSS.escape(f.key)}"]`);
+      return input && input.files && input.files.length > 0;
+    });
+    result.resume = keep && hasFile ? false : attachResume(scan.fields, resumeBase64);
     for (const label of kit.open_questions) {
       const field = scan.fields.find((f) => norm(f.label) === norm(label));
       const el = field && document.querySelector(`[data-fi-key="${CSS.escape(field.key)}"]`);
